@@ -18,13 +18,12 @@ public class ManagedPermissionInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         for (var item : PermissionCatalog.ITEMS) {
             if (!item.available()) continue;
-            if (!permissions.existsByNameIgnoreCase(item.code())) {
-                var permission = permissions.save(Permission.builder()
-                        .name(item.code()).description(item.description()).build());
-                if (item.code().equals("APPROVE_DOCUMENT")) roles.findByName("MODERATOR").ifPresent(role -> role.getPermissions().add(permission));
-                if (java.util.Set.of("DOCUMENT_VIEW", "DOCUMENT_UPLOAD", "DOCUMENT_DELETE_OWN", "PROFILE_VIEW_OWN", "PROFILE_UPDATE_OWN").contains(item.code())) {
-                    roles.findByName("USER").ifPresent(role -> role.getPermissions().add(permission));
-                }
+            var permission = permissions.findAllByNameIn(java.util.Set.of(item.code())).stream().findFirst()
+                    .orElseGet(() -> permissions.save(Permission.builder()
+                            .name(item.code()).description(item.description()).build()));
+            if (item.code().equals("APPROVE_DOCUMENT")) roles.findByName("MODERATOR").ifPresent(role -> role.getPermissions().add(permission));
+            if (java.util.Set.of("DOCUMENT_VIEW", "DOCUMENT_UPLOAD", "DOCUMENT_DELETE_OWN", "DOCUMENT_EDIT_OWN", "PROFILE_VIEW_OWN", "PROFILE_UPDATE_OWN").contains(item.code())) {
+                roles.findByName("USER").ifPresent(role -> role.getPermissions().add(permission));
             }
         }
     }

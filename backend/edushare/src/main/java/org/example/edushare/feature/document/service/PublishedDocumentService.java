@@ -6,6 +6,7 @@ import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.document.dto.response.PublishedDocumentResponse;
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.DocumentComment;
 import org.example.edushare.feature.document.entity.DocumentCommentLike;
 import org.example.edushare.feature.document.entity.DocumentInteraction;
@@ -97,12 +98,12 @@ public class PublishedDocumentService {
                         document.getSubject().getId(), id, DocumentStatus.APPROVED, ScanStatus.CLEAN)
                 .stream().map(PublishedDocumentResponse::from).toList();
         return new Detail(PublishedDocumentResponse.from(document),
-                previewService.resolvePreviewObjectKey(document) != null, ratings(id), uploaderInfo, related);
+                previewService.resolvePreviewObjectKey(publishedVersion(document)) != null, ratings(id), uploaderInfo, related);
     }
 
     public byte[] preview(UUID id) {
         Document document = findPublished(id);
-        String key = previewService.resolvePreviewObjectKey(document);
+        String key = previewService.resolvePreviewObjectKey(publishedVersion(document));
         if (key == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tài liệu chưa có bản xem trước.");
         }
@@ -123,11 +124,12 @@ public class PublishedDocumentService {
     @Transactional
     public FileContent download(UUID id) {
         Document document = findPublished(id);
-        byte[] content = readFile(id, document.getFileUrl());
+        DocumentVersion version = publishedVersion(document);
+        byte[] content = readFile(id, version.getFileUrl());
         if (documents.incrementPublishedDownloadCount(id, DocumentStatus.APPROVED, ScanStatus.CLEAN) == 0) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
         }
-        return new FileContent(document.getFileName(), content);
+        return new FileContent(version.getFileName(), content);
     }
 
     public Results<Comment> comments(UUID id, UUID parentId, int page, String email) {
@@ -274,7 +276,18 @@ public class PublishedDocumentService {
     }
 
     private boolean isPublished(Document document) {
-        return document.getStatus() == DocumentStatus.APPROVED && document.getScanStatus() == ScanStatus.CLEAN;
+        DocumentVersion version = document.getPublishedVersion();
+        return document.getStatus() == DocumentStatus.APPROVED && document.getScanStatus() == ScanStatus.CLEAN
+                && (version == null || version.getStatus().name().equals("APPROVED"))
+                && (version == null || version.getScanStatus() == ScanStatus.CLEAN);
+    }
+
+    private DocumentVersion publishedVersion(Document document) {
+        if (document.getPublishedVersion() != null) {
+            return document.getPublishedVersion();
+        }
+        return DocumentVersion.fromLegacy(document, 1,
+                org.example.edushare.feature.document.entity.DocumentVersionStatus.APPROVED);
     }
 
     private User currentUser(String email) {

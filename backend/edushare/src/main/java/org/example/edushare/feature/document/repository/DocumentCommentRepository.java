@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface DocumentCommentRepository extends JpaRepository<DocumentComment, UUID> {
+    long countByDocumentId(UUID documentId);
     @EntityGraph(attributePaths = {"author", "author.profile"})
     Page<DocumentComment> findByDocumentIdAndParentIsNull(UUID documentId, Pageable pageable);
 

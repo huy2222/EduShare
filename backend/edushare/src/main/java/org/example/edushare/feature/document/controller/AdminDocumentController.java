@@ -119,8 +119,10 @@ public class AdminDocumentController {
     @GetMapping("/{id:[0-9a-fA-F-]+}/preview")
     public ResponseEntity<byte[]> preview(@PathVariable UUID id) {
         DocumentModerationResponse document = moderationService.detail(id);
-        String previewKey = previewService.resolvePreviewObjectKey(
-                moderationService.document(id));
+        var version = moderationService.latestVersion(id);
+        String previewKey = version == null
+                ? previewService.resolvePreviewObjectKey(moderationService.document(id))
+                : previewService.resolvePreviewObjectKey(version);
         if (previewKey == null) {
             return ResponseEntity.noContent().build();
         }

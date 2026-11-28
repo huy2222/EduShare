@@ -6,8 +6,10 @@ import org.example.edushare.feature.document.entity.DocumentModeration;
 import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.ModerationAction;
 import org.example.edushare.feature.document.entity.FileType;
+import org.example.edushare.feature.document.entity.DocumentVersionStatus;
 import org.example.edushare.feature.document.repository.DocumentModerationRepository;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.document.repository.DocumentVersionRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.feature.notification.service.NotificationService;
@@ -45,13 +47,15 @@ class DocumentModerationServiceTest {
     private UserRepository userRepository;
     @Mock
     private NotificationService notificationService;
+    @Mock
+    private DocumentVersionRepository versionRepository;
 
     private DocumentModerationService moderationService;
 
     @BeforeEach
     void setUp() {
         moderationService = new DocumentModerationService(
-                documentRepository, moderationRepository, userRepository, notificationService
+                documentRepository, moderationRepository, userRepository, notificationService, versionRepository
         );
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(
@@ -92,6 +96,8 @@ class DocumentModerationServiceTest {
     @Test
     void statsUseRepositoryCountsInsteadOfCurrentPageSize() {
         when(documentRepository.countByStatus(DocumentStatus.PENDING)).thenReturn(12L);
+        when(documentRepository.countByLatestVersionIsNullAndStatus(DocumentStatus.PENDING)).thenReturn(12L);
+        when(versionRepository.countByStatus(DocumentVersionStatus.PENDING_REVIEW)).thenReturn(0L);
         when(documentRepository.countByStatus(DocumentStatus.APPROVED)).thenReturn(1980L);
         when(documentRepository.countByStatus(DocumentStatus.REJECTED)).thenReturn(150L);
         when(documentRepository.count()).thenReturn(4820L);
@@ -114,15 +120,15 @@ class DocumentModerationServiceTest {
     void listPassesAdminFiltersToRepository() {
         LocalDateTime createdFrom = LocalDateTime.of(2026, 11, 1, 0, 0);
         PageRequest pageable = PageRequest.of(0, 10);
-        when(documentRepository.searchForAdministration(
-                "cloud", DocumentStatus.APPROVED, FileType.PDF, "subject-1", createdFrom, pageable))
+        when(documentRepository.searchForAdministrationIncludingVersions(
+                "cloud", DocumentStatus.APPROVED, null, FileType.PDF, "subject-1", createdFrom, pageable))
                 .thenReturn(Page.empty(pageable));
 
         var result = moderationService.list(
                 " cloud ", DocumentStatus.APPROVED, FileType.PDF, "subject-1", createdFrom, pageable);
 
         assertEquals(0, result.getTotalElements());
-        verify(documentRepository).searchForAdministration(
-                "cloud", DocumentStatus.APPROVED, FileType.PDF, "subject-1", createdFrom, pageable);
+        verify(documentRepository).searchForAdministrationIncludingVersions(
+                "cloud", DocumentStatus.APPROVED, null, FileType.PDF, "subject-1", createdFrom, pageable);
     }
 }

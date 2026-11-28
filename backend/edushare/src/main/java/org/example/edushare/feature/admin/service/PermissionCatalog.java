@@ -42,7 +42,7 @@ public final class PermissionCatalog {
         new Item("CATALOG_MANAGE", "Quản lý toàn bộ danh mục", "Quyền gộp tương thích", "Bao gồm thêm, sửa, xoá khoa, ngành và môn", true),
         new Item("APPROVE_DOCUMENT", "Toàn bộ thao tác kiểm duyệt", "Quyền gộp tương thích", "Bao gồm phê duyệt, từ chối và ẩn tài liệu", true),
         new Item("USER_UPDATE", "Cập nhật hồ sơ người dùng khác", "Chưa triển khai", "Chưa có API sửa hồ sơ của người dùng khác", false),
-        new Item("DOCUMENT_EDIT_OWN", "Sửa tài liệu của mình", "Chưa triển khai", "Chưa có chức năng sửa nội dung tài liệu", false),
+        new Item("DOCUMENT_EDIT_OWN", "Sửa tài liệu của mình", "Tài liệu", "Chỉnh sửa phiên bản tài liệu do chính mình tải lên", true),
         new Item("DOCUMENT_DOWNLOAD", "Tải tài liệu xuống", "Chưa triển khai", "Chưa có API tải file tài liệu xuống", false),
         new Item("REPORT_VIEW", "Xem báo cáo vi phạm", "Báo cáo vi phạm", "Chưa có phân hệ báo cáo vi phạm", false),
         new Item("REPORT_REVIEW", "Thẩm định báo cáo", "Báo cáo vi phạm", "Chưa có phân hệ báo cáo vi phạm", false),

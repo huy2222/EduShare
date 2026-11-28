@@ -3,6 +3,7 @@ package org.example.edushare.feature.document.dto.response;
 import lombok.Builder;
 import lombok.Value;
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentVersion;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -37,21 +38,25 @@ public class DocumentModerationResponse {
 
     public static DocumentModerationResponse from(Document document) {
         var uploader = document.getUploader();
-        var subject = document.getSubject();
+        DocumentVersion version = document.getLatestVersion();
+        var subject = version == null ? document.getSubject() : version.getSubject();
         return DocumentModerationResponse.builder()
                 .id(document.getId())
-                .title(document.getTitle())
-                .description(document.getDescription())
-                .objectKey(document.getFileUrl())
-                .fileName(document.getFileName())
-                .fileSize(document.getFileSize())
-                .fileType(document.getFileType() == null ? null : document.getFileType().name())
-                .documentType(document.getDocumentType() == null ? null : document.getDocumentType().name())
-                .status(document.getStatus() == null ? null : document.getStatus().name())
-                .scanStatus(document.getScanStatus() == null ? null : document.getScanStatus().name())
-                .previewStatus(document.getPreviewStatus() == null ? null : document.getPreviewStatus().name())
-                .previewError(document.getPreviewError())
-                .createdAt(document.getCreatedAt())
+                .title(version == null ? document.getTitle() : version.getTitle())
+                .description(version == null ? document.getDescription() : version.getDescription())
+                .objectKey(version == null ? document.getFileUrl() : version.getFileUrl())
+                .fileName(version == null ? document.getFileName() : version.getFileName())
+                .fileSize(version == null ? document.getFileSize() : version.getFileSize())
+                .fileType((version == null ? document.getFileType() : version.getFileType()) == null ? null
+                        : (version == null ? document.getFileType() : version.getFileType()).name())
+                .documentType((version == null ? document.getDocumentType() : version.getDocumentType()) == null ? null
+                        : (version == null ? document.getDocumentType() : version.getDocumentType()).name())
+                .status(version == null ? document.getStatus().name()
+                        : moderationStatus(version.getStatus().name()))
+                .scanStatus((version == null ? document.getScanStatus() : version.getScanStatus()).name())
+                .previewStatus((version == null ? document.getPreviewStatus() : version.getPreviewStatus()).name())
+                .previewError(version == null ? document.getPreviewError() : version.getPreviewError())
+                .createdAt(version == null ? document.getCreatedAt() : version.getCreatedAt())
                 .viewCount(document.getViewCount())
                 .downloadCount(document.getDownloadCount())
                 .uploaderId(uploader == null ? null : uploader.getId())
@@ -68,5 +73,9 @@ public class DocumentModerationResponse {
                 .semester(document.getSemester() == null ? null : document.getSemester().name())
                 .academicYear(document.getAcademicYear())
                 .build();
+    }
+
+    private static String moderationStatus(String status) {
+        return "PENDING_REVIEW".equals(status) ? "PENDING" : status;
     }
 }

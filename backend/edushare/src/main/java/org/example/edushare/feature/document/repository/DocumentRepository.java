@@ -7,6 +7,7 @@ import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.entity.DocumentType;
 import org.example.edushare.feature.document.entity.PreviewStatus;
 import org.example.edushare.feature.document.entity.ScanStatus;
+import org.example.edushare.feature.document.entity.DocumentVersionStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,11 +24,62 @@ import java.util.Optional;
 import java.time.LocalDateTime;
 
 public interface DocumentRepository extends JpaRepository<Document, UUID> {
+    interface DocumentStatusCount {
+        DocumentStatus getStatus();
+        long getTotal();
+    }
+
+    interface EffectiveStatusCount {
+        String getStatus();
+        long getTotal();
+    }
+
+    interface DocumentInteractionSummary {
+        String getDocumentId();
+        long getRatingCount();
+        long getCommentCount();
+    }
+
+    @Query(value = """
+            select BIN_TO_UUID(d.id) as documentId,
+                   count(distinct case when di.rating is not null then di.id end) as ratingCount,
+                   count(distinct dc.id) as commentCount
+            from documents d
+            left join document_interactions di on di.document_id = d.id
+            left join document_discussion_comments dc on dc.document_id = d.id
+            where d.id in (:documentIds)
+            group by d.id
+            """, nativeQuery = true)
+    List<DocumentInteractionSummary> summarizeDocumentInteractions(@Param("documentIds") Collection<UUID> documentIds);
+
+    @Query("select d.status as status, count(d) as total from Document d where d.uploader.id = :uploaderId group by d.status")
+    List<DocumentStatusCount> countStatusesByUploaderId(@Param("uploaderId") String uploaderId);
+
+    @Query(value = """
+            select case
+                     when coalesce(v.status, d.status) = 'PENDING_REVIEW' then 'PENDING'
+                     when coalesce(v.status, d.status) = 'HIDDEN' then 'DELETED'
+                     else coalesce(v.status, d.status)
+                   end as status,
+                   count(*) as total
+            from documents d
+            left join document_versions v on v.id = d.latest_version_id
+            where d.uploader_id = :uploaderId
+            group by case
+                     when coalesce(v.status, d.status) = 'PENDING_REVIEW' then 'PENDING'
+                     when coalesce(v.status, d.status) = 'HIDDEN' then 'DELETED'
+                     else coalesce(v.status, d.status)
+                   end
+            """, nativeQuery = true)
+    List<EffectiveStatusCount> countEffectiveStatusesByUploaderId(@Param("uploaderId") String uploaderId);
+
     boolean existsBySubjectId(String subjectId);
 
     boolean existsByIdAndStatusAndScanStatus(UUID id, DocumentStatus status, ScanStatus scanStatus);
 
     long countByStatus(DocumentStatus status);
+
+    long countByLatestVersionIsNullAndStatus(DocumentStatus status);
 
     Page<Document> findAllByStatus(DocumentStatus status, Pageable pageable);
 
@@ -59,6 +111,36 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
     Page<Document> searchForAdministration(
             @Param("search") String search,
             @Param("status") DocumentStatus status,
+            @Param("fileType") FileType fileType,
+            @Param("subjectId") String subjectId,
+            @Param("createdFrom") LocalDateTime createdFrom,
+            Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "uploader", "uploader.profile", "uploader.profile.major", "subject", "subject.faculty", "latestVersion",
+            "latestVersion.subject", "latestVersion.subject.faculty"
+    })
+    @Query("""
+            select d from Document d
+            join d.uploader u
+            left join u.profile p
+            join d.subject s
+            left join d.latestVersion lv
+            where (:status is null or d.status = :status
+                   or (:versionStatus is not null and lv.status = :versionStatus))
+              and (:fileType is null or d.fileType = :fileType)
+              and (:subjectId is null or s.id = :subjectId)
+              and (:createdFrom is null or d.createdAt >= :createdFrom)
+              and (:search is null
+                   or lower(coalesce(lv.title, d.title)) like lower(concat('%', :search, '%'))
+                   or lower(u.email) like lower(concat('%', :search, '%'))
+                   or lower(coalesce(p.fullName, '')) like lower(concat('%', :search, '%'))
+                   or lower(s.name) like lower(concat('%', :search, '%')))
+            """)
+    Page<Document> searchForAdministrationIncludingVersions(
+            @Param("search") String search,
+            @Param("status") DocumentStatus status,
+            @Param("versionStatus") DocumentVersionStatus versionStatus,
             @Param("fileType") FileType fileType,
             @Param("subjectId") String subjectId,
             @Param("createdFrom") LocalDateTime createdFrom,
@@ -126,7 +208,7 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     long countByUploaderIdAndStatusAndScanStatus(String uploaderId, DocumentStatus status, ScanStatus scanStatus);
 
-    @EntityGraph(attributePaths = {"uploader", "uploader.profile", "subject", "subject.faculty"})
+    @EntityGraph(attributePaths = {"uploader", "uploader.profile", "subject", "subject.faculty", "moderations"})
     List<Document> findTop3BySubjectIdAndIdNotAndStatusAndScanStatusOrderByCreatedAtDescIdDesc(
             String subjectId, UUID id, DocumentStatus status, ScanStatus scanStatus);
 
@@ -154,11 +236,24 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
     @Query("update Document d set d.averageRating = :average where d.id = :id")
     void updateAverageRating(@Param("id") UUID id, @Param("average") double average);
 
+    @EntityGraph(attributePaths = {"subject", "subject.faculty"})
     List<Document> findAllByUploaderIdOrderByCreatedAtDesc(String uploaderId);
+
+    @EntityGraph(attributePaths = {"subject", "subject.faculty"})
+    Page<Document> findByUploaderIdOrderByCreatedAtDesc(String uploaderId, Pageable pageable);
 
     List<Document> findTop10ByPreviewStatusAndScanStatusOrderByCreatedAtAsc(
             PreviewStatus previewStatus,
             org.example.edushare.feature.document.entity.ScanStatus scanStatus);
+
+    List<Document> findTop10ByLatestVersionIsNullAndPreviewStatusAndScanStatusOrderByCreatedAtAsc(
+            PreviewStatus previewStatus,
+            org.example.edushare.feature.document.entity.ScanStatus scanStatus);
+
+    List<Document> findTop10ByLatestVersionIsNullAndPreviewStatusAndScanStatusOrderByCreatedAtAsc(
+            PreviewStatus previewStatus,
+            org.example.edushare.feature.document.entity.ScanStatus scanStatus,
+            Collection<FileType> fileTypes);
 
     List<Document> findTop10ByPreviewStatusAndScanStatusAndFileTypeInOrderByCreatedAtAsc(
             PreviewStatus previewStatus,
@@ -166,6 +261,9 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
             Collection<FileType> fileTypes);
 
     List<Document> findTop10ByScanStatusOrderByCreatedAtAsc(
+            org.example.edushare.feature.document.entity.ScanStatus scanStatus);
+
+    List<Document> findTop10ByLatestVersionIsNullAndScanStatusOrderByCreatedAtAsc(
             org.example.edushare.feature.document.entity.ScanStatus scanStatus);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

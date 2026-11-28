@@ -1,0 +1,66 @@
+.my-document-detail-main { padding-top: 26px; }
+.my-detail-breadcrumb { margin-bottom: 22px; font-size: 14px; gap: 12px; }
+.my-detail-heading { padding-bottom: 28px; }
+.my-detail-tags > span { padding: 7px 12px; font-size: 13px; }
+.my-detail-heading h1 { margin-top: 12px; font-size: 36px; line-height: 1.2; }
+.my-detail-edit { min-height: 46px; padding: 0 20px; font-size: 14px; }
+.my-detail-status-banner { padding: 18px 22px; gap: 15px; margin-bottom: 20px; }
+.my-detail-status-banner > span { width: 38px; height: 38px; }
+.my-detail-status-banner strong { font-size: 17px; }
+.my-detail-status-banner small { margin-top: 5px; font-size: 13px; }
+.my-detail-reason { padding: 20px 22px; margin-bottom: 20px; }
+.my-detail-card-title { gap: 11px; }
+.my-detail-card-title > span { width: 32px; height: 32px; }
+.my-detail-card-title strong, .my-detail-card-title h2 { font-size: 16px; }
+.my-detail-reason p { margin: 13px 0 11px; font-size: 14px; line-height: 1.7; }
+.my-detail-reason small { font-size: 13px; }
+.my-detail-layout { gap: 20px; }
+.my-detail-content, .my-detail-aside { gap: 20px; }
+.my-detail-card { padding: 24px; border-radius: 14px; }
+.my-detail-card-heading { gap: 18px; }
+.my-detail-card-heading > div { gap: 13px; }
+.my-detail-card-icon { width: 42px; height: 42px; }
+.my-detail-card h2 { font-size: 20px; }
+.my-detail-card-heading p { margin-top: 6px; font-size: 13px; }
+.my-detail-faculty { padding: 8px 11px; font-size: 12px; }
+.my-detail-info-grid { margin-top: 22px; gap: 14px; }
+.my-detail-info-grid > div { gap: 7px; padding: 16px; }
+.my-detail-info-grid small { font-size: 12px; }
+.my-detail-info-grid strong, .my-detail-info-grid a { font-size: 15px; line-height: 1.45; }
+.my-detail-file-row { margin-top: 16px; padding: 15px; gap: 12px; }
+.my-detail-file-icon { width: 42px; height: 46px; font-size: 11px; }
+.my-detail-file-row strong { font-size: 14px; }
+.my-detail-file-row small { margin-top: 5px; font-size: 12px; }
+.my-detail-file-row button { min-height: 36px; padding: 0 12px; font-size: 12px; }
+.my-detail-metrics { margin-top: 20px; gap: 12px; }
+.my-detail-metrics > div { padding: 16px; }
+.my-detail-metrics small { font-size: 13px; }
+.my-detail-metrics strong { margin-top: 7px; font-size: 28px; }
+.my-detail-metrics em { margin-top: 6px; font-size: 12px; }
+.my-detail-description { margin-top: 18px; font-size: 15px; line-height: 1.75; }
+.my-detail-history ol { margin-top: 22px; padding-left: 24px; }
+.my-detail-history li { gap: 13px; padding-bottom: 22px; }
+.my-detail-history-dot { left: -24px; width: 15px; height: 15px; }
+.my-detail-history time { font-size: 12px; }
+.my-detail-history strong { margin-top: 5px; font-size: 15px; }
+.my-detail-history p { margin-top: 6px; font-size: 13px; line-height: 1.55; }
+.my-detail-history small { margin-top: 6px; font-size: 12px; }
+.my-detail-help p { margin: 16px 0; font-size: 13px; line-height: 1.7; }
+.my-detail-help a { padding: 13px; font-size: 13px; }
+.my-detail-tip { padding: 19px; font-size: 14px; }
+.my-detail-tip p { margin-top: 10px; font-size: 13px; line-height: 1.65; }
+.my-detail-related { margin-top: 20px; }
+.my-detail-related-grid { margin-top: 17px; gap: 14px; }
+.my-detail-related-grid a { gap: 7px; padding: 16px; }
+.my-detail-related-grid strong { font-size: 14px; line-height: 1.5; }
+.my-detail-related-grid small { font-size: 12px; }
+.my-detail-muted { margin-top: 18px; font-size: 13px; }
+.my-detail-message { padding: 28px; font-size: 15px; }
+@media (max-width: 600px) {
+  .my-detail-heading h1 { font-size: 29px; }
+  .my-detail-card { padding: 18px; }
+  .my-detail-info-grid > div { padding: 13px; }
+  .my-detail-info-grid small { font-size: 11px; }
+  .my-detail-info-grid strong, .my-detail-info-grid a { font-size: 14px; }
+  .my-detail-metrics strong { font-size: 24px; }
+}

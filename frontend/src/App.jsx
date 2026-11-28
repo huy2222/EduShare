@@ -16,7 +16,9 @@ import {
   ResetPasswordPage,
 } from './pages/PasswordRecoveryPages'
 import { EditProfilePage, ProfilePage } from './pages/ProfilePages'
-import { DownloadHistoryPage, NotificationsPage } from './pages/WorkspacePages'
+import { DownloadHistoryPage, MyDocumentsPage, NotificationsPage } from './pages/WorkspacePages'
+import MyDocumentDetailPage from './pages/MyDocumentDetailPage'
+import EditMyDocumentPage from './pages/EditMyDocumentPage'
 import {
   AccountSettingsPage,
   FavoriteDocumentsPage,
@@ -60,7 +62,7 @@ export default function App() {
   const handleAuthenticated = async () => {
     setAuthenticated(true)
     try {
-      const response = await getCurrentUser()
+      const response = await getCurrentUser({ force: true })
       setCurrentUser(response.result)
       navigate(returnTo || (canEnterAdmin(response.result) ? '/admin' : '/'), {
         replace: true,
@@ -153,6 +155,18 @@ export default function App() {
       <Route
         path="/downloads"
         element={<DownloadHistoryPage {...sharedProps} />}
+      />
+      <Route
+        path="/my-documents"
+        element={<MyDocumentsPage {...sharedProps} />}
+      />
+      <Route
+        path="/my-documents/:id"
+        element={<MyDocumentDetailPage {...sharedProps} />}
+      />
+      <Route
+        path="/my-documents/:id/edit"
+        element={<EditMyDocumentPage {...sharedProps} />}
       />
       <Route
         path="/notifications"

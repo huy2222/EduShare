@@ -16,6 +16,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -110,6 +111,12 @@ public class Document {
     @Builder.Default
     private ScanStatus scanStatus = ScanStatus.PENDING;
 
+    @Column
+    private LocalDateTime scanCompletedAt;
+
+    @Column
+    private LocalDateTime reviewSubmittedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default
@@ -132,6 +139,22 @@ public class Document {
     @OneToMany(mappedBy = "document", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<DocumentModeration> moderations = new ArrayList<>();
+
+    @OneToMany(mappedBy = "document", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<DocumentVersion> versions = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "latest_version_id")
+    private DocumentVersion latestVersion;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "published_version_id")
+    private DocumentVersion publishedVersion;
+
+    @Version
+    @Column(nullable = false)
+    private Long lockVersion;
 
     @PrePersist
     void onCreate() {

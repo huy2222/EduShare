@@ -5,6 +5,7 @@ import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.entity.PreviewStatus;
 import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.document.repository.DocumentVersionRepository;
 import org.example.edushare.feature.document.service.DocumentPreviewService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +28,8 @@ class DocumentPreviewWorkerTest {
     private DocumentRepository documentRepository;
     @Mock
     private DocumentPreviewService previewService;
+    @Mock
+    private DocumentVersionRepository versionRepository;
 
     @Test
     void queuesCleanLegacyOfficeDocumentsBeforeGeneratingPreviews() {
@@ -37,13 +40,16 @@ class DocumentPreviewWorkerTest {
                 .scanStatus(ScanStatus.CLEAN)
                 .previewStatus(PreviewStatus.NOT_REQUIRED)
                 .build();
-        when(documentRepository.findTop10ByPreviewStatusAndScanStatusAndFileTypeInOrderByCreatedAtAsc(
+        when(documentRepository.findTop10ByLatestVersionIsNullAndPreviewStatusAndScanStatusOrderByCreatedAtAsc(
                 eq(PreviewStatus.NOT_REQUIRED), eq(ScanStatus.CLEAN), any()))
                 .thenReturn(List.of(document));
         when(documentRepository.findTop10ByPreviewStatusAndScanStatusOrderByCreatedAtAsc(
                 PreviewStatus.PENDING, ScanStatus.CLEAN)).thenReturn(List.of(document));
 
-        new DocumentPreviewWorker(documentRepository, previewService).createPendingPreviews();
+        when(versionRepository.findTop10ByPreviewStatusAndScanStatusOrderByCreatedAtAsc(
+                PreviewStatus.PENDING, ScanStatus.CLEAN)).thenReturn(List.of());
+
+        new DocumentPreviewWorker(documentRepository, versionRepository, previewService).createPendingPreviews();
 
         assertEquals(PreviewStatus.PENDING, document.getPreviewStatus());
         verify(documentRepository).saveAll(List.of(document));

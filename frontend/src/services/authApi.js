@@ -7,6 +7,10 @@ import {
 
 export { ApiError }
 
+const CURRENT_USER_CACHE_TTL = 60 * 1000
+let currentUserCache = null
+let currentUserRequest = null
+
 export function login(email, password) {
   return apiPostJson('/auth/token', { email, password })
 }
@@ -43,8 +47,22 @@ export function linkGoogleAccount(linkToken, password) {
   return apiPostJson('/auth/google/link', { linkToken, password })
 }
 
-export async function getCurrentUser() {
-  return apiGet('/users/me')
+export function getCurrentUser({ force = false } = {}) {
+  const fresh = currentUserCache && Date.now() - currentUserCache.time < CURRENT_USER_CACHE_TTL
+  if (!force && fresh) return Promise.resolve(currentUserCache.value)
+  if (!force && currentUserRequest) return currentUserRequest
+  currentUserRequest = apiGet('/users/me')
+    .then((response) => {
+      currentUserCache = { time: Date.now(), value: response }
+      return response
+    })
+    .finally(() => { currentUserRequest = null })
+  return currentUserRequest
+}
+
+export function clearCurrentUserCache() {
+  currentUserCache = null
+  currentUserRequest = null
 }
 
 export async function logout() {
@@ -52,5 +70,6 @@ export async function logout() {
     return await apiPostJson('/auth/logout')
   } finally {
     clearCsrfToken()
+    clearCurrentUserCache()
   }
 }

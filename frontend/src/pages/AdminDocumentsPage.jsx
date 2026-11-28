@@ -121,6 +121,9 @@ export default function AdminDocumentsPage({ mode = "management" }) {
     if (!canLoadPreview) return undefined;
     getModerationDocumentPreview(detail.id)
       .then((blob) => {
+        if (!blob.size) {
+          throw new Error("Bản xem trước chưa sẵn sàng.");
+        }
         objectUrl = URL.createObjectURL(blob);
         if (active) setPreviewUrl(objectUrl);
       })
@@ -134,6 +137,39 @@ export default function AdminDocumentsPage({ mode = "management" }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [detail]);
+
+  useEffect(() => {
+    if (
+      !detail ||
+      detail.type === "pdf" ||
+      !["PENDING", "CONVERTING"].includes(detail.previewStatus)
+    ) {
+      return undefined;
+    }
+
+    let active = true;
+    const refreshDetail = async () => {
+      try {
+        const response = await getModerationDocument(detail.id);
+        if (!active) return;
+        const nextDetail = normalizeModerationDocument(response.result);
+        setDetail((current) =>
+          current?.id === nextDetail.id ? nextDetail : current,
+        );
+      } catch (requestError) {
+        if (active) setError(requestError.message);
+      }
+    };
+
+    const intervalId = window.setInterval(
+      refreshDetail,
+      MODERATION_REFRESH_INTERVAL_MS,
+    );
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [detail?.id, detail?.type, detail?.previewStatus]);
 
   useEffect(() => {
     let active = true;

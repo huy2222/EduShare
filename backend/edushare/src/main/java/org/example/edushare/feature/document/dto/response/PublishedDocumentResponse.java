@@ -1,6 +1,7 @@
 package org.example.edushare.feature.document.dto.response;
 
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.DocumentType;
 import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.user.entity.User;
@@ -15,13 +16,19 @@ public record PublishedDocumentResponse(
         LocalDateTime createdAt, long views, long downloads, double averageRating
 ) {
     public static PublishedDocumentResponse from(Document document) {
-        var subject = document.getSubject();
+        DocumentVersion version = document.getPublishedVersion() == null ? document.getLatestVersion() : document.getPublishedVersion();
+        var subject = version == null ? document.getSubject() : version.getSubject();
         return new PublishedDocumentResponse(
-                document.getId(), document.getTitle(), document.getDescription(), document.getFileName(),
-                document.getFileSize(), document.getFileType(), document.getDocumentType(),
+                document.getId(), version == null ? document.getTitle() : version.getTitle(),
+                version == null ? document.getDescription() : version.getDescription(),
+                version == null ? document.getFileName() : version.getFileName(),
+                version == null ? document.getFileSize() : version.getFileSize(),
+                version == null ? document.getFileType() : version.getFileType(),
+                version == null ? document.getDocumentType() : version.getDocumentType(),
                 displayName(document.getUploader()), subject.getId(), subject.getCode(), subject.getName(),
                 subject.getFaculty() == null ? null : subject.getFaculty().getName(),
-                document.getCreatedAt(), document.getViewCount(), document.getDownloadCount(),
+                version == null ? document.getCreatedAt() : version.getCreatedAt(),
+                document.getViewCount(), document.getDownloadCount(),
                 document.getAverageRating());
     }
 
