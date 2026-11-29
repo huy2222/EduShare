@@ -26,6 +26,9 @@ public class R2Config {
                                 AwsBasicCredentials.create(accessKey, secretKey)
                         )
                 )
+                // R2's S3-compatible endpoint is most reliable with the bucket
+                // passed as the path component instead of a virtual host.
+                .forcePathStyle(true)
                 .region(Region.of("auto"))
                 .build();
     }

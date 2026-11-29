@@ -52,6 +52,15 @@ public enum ErrorCode {
     DOCUMENT_SCAN_FAILED(1042, "The document could not be scanned", HttpStatus.SERVICE_UNAVAILABLE),
     DOCUMENT_NOT_CLEAN(1043, "Only clean documents can be approved", HttpStatus.FORBIDDEN),
     OTP_NOT_VERIFIED(1044, "OTP must be verified before resetting the password", HttpStatus.BAD_REQUEST),
+    POST_EMPTY(1045, "Post must contain text, an image, or a document", HttpStatus.BAD_REQUEST),
+    POST_CONTENT_TOO_LONG(1046, "Post content must not exceed 10000 characters", HttpStatus.BAD_REQUEST),
+    POST_VISIBILITY_UNSUPPORTED(1047, "This post visibility is not available yet", HttpStatus.BAD_REQUEST),
+    POST_IMAGE_UPLOAD_INVALID(1048, "Image upload is invalid, expired, or belongs to another user", HttpStatus.BAD_REQUEST),
+    POST_IMAGE_INVALID(1049, "The uploaded file is not a valid image", HttpStatus.BAD_REQUEST),
+    POST_IMAGE_TOO_LARGE(1050, "Image must not exceed 10 MB", HttpStatus.BAD_REQUEST),
+    POST_ATTACHMENT_LIMIT_EXCEEDED(1051, "Post attachment limit exceeded", HttpStatus.BAD_REQUEST),
+    POST_DOCUMENT_DUPLICATE(1052, "A document cannot be attached more than once", HttpStatus.BAD_REQUEST),
+    POST_DOCUMENT_NOT_ATTACHABLE(1053, "This document is not available for attachment", HttpStatus.FORBIDDEN),
 
     @Deprecated
     INVALID_OTP(1010, "Invalid verification code", HttpStatus.BAD_REQUEST),

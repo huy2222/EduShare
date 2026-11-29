@@ -2,6 +2,8 @@ import { canEnterAdmin } from './services/adminAccess'
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import HomePage from './pages/HomePage'
+import FeedPage from './pages/FeedPage'
+import PublicProfilePage from './pages/PublicProfilePage'
 import AdminLayout from './pages/AdminLayout'
 import DocumentDetailPage from './pages/DocumentDetailPage'
 import ExplorePage from './pages/ExplorePage'
@@ -122,6 +124,8 @@ export default function App() {
         }
       />
       <Route path="/" element={<HomePage {...sharedProps} />} />
+      <Route path="/feed" element={<FeedPage {...sharedProps} />} />
+      <Route path="/feed/profile/:slug" element={<PublicProfilePage {...sharedProps} />} />
       <Route path="/explore" element={<ExplorePage {...sharedProps} />} />
       <Route path="/documents/:id" element={<DocumentDetailPage {...sharedProps} />} />
       <Route path="/subjects" element={<SubjectsPage {...sharedProps} />} />

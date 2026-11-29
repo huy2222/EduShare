@@ -118,6 +118,9 @@ export function HomeHeader({
           <Link className={`home-nav__link${activePage === 'subjects' ? ' home-nav__link--active' : ''}`} aria-current={activePage === 'subjects' ? 'page' : undefined} to="/subjects">
             Môn học
           </Link>
+          <Link className={`home-nav__link${activePage === 'feed' ? ' home-nav__link--active' : ''}`} aria-current={activePage === 'feed' ? 'page' : undefined} to="/feed">
+            Bảng tin
+          </Link>
           <Link
             className={`home-nav__link${activePage === 'upload' ? ' home-nav__link--active' : ''}`}
             to="/upload"
@@ -154,7 +157,7 @@ export function HomeHeader({
                 to="/profile"
                 aria-label="Mở hồ sơ cá nhân"
               >
-                <span className="home-profile__name">Student</span>
+                <span className="home-profile__name">{currentUser?.fullName || 'Student'}</span>
                 <span className="home-profile__avatar" aria-hidden="true">
                   <Icon name="user" size={16} />
                 </span>

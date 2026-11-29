@@ -44,8 +44,16 @@ import org.hibernate.annotations.Check;
 public class PostVersionDocument {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private java.time.LocalDateTime createdAt;
+
+    @jakarta.persistence.PrePersist
+    void onCreate() {
+        createdAt = createdAt == null ? java.time.LocalDateTime.now() : createdAt;
+    }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "post_version_id", nullable = false)
