@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import FeedPage from './FeedPage'
+import { getFeedPosts } from '../services/postApi'
+
+vi.mock('../services/postApi', () => ({
+  getFeedPosts: vi.fn(),
+}))
 
 function renderFeed() {
   return render(
@@ -12,6 +17,10 @@ function renderFeed() {
 }
 
 describe('feed post composer', () => {
+  beforeEach(() => {
+    getFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
+  })
+
   it('opens an empty initial composer from the prompt', () => {
     renderFeed()
 
@@ -93,5 +102,37 @@ describe('feed post composer', () => {
     })
 
     expect(within(dialog).getByRole('button', { name: 'Đăng bài' })).toBeEnabled()
+  })
+
+  it('renders published posts and attachments returned by the feed API', async () => {
+    getFeedPosts.mockResolvedValueOnce({
+      result: {
+        items: [{
+          id: 'post-1',
+          author: 'Lê Minh Khoa',
+          authorInitial: 'L',
+          content: 'Bài viết thật từ API',
+          audience: 'Công khai sinh viên',
+          createdAt: '2026-11-29T08:00:00Z',
+          reactions: 2,
+          comments: 1,
+          shares: 0,
+          saves: 0,
+          subject: 'Mạng máy tính',
+          documents: [{ id: 'doc-1', title: 'Tài liệu thật', fileName: 'tai-lieu-that.pdf', fileType: 'PDF' }],
+          images: [],
+        }],
+        page: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+        hasNext: false,
+      },
+    })
+
+    renderFeed()
+
+    expect(await screen.findByText('Bài viết thật từ API')).toBeInTheDocument()
+    expect(screen.getByText('tai-lieu-that.pdf')).toBeInTheDocument()
   })
 })
