@@ -12,10 +12,9 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
-public interface DocumentInteractionRepository extends JpaRepository<DocumentInteraction, UUID> {
-    Optional<DocumentInteraction> findByDocumentIdAndUserId(UUID documentId, String userId);
+public interface DocumentInteractionRepository extends JpaRepository<DocumentInteraction, String> {
+    Optional<DocumentInteraction> findByDocumentIdAndUserId(String documentId, String userId);
 
     interface RatingCount {
         int getStars();
@@ -26,17 +25,18 @@ public interface DocumentInteractionRepository extends JpaRepository<DocumentInt
             select i.rating as stars, count(i) as total from DocumentInteraction i
             where i.document.id = :id and i.rating is not null group by i.rating
             """)
-    List<RatingCount> countRatings(@Param("id") UUID documentId);
+    List<RatingCount> countRatings(@Param("id") String documentId);
 
     @EntityGraph(attributePaths = {
             "document", "document.uploader", "document.uploader.profile",
-            "document.subject", "document.subject.faculty"
+            "document.publishedVersion", "document.publishedVersion.subject",
+            "document.publishedVersion.subject.faculty"
     })
     @Query("""
-            select i from DocumentInteraction i join i.document d join d.subject s
+            select i from DocumentInteraction i join i.document d join d.publishedVersion v join v.subject s
             where i.user.id = :userId and i.favorite = true
-              and d.status = :status and d.scanStatus = :scanStatus
-              and (:search = '' or lower(d.title) like concat('%', :search, '%')
+              and d.status = :status and v.scanStatus = :scanStatus
+              and (:search = '' or lower(v.title) like concat('%', :search, '%')
                    or lower(s.name) like concat('%', :search, '%')
                    or lower(s.code) like concat('%', :search, '%'))
             """)

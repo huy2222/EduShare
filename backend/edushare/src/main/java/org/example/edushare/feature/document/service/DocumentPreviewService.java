@@ -39,7 +39,7 @@ public class DocumentPreviewService {
     @Value("${document.preview.conversion-timeout-seconds:60}")
     private long conversionTimeoutSeconds;
 
-    public void generatePreview(UUID documentId) {
+    public void generatePreview(String documentId) {
         Document document = documentRepository.findById(documentId).orElse(null);
         if (document == null || document.getPreviewStatus() != PreviewStatus.PENDING
                 || document.getScanStatus() != ScanStatus.CLEAN || !isOfficeDocument(document)) {
@@ -93,7 +93,7 @@ public class DocumentPreviewService {
         return null;
     }
 
-    public void generatePreviewVersion(UUID versionId) {
+    public void generatePreviewVersion(String versionId) {
         DocumentVersion version = versionRepository.findById(versionId).orElse(null);
         if (version == null || version.getPreviewStatus() != PreviewStatus.PENDING
                 || version.getScanStatus() != ScanStatus.CLEAN || !isOfficeFile(version.getFileType())) {

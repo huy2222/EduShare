@@ -52,7 +52,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import java.time.LocalDateTime;
 
 @Service
@@ -84,27 +83,32 @@ public class DocumentService {
         Subject subject = resolveSubject(request);
         String quarantineKey = storageService.uploadToQuarantine(file);
         Document document = Document.builder()
-                .title(request.getTitle().trim())
-                .description(trimToNull(request.getDescription()))
-                .fileUrl(quarantineKey)
-                .fileName(fileName)
-                .fileSize(file.getSize())
-                .fileType(fileType)
-                .documentType(request.getDocumentType())
-                .semester(request.getSemester())
-                .academicYear(trimToNull(request.getAcademicYear()))
                 .uploader(uploader)
-                .subject(subject)
-                .scanStatus(ScanStatus.PENDING)
-                .previewStatus(requiresPdfPreview(fileType) ? PreviewStatus.PENDING : PreviewStatus.NOT_REQUIRED)
+                .status(DocumentStatus.UNPUBLISHED)
                 .build();
 
         try {
             Document saved = documentRepository.saveAndFlush(document);
-            DocumentVersion version = DocumentVersion.fromLegacy(saved, 1, DocumentVersionStatus.PENDING_REVIEW);
-            version.setStatus(DocumentVersionStatus.PENDING_REVIEW);
+            DocumentVersion version = DocumentVersion.builder()
+                    .document(saved)
+                    .versionNumber(1)
+                    .title(request.getTitle().trim())
+                    .description(trimToNull(request.getDescription()))
+                    .subject(subject)
+                    .semester(request.getSemester())
+                    .academicYear(trimToNull(request.getAcademicYear()))
+                    .documentType(request.getDocumentType())
+                    .fileUrl(quarantineKey)
+                    .fileName(fileName)
+                    .fileSize(file.getSize())
+                    .fileType(fileType)
+                    .status(DocumentVersionStatus.PENDING)
+                    .scanStatus(ScanStatus.PENDING)
+                    .previewStatus(requiresPdfPreview(fileType)
+                            ? PreviewStatus.PENDING : PreviewStatus.NOT_REQUIRED)
+                    .reviewSubmittedAt(LocalDateTime.now())
+                    .build();
             versionRepository.saveAndFlush(version);
-            saved.getVersions().add(version);
             saved.setLatestVersion(version);
             documentRepository.save(saved);
             return saved;
@@ -120,14 +124,14 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
-    public Document getById(UUID documentId) {
+    public Document getById(String documentId) {
         return findDocument(documentId);
     }
 
     @Transactional(readOnly = true)
     @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
     public Page<Document> getApproved(Pageable pageable) {
-        return documentRepository.findAllByStatus(DocumentStatus.APPROVED, pageable);
+        return documentRepository.findAllByStatus(DocumentStatus.PUBLISHED, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -145,10 +149,10 @@ public class DocumentService {
         var documents = documentRepository.findByUploaderIdOrderByCreatedAtDesc(
                 currentUser.getId(), PageRequest.of(safePage, safeSize));
         var documentIds = documents.getContent().stream().map(Document::getId).toList();
-        Map<UUID, DocumentRepository.DocumentInteractionSummary> summaries = new HashMap<>();
+        Map<String, DocumentRepository.DocumentInteractionSummary> summaries = new HashMap<>();
         if (!documentIds.isEmpty()) {
             documentRepository.summarizeDocumentInteractions(documentIds)
-                    .forEach(summary -> summaries.put(UUID.fromString(summary.getDocumentId()), summary));
+                    .forEach(summary -> summaries.put(summary.getDocumentId(), summary));
         }
         Map<String, Long> statusCounts = new HashMap<>();
         documentRepository.countEffectiveStatusesByUploaderId(currentUser.getId()).forEach(item ->
@@ -169,21 +173,21 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
-    public MyDocumentDetailResponse getCurrentUserDocumentDetail(UUID documentId) {
+    public MyDocumentDetailResponse getCurrentUserDocumentDetail(String documentId) {
         Document document = getCurrentUserDocument(documentId);
         var ratings = interactionRepository.countRatings(documentId);
         long ratingCount = ratings.stream().mapToLong(DocumentInteractionRepository.RatingCount::getTotal).sum();
         long ratingSum = ratings.stream().mapToLong(row -> (long) row.getStars() * row.getTotal()).sum();
-        var related = (document.getStatus() == DocumentStatus.APPROVED || document.getPublishedVersion() != null)
+        var related = (document.getStatus() == DocumentStatus.PUBLISHED || document.getPublishedVersion() != null)
                 && document.getScanStatus() == ScanStatus.CLEAN
                 ? documentRepository.findTop3BySubjectIdAndIdNotAndStatusAndScanStatusOrderByCreatedAtDescIdDesc(
-                        document.getSubject().getId(), documentId, DocumentStatus.APPROVED, ScanStatus.CLEAN)
+                        document.getSubject().getId(), documentId, DocumentStatus.PUBLISHED, ScanStatus.CLEAN)
                 .stream().map(MyDocumentResponse::from).toList()
                 : List.<MyDocumentResponse>of();
         List<MyDocumentHistoryResponse> history = new ArrayList<>();
         LocalDateTime uploadedAt = document.getCreatedAt();
         history.add(MyDocumentHistoryResponse.builder()
-                .id(UUID.nameUUIDFromBytes((documentId + ":uploaded").getBytes()))
+                .id(documentId + ":uploaded")
                 .action("UPLOADED")
                 .reason("Tài liệu đã được gửi lên thành công.")
                 .moderatorName("Bạn")
@@ -192,7 +196,7 @@ public class DocumentService {
 
         if (document.getScanStatus() == ScanStatus.CLEAN || document.getScanStatus() == ScanStatus.INFECTED) {
             history.add(MyDocumentHistoryResponse.builder()
-                    .id(UUID.nameUUIDFromBytes((documentId + ":virus-scan").getBytes()))
+                    .id(documentId + ":virus-scan")
                     .action(document.getScanStatus() == ScanStatus.CLEAN ? "VIRUS_SCANNED" : "VIRUS_DETECTED")
                     .reason(document.getScanStatus() == ScanStatus.CLEAN
                             ? "Quét virus thành công. Tài liệu được chuyển vào hàng đợi kiểm duyệt."
@@ -202,7 +206,7 @@ public class DocumentService {
                     .build());
         } else {
             history.add(MyDocumentHistoryResponse.builder()
-                    .id(UUID.nameUUIDFromBytes((documentId + ":virus-scanning").getBytes()))
+                    .id(documentId + ":virus-scanning")
                     .action("VIRUS_SCANNING")
                     .reason("Hệ thống đang kiểm tra an toàn cho tệp tải lên.")
                     .moderatorName("Hệ thống quét virus")
@@ -212,7 +216,7 @@ public class DocumentService {
 
         if (document.getScanStatus() == ScanStatus.CLEAN) {
             history.add(MyDocumentHistoryResponse.builder()
-                    .id(UUID.nameUUIDFromBytes((documentId + ":pending-review").getBytes()))
+                    .id(documentId + ":pending-review")
                     .action("PENDING_REVIEW")
                     .reason("Tài liệu đã được chuyển vào hàng đợi kiểm duyệt chuyên môn.")
                     .moderatorName("Hệ thống EduShare")
@@ -242,7 +246,7 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
-    public List<DocumentVersionResponse> getCurrentUserDocumentVersions(UUID documentId) {
+    public List<DocumentVersionResponse> getCurrentUserDocumentVersions(String documentId) {
         getCurrentUserDocument(documentId);
         return versionRepository.findAllByDocumentIdOrderByVersionNumberDesc(documentId).stream()
                 .map(DocumentVersionResponse::from).toList();
@@ -250,14 +254,14 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
-    public DocumentVersionResponse getCurrentUserDocumentEdit(UUID documentId) {
+    public DocumentVersionResponse getCurrentUserDocumentEdit(String documentId) {
         Document document = getCurrentUserDocument(documentId);
         return DocumentVersionResponse.from(resolveLatestVersion(document));
     }
 
     @Transactional
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_EDIT_OWN')")
-    public DocumentVersionResponse updateCurrentUserDocument(UUID documentId,
+    public DocumentVersionResponse updateCurrentUserDocument(String documentId,
                                                               @Valid DocumentEditRequest request,
                                                               MultipartFile file) throws IOException {
         Document document = getCurrentUserDocument(documentId);
@@ -300,17 +304,16 @@ public class DocumentService {
 
         DocumentVersion saved = versionRepository.saveAndFlush(version);
         if (createNewVersion) {
-            document.getVersions().add(saved);
             document.setLatestVersion(saved);
         }
-        syncLegacyFieldsForNonPublished(document, saved);
+        updateDocumentLifecycle(document, saved);
         documentRepository.save(document);
         return DocumentVersionResponse.from(saved);
     }
 
     @Transactional
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_EDIT_OWN')")
-    public DocumentVersionResponse submitCurrentUserDocumentForReview(UUID documentId) {
+    public DocumentVersionResponse submitCurrentUserDocumentForReview(String documentId) {
         Document document = getCurrentUserDocument(documentId);
         DocumentVersion version = ensureLatestVersion(document);
         if (version.getStatus() == DocumentVersionStatus.APPROVED
@@ -321,11 +324,11 @@ public class DocumentService {
         if (version.getScanStatus() == ScanStatus.INFECTED || version.getScanStatus() == ScanStatus.FAILED) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_CLEAN);
         }
-        version.setStatus(DocumentVersionStatus.PENDING_REVIEW);
+        version.setStatus(DocumentVersionStatus.PENDING);
         version.setReviewSubmittedAt(LocalDateTime.now());
         boolean noPublishedVersion = document.getPublishedVersion() == null;
         if (noPublishedVersion) {
-            document.setStatus(DocumentStatus.PENDING);
+            document.setStatus(DocumentStatus.UNPUBLISHED);
             document.setScanStatus(version.getScanStatus());
             document.setReviewSubmittedAt(version.getReviewSubmittedAt());
         }
@@ -336,7 +339,7 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
-    public Document getCurrentUserDocument(UUID documentId) {
+    public Document getCurrentUserDocument(String documentId) {
         Document document = findDocument(documentId);
         if (!document.getUploader().getId().equals(getCurrentUser().getId())) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
@@ -346,34 +349,34 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
-    public DocumentScanStatusResponse getCurrentUserDocumentScanStatus(UUID documentId) {
+    public DocumentScanStatusResponse getCurrentUserDocumentScanStatus(String documentId) {
         return DocumentScanStatusResponse.from(getCurrentUserDocument(documentId));
     }
 
     @Transactional
     @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
-    public void incrementViewCount(UUID documentId) {
+    public void incrementViewCount(String documentId) {
         if (documentRepository.incrementViewCount(documentId) == 0) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
         }
     }
 
     @Transactional
-    public void incrementDownloadCount(UUID documentId) {
+    public void incrementDownloadCount(String documentId) {
         if (documentRepository.incrementDownloadCount(documentId) == 0) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
         }
     }
 
     @Transactional
-    public Document updateScanStatus(UUID documentId, ScanStatus scanStatus) {
+    public Document updateScanStatus(String documentId, ScanStatus scanStatus) {
         Document document = findDocument(documentId);
         document.setScanStatus(scanStatus);
         return document;
     }
 
     @Transactional
-    public void delete(UUID documentId) {
+    public void delete(String documentId) {
         Document document = findDocument(documentId);
         User currentUser = getCurrentUser();
         boolean owner = document.getUploader().getId().equals(currentUser.getId());
@@ -389,7 +392,7 @@ public class DocumentService {
         document.setStatus(DocumentStatus.DELETED);
     }
 
-    private Document findDocument(UUID documentId) {
+    private Document findDocument(String documentId) {
         return documentRepository.findById(documentId)
                 .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));
     }
@@ -405,34 +408,14 @@ public class DocumentService {
             document.setLatestVersion(existing);
             return existing;
         }
-        DocumentVersionStatus status = switch (document.getStatus()) {
-            case APPROVED -> DocumentVersionStatus.APPROVED;
-            case REJECTED -> DocumentVersionStatus.REJECTED;
-            case DELETED -> DocumentVersionStatus.HIDDEN;
-            default -> DocumentVersionStatus.PENDING_REVIEW;
-        };
-        DocumentVersion created = versionRepository.saveAndFlush(DocumentVersion.fromLegacy(document, 1, status));
-        document.getVersions().add(created);
-        document.setLatestVersion(created);
-        if (status == DocumentVersionStatus.APPROVED && document.getScanStatus() == ScanStatus.CLEAN) {
-            document.setPublishedVersion(created);
-        }
-        documentRepository.save(document);
-        return created;
+        throw new IllegalStateException("Document " + document.getId() + " has no version");
     }
 
     private DocumentVersion resolveLatestVersion(Document document) {
-        return document.getLatestVersion() == null ? legacyVersion(document) : document.getLatestVersion();
-    }
-
-    private DocumentVersion legacyVersion(Document document) {
-        DocumentVersionStatus status = switch (document.getStatus()) {
-            case APPROVED -> DocumentVersionStatus.APPROVED;
-            case REJECTED -> DocumentVersionStatus.REJECTED;
-            case DELETED -> DocumentVersionStatus.HIDDEN;
-            default -> DocumentVersionStatus.PENDING_REVIEW;
-        };
-        return DocumentVersion.fromLegacy(document, 1, status);
+        if (document.getLatestVersion() == null) {
+            throw new IllegalStateException("Document " + document.getId() + " has no latest version");
+        }
+        return document.getLatestVersion();
     }
 
     private int nextVersionNumber(Document document) {
@@ -442,32 +425,16 @@ public class DocumentService {
                 .findFirst().orElse(0) + 1;
     }
 
-    private void syncLegacyFieldsForNonPublished(Document document, DocumentVersion version) {
+    private void updateDocumentLifecycle(Document document, DocumentVersion version) {
         boolean hasDifferentPublishedVersion = document.getPublishedVersion() != null
                 && !document.getPublishedVersion().getId().equals(version.getId());
         if (hasDifferentPublishedVersion) {
             return;
         }
-        document.setTitle(version.getTitle());
-        document.setDescription(version.getDescription());
-        document.setFileUrl(version.getFileUrl());
-        document.setFileName(version.getFileName());
-        document.setFileSize(version.getFileSize());
-        document.setFileType(version.getFileType());
-        document.setDocumentType(version.getDocumentType());
-        document.setSemester(version.getSemester());
-        document.setAcademicYear(version.getAcademicYear());
-        document.setScanStatus(version.getScanStatus());
-        document.setScanCompletedAt(version.getScanCompletedAt());
-        document.setReviewSubmittedAt(version.getReviewSubmittedAt());
-        document.setPreviewStatus(version.getPreviewStatus());
-        document.setPreviewFileUrl(version.getPreviewFileUrl());
-        document.setPreviewError(version.getPreviewError());
         document.setStatus(switch (version.getStatus()) {
-            case APPROVED -> DocumentStatus.APPROVED;
-            case REJECTED -> DocumentStatus.REJECTED;
-            case HIDDEN -> DocumentStatus.DELETED;
-            default -> DocumentStatus.PENDING;
+            case APPROVED -> DocumentStatus.PUBLISHED;
+            case REJECTED -> DocumentStatus.UNPUBLISHED;
+            default -> DocumentStatus.UNPUBLISHED;
         });
     }
 

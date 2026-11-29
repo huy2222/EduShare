@@ -24,4 +24,5 @@ public class Permission {
 
     @Column(length = 500)
     String description;
+
 }

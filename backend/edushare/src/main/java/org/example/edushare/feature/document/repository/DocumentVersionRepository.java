@@ -15,21 +15,20 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.time.LocalDateTime;
 import org.springframework.transaction.annotation.Transactional;
 
-public interface DocumentVersionRepository extends JpaRepository<DocumentVersion, UUID> {
+public interface DocumentVersionRepository extends JpaRepository<DocumentVersion, String> {
 
     @EntityGraph(attributePaths = {"document", "subject", "subject.faculty"})
-    List<DocumentVersion> findAllByDocumentIdOrderByVersionNumberDesc(UUID documentId);
+    List<DocumentVersion> findAllByDocumentIdOrderByVersionNumberDesc(String documentId);
 
     @EntityGraph(attributePaths = {"document", "subject", "subject.faculty"})
-    Optional<DocumentVersion> findByIdAndDocumentUploaderId(UUID versionId, String uploaderId);
+    Optional<DocumentVersion> findByIdAndDocumentUploaderId(String versionId, String uploaderId);
 
-    Optional<DocumentVersion> findTopByDocumentIdOrderByVersionNumberDesc(UUID documentId);
+    Optional<DocumentVersion> findTopByDocumentIdOrderByVersionNumberDesc(String documentId);
 
-    long countByDocumentId(UUID documentId);
+    long countByDocumentId(String documentId);
 
     long countByStatus(DocumentVersionStatus status);
 

@@ -1,12 +1,12 @@
 -- Versioning foundation. Legacy columns on documents remain during the transition.
 ALTER TABLE documents
-    ADD COLUMN latest_version_id BINARY(16) NULL,
-    ADD COLUMN published_version_id BINARY(16) NULL,
+    ADD COLUMN latest_version_id VARCHAR(255) NULL,
+    ADD COLUMN published_version_id VARCHAR(255) NULL,
     ADD COLUMN lock_version BIGINT NOT NULL DEFAULT 0;
 
 CREATE TABLE document_versions (
-    id BINARY(16) NOT NULL,
-    document_id BINARY(16) NOT NULL,
+    id VARCHAR(255) NOT NULL,
+    document_id VARCHAR(255) NOT NULL,
     version_number INT NOT NULL,
     title VARCHAR(200) NOT NULL,
     description VARCHAR(2000),

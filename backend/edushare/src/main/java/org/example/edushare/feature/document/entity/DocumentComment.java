@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 import org.example.edushare.feature.user.entity.User;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "document_discussion_comments",
@@ -20,7 +19,7 @@ import java.util.UUID;
 public class DocumentComment {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "document_id", nullable = false,
@@ -49,4 +48,5 @@ public class DocumentComment {
         this.parent = parent;
         this.createdAt = LocalDateTime.now();
     }
+
 }

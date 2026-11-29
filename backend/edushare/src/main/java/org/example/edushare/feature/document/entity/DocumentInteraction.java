@@ -9,7 +9,6 @@ import org.example.edushare.feature.user.entity.User;
 import org.hibernate.annotations.Check;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Check(constraints = "rating between 0 and 5")
@@ -21,7 +20,7 @@ import java.util.UUID;
 public class DocumentInteraction {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     private Document document;

@@ -32,17 +32,6 @@ public class DocumentPreviewWorker {
     public void createPendingPreviews() {
         versionRepository.requeueStalePreviews(PreviewStatus.PENDING, PreviewStatus.CONVERTING,
                 LocalDateTime.now().minusSeconds(Math.max(120, conversionTimeoutSeconds * 2)));
-        var legacyDocuments = documentRepository
-                .findTop10ByLatestVersionIsNullAndPreviewStatusAndScanStatusOrderByCreatedAtAsc(
-                        PreviewStatus.NOT_REQUIRED, ScanStatus.CLEAN, OFFICE_FILE_TYPES);
-        if (!legacyDocuments.isEmpty()) {
-            legacyDocuments.forEach(document -> document.setPreviewStatus(PreviewStatus.PENDING));
-            documentRepository.saveAll(legacyDocuments);
-        }
-
-        documentRepository.findTop10ByLatestVersionIsNullAndPreviewStatusAndScanStatusOrderByCreatedAtAsc(
-                        PreviewStatus.PENDING, ScanStatus.CLEAN)
-                .forEach(document -> previewService.generatePreview(document.getId()));
         var versionDocuments = versionRepository
                 .findTop10ByPreviewStatusAndScanStatusAndFileTypeInOrderByCreatedAtAsc(
                         PreviewStatus.NOT_REQUIRED, ScanStatus.CLEAN, OFFICE_FILE_TYPES);

@@ -8,9 +8,8 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
-public interface SubjectFollowRepository extends JpaRepository<SubjectFollow, UUID> {
+public interface SubjectFollowRepository extends JpaRepository<SubjectFollow, String> {
     Optional<SubjectFollow> findBySubjectIdAndUserId(String subjectId, String userId);
     long countBySubjectId(String subjectId);
 

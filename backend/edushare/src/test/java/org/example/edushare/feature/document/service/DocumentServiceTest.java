@@ -222,12 +222,10 @@ class DocumentServiceTest {
     void editingApprovedDocumentCreatesNewVersionAndKeepsPublishedVersion() throws IOException {
         User uploader = User.builder().id("user-id").email("student@example.com").build();
         Subject subject = Subject.builder().id("subject-id").code("INT1301").name("Data Structures").credits(3).build();
-        Document document = Document.builder().id(java.util.UUID.randomUUID()).title("Old title")
-                .description("Old description").fileUrl("documents/v1.pdf").fileName("v1.pdf")
-                .fileSize(4L).fileType(FileType.PDF).documentType(DocumentType.LECTURE_NOTE)
-                .status(org.example.edushare.feature.document.entity.DocumentStatus.APPROVED)
-                .scanStatus(ScanStatus.CLEAN).uploader(uploader).subject(subject).build();
-        DocumentVersion published = DocumentVersion.builder().id(java.util.UUID.randomUUID()).document(document)
+        Document document = Document.builder().id("document-id")
+                .status(org.example.edushare.feature.document.entity.DocumentStatus.PUBLISHED)
+                .uploader(uploader).build();
+        DocumentVersion published = DocumentVersion.builder().id("version-id").document(document)
                 .versionNumber(1).title("Old title").description("Old description").subject(subject)
                 .documentType(DocumentType.LECTURE_NOTE).fileUrl("documents/v1.pdf").fileName("v1.pdf")
                 .fileSize(4L).fileType(FileType.PDF).status(DocumentVersionStatus.APPROVED)

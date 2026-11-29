@@ -7,12 +7,11 @@ import org.springframework.data.jpa.repository.EntityGraph;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
-public interface DocumentModerationRepository extends JpaRepository<DocumentModeration, UUID> {
+public interface DocumentModerationRepository extends JpaRepository<DocumentModeration, String> {
 
     @EntityGraph(attributePaths = {"moderator", "moderator.profile"})
-    List<DocumentModeration> findAllByDocumentIdOrderByCreatedAtDesc(UUID documentId);
+    List<DocumentModeration> findAllByDocumentIdOrderByCreatedAtDesc(String documentId);
 
     long countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
             ModerationAction action,

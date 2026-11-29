@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,18 +23,23 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.example.edushare.feature.academic.entity.Subject;
 import org.example.edushare.feature.user.entity.User;
+import org.hibernate.annotations.Check;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 /**
  * Version-scoped metadata, file and review state.
  * Root-level interactions and counters remain on {@link Document}.
  */
 @Entity
-@Table(name = "document_versions", indexes = {
-        @Index(name = "idx_document_version_document", columnList = "document_id"),
-        @Index(name = "idx_document_version_status", columnList = "status"),
+@Check(constraints = "version_number >= 1")
+@Table(name = "document_versions",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_document_version_number",
+                columnNames = {"document_id", "version_number"}
+        ), indexes = {
+        @Index(name = "idx_document_version_subject", columnList = "subject_id"),
+        @Index(name = "idx_document_version_status_submitted", columnList = "status, review_submitted_at"),
         @Index(name = "idx_document_version_scan", columnList = "scan_status")
 })
 @Getter
@@ -45,7 +51,7 @@ public class DocumentVersion {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "document_id", nullable = false)
@@ -149,33 +155,6 @@ public class DocumentVersion {
     @PreUpdate
     void onUpdate() {
         updatedAt = LocalDateTime.now();
-    }
-
-    public static DocumentVersion fromLegacy(Document document, int versionNumber,
-                                             DocumentVersionStatus versionStatus) {
-        return DocumentVersion.builder()
-                .document(document)
-                .versionNumber(versionNumber)
-                .title(document.getTitle())
-                .description(document.getDescription())
-                .subject(document.getSubject())
-                .semester(document.getSemester())
-                .academicYear(document.getAcademicYear())
-                .documentType(document.getDocumentType())
-                .fileUrl(document.getFileUrl())
-                .fileName(document.getFileName())
-                .fileSize(document.getFileSize())
-                .fileType(document.getFileType())
-                .status(versionStatus)
-                .scanStatus(document.getScanStatus())
-                .scanCompletedAt(document.getScanCompletedAt())
-                .reviewSubmittedAt(document.getReviewSubmittedAt())
-                .previewStatus(document.getPreviewStatus())
-                .previewFileUrl(document.getPreviewFileUrl())
-                .previewError(document.getPreviewError())
-                .createdAt(document.getCreatedAt())
-                .updatedAt(document.getUpdatedAt())
-                .build();
     }
 
     public static DocumentVersion copyOf(DocumentVersion source, Document document, int versionNumber) {

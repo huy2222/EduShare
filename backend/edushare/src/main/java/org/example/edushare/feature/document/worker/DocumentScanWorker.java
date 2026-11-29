@@ -18,8 +18,6 @@ public class DocumentScanWorker {
 
     @Scheduled(fixedDelayString = "${document.scan.poll-delay-milliseconds:1000}")
     public void scanPendingDocuments() {
-        documentRepository.findTop10ByLatestVersionIsNullAndScanStatusOrderByCreatedAtAsc(ScanStatus.PENDING)
-                .forEach(document -> virusScanService.scanDocument(document.getId()));
         versionRepository.findTop10ByScanStatusOrderByCreatedAtAsc(ScanStatus.PENDING)
                 .forEach(version -> virusScanService.scanVersion(version.getId()));
     }

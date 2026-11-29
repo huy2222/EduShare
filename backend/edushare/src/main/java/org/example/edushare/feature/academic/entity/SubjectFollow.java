@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 import org.example.edushare.feature.user.entity.User;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "subject_follows", uniqueConstraints = @UniqueConstraint(columnNames = {"subject_id", "user_id"}),
@@ -17,7 +16,7 @@ import java.util.UUID;
 public class SubjectFollow {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "subject_id", nullable = false)
@@ -37,4 +36,5 @@ public class SubjectFollow {
         this.user = user;
         this.createdAt = LocalDateTime.now();
     }
+
 }

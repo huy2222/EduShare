@@ -6,12 +6,11 @@ import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Value
 @Builder
 public class DocumentModerationResponse {
-    UUID id;
+    String id;
     String title;
     String description;
     String objectKey;

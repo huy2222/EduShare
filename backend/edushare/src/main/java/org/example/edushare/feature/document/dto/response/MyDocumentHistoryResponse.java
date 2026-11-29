@@ -5,12 +5,11 @@ import lombok.Value;
 import org.example.edushare.feature.document.entity.DocumentModeration;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Value
 @Builder
 public class MyDocumentHistoryResponse {
-    UUID id;
+    String id;
     String action;
     String reason;
     String moderatorName;

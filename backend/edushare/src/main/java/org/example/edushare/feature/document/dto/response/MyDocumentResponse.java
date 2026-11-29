@@ -6,12 +6,11 @@ import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Value
 @Builder
 public class MyDocumentResponse {
-    UUID id;
+    String id;
     String code;
     String title;
     String description;
@@ -36,13 +35,6 @@ public class MyDocumentResponse {
     public static MyDocumentResponse from(Document document) {
         DocumentVersion version = document.getLatestVersion();
         var subject = version == null ? document.getSubject() : version.getSubject();
-        var latestModeration = document.getModerations() == null ? null
-                : document.getModerations().stream()
-                .max(java.util.Comparator.comparing(
-                        moderation -> moderation.getCreatedAt() == null
-                                ? LocalDateTime.MIN : moderation.getCreatedAt()))
-                .orElse(null);
-
         return MyDocumentResponse.builder()
                 .id(document.getId())
                 .code(subject == null ? null : subject.getCode())
@@ -57,12 +49,10 @@ public class MyDocumentResponse {
                 .documentType((version == null ? document.getDocumentType() : version.getDocumentType()) == null ? null
                         : (version == null ? document.getDocumentType() : version.getDocumentType()).name())
                 .status(version == null || version.getStatus() == null ? document.getStatus().name() : version.getStatus().name())
-                .published(document.getStatus() == org.example.edushare.feature.document.entity.DocumentStatus.APPROVED
+                .published(document.getStatus() == org.example.edushare.feature.document.entity.DocumentStatus.PUBLISHED
                         && (document.getPublishedVersion() != null || version == null))
                 .scanStatus((version == null ? document.getScanStatus() : version.getScanStatus()).name())
-                .moderationReason(version == null
-                        ? (latestModeration == null ? null : latestModeration.getReason())
-                        : version.getRejectionReason())
+                .moderationReason(version == null ? null : version.getRejectionReason())
                 .downloadCount(document.getDownloadCount())
                 .viewCount(document.getViewCount())
                 .averageRating(document.getAverageRating())

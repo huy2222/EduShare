@@ -21,7 +21,6 @@ import lombok.Setter;
 import org.example.edushare.feature.user.entity.User;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "notifications", indexes = {
@@ -36,7 +35,7 @@ import java.util.UUID;
 public class Notification {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "recipient_id", nullable = false)
@@ -53,7 +52,7 @@ public class Notification {
     private String message;
 
     @Column(name = "document_id")
-    private UUID documentId;
+    private String documentId;
 
     @Column(name = "is_read", nullable = false)
     @Builder.Default

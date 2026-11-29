@@ -1,8 +1,9 @@
 package org.example.edushare.feature.document.entity;
 
 public enum DocumentStatus {
-    PENDING,
-    APPROVED,
-    REJECTED,
+    UNPUBLISHED,
+    PUBLISHED,
+    HIDDEN,
+    ARCHIVED,
     DELETED
 }

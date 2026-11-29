@@ -21,7 +21,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -46,7 +45,7 @@ public class NotificationService {
     }
 
     @Transactional
-    public NotificationResponse markRead(UUID id) {
+    public NotificationResponse markRead(String id) {
         User user = currentUser();
         Notification notification = notificationRepository.findByIdAndRecipientId(id, user.getId())
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST));
@@ -98,7 +97,7 @@ public class NotificationService {
                 document.getId());
     }
 
-    private void create(User recipient, NotificationType type, String title, String message, UUID documentId) {
+    private void create(User recipient, NotificationType type, String title, String message, String documentId) {
         Notification saved = notificationRepository.save(Notification.builder()
                 .recipient(recipient)
                 .type(type)

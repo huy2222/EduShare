@@ -4,14 +4,13 @@ import org.example.edushare.feature.notification.entity.Notification;
 import org.example.edushare.feature.notification.entity.NotificationType;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 public record NotificationResponse(
-        UUID id,
+        String id,
         NotificationType type,
         String title,
         String message,
-        UUID documentId,
+        String documentId,
         boolean read,
         LocalDateTime createdAt) {
 

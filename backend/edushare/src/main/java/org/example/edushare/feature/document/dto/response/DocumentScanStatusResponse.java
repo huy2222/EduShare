@@ -5,12 +5,11 @@ import lombok.Value;
 import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 
-import java.util.UUID;
 
 @Value
 @Builder
 public class DocumentScanStatusResponse {
-    UUID id;
+    String id;
     String title;
     String scanStatus;
     String documentStatus;

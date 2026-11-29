@@ -5,7 +5,7 @@ INSERT INTO document_versions (
     scan_completed_at, review_submitted_at, preview_status, preview_file_url, preview_error,
     rejection_reason, reviewed_by, reviewed_at, created_at, updated_at, lock_version
 )
-SELECT UUID_TO_BIN(UUID()), d.id, 1, d.title, d.description, d.subject_id, d.semester, d.academic_year,
+SELECT MD5(CONCAT('document-version:', d.id)), d.id, 1, d.title, d.description, d.subject_id, d.semester, d.academic_year,
        d.document_type, d.file_url, d.file_name, d.file_size, d.file_type,
        CASE d.status
            WHEN 'APPROVED' THEN 'APPROVED'
@@ -45,7 +45,7 @@ ALTER TABLE documents
     ADD CONSTRAINT fk_document_published_version FOREIGN KEY (published_version_id) REFERENCES document_versions(id);
 
 ALTER TABLE document_moderations
-    ADD COLUMN version_id BINARY(16) NULL;
+    ADD COLUMN version_id VARCHAR(255) NULL;
 
 UPDATE document_moderations m
 JOIN document_versions v ON v.document_id = m.document_id AND v.version_number = 1

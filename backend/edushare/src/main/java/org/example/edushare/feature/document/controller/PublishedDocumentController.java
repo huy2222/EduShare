@@ -28,7 +28,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/library")
@@ -39,7 +38,7 @@ public class PublishedDocumentController {
 
     public record CommentRequest(@NotBlank(message = "Hãy nhập bình luận.")
                                  @Size(max = 2000, message = "Bình luận tối đa 2.000 ký tự.") String body,
-                                 UUID parentId) {}
+                                 String parentId) {}
     public record RatingRequest(
             @NotNull(message = "Hãy chọn số sao.")
             @Min(value = 0, message = "Số sao phải từ 0 đến 5.")
@@ -58,24 +57,24 @@ public class PublishedDocumentController {
     }
 
     @GetMapping("/documents/{id}")
-    public ApiResponse<Detail> detail(@PathVariable UUID id) {
+    public ApiResponse<Detail> detail(@PathVariable String id) {
         return response(service.detail(id));
     }
 
     @GetMapping("/documents/{id}/preview")
-    public ResponseEntity<byte[]> guestPreview(@PathVariable UUID id) {
+    public ResponseEntity<byte[]> guestPreview(@PathVariable String id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .contentType(MediaType.IMAGE_PNG).body(service.guestPreview(id));
     }
 
     @GetMapping("/me/documents/{id}/preview")
-    public ResponseEntity<byte[]> preview(@PathVariable UUID id) {
+    public ResponseEntity<byte[]> preview(@PathVariable String id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .contentType(MediaType.APPLICATION_PDF).body(service.preview(id));
     }
 
     @GetMapping("/documents/{id}/download")
-    public ResponseEntity<byte[]> download(@PathVariable UUID id) {
+    public ResponseEntity<byte[]> download(@PathVariable String id) {
         FileContent file = service.download(id);
         String disposition = ContentDisposition.attachment()
                 .filename(file.name(), StandardCharsets.UTF_8).build().toString();
@@ -85,14 +84,14 @@ public class PublishedDocumentController {
     }
 
     @GetMapping("/documents/{id}/comments")
-    public ApiResponse<Results<Comment>> comments(@PathVariable UUID id, @RequestParam(required = false) UUID parentId,
+    public ApiResponse<Results<Comment>> comments(@PathVariable String id, @RequestParam(required = false) String parentId,
                                                   @RequestParam(defaultValue = "0") int page) {
         return response(service.comments(id, parentId, page, null));
     }
 
     @GetMapping("/me/documents/{id}/comments")
-    public ApiResponse<Results<Comment>> viewerComments(@PathVariable UUID id, Principal user,
-                                                        @RequestParam(required = false) UUID parentId,
+    public ApiResponse<Results<Comment>> viewerComments(@PathVariable String id, Principal user,
+                                                        @RequestParam(required = false) String parentId,
                                                         @RequestParam(defaultValue = "0") int page) {
         return response(service.comments(id, parentId, page, user.getName()));
     }
@@ -104,40 +103,40 @@ public class PublishedDocumentController {
     }
 
     @GetMapping("/me/documents/{id}")
-    public ApiResponse<Viewer> viewer(@PathVariable UUID id, Principal user) {
+    public ApiResponse<Viewer> viewer(@PathVariable String id, Principal user) {
         return response(service.viewer(id, user.getName()));
     }
 
     @PostMapping("/me/documents/{id}/comments")
-    public ApiResponse<Comment> addComment(@PathVariable UUID id, Principal user,
+    public ApiResponse<Comment> addComment(@PathVariable String id, Principal user,
                                            @Valid @RequestBody CommentRequest request) {
         return response(service.addComment(id, user.getName(), request.body(), request.parentId()));
     }
 
     @PutMapping("/me/documents/{id}/comments/{commentId}/like")
-    public ApiResponse<LikeState> likeComment(@PathVariable UUID id, @PathVariable UUID commentId, Principal user) {
+    public ApiResponse<LikeState> likeComment(@PathVariable String id, @PathVariable String commentId, Principal user) {
         return response(service.likeComment(id, commentId, user.getName(), true));
     }
 
     @DeleteMapping("/me/documents/{id}/comments/{commentId}/like")
-    public ApiResponse<LikeState> unlikeComment(@PathVariable UUID id, @PathVariable UUID commentId, Principal user) {
+    public ApiResponse<LikeState> unlikeComment(@PathVariable String id, @PathVariable String commentId, Principal user) {
         return response(service.likeComment(id, commentId, user.getName(), false));
     }
 
     @PutMapping("/me/documents/{id}/rating")
-    public ApiResponse<RatingSummary> rate(@PathVariable UUID id, Principal user,
+    public ApiResponse<RatingSummary> rate(@PathVariable String id, Principal user,
                                            @Valid @RequestBody RatingRequest request) {
         return response(service.rate(id, user.getName(), request.stars().intValueExact()));
     }
 
     @PutMapping("/me/documents/{id}/favorite")
-    public ApiResponse<Void> favorite(@PathVariable UUID id, Principal user) {
+    public ApiResponse<Void> favorite(@PathVariable String id, Principal user) {
         service.favorite(id, user.getName(), true);
         return response(null);
     }
 
     @DeleteMapping("/me/documents/{id}/favorite")
-    public ApiResponse<Void> unfavorite(@PathVariable UUID id, Principal user) {
+    public ApiResponse<Void> unfavorite(@PathVariable String id, Principal user) {
         service.favorite(id, user.getName(), false);
         return response(null);
     }

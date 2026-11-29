@@ -9,12 +9,11 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
-public interface NotificationRepository extends JpaRepository<Notification, UUID> {
+public interface NotificationRepository extends JpaRepository<Notification, String> {
     List<Notification> findAllByRecipientIdOrderByCreatedAtDesc(String recipientId, Pageable pageable);
 
-    Optional<Notification> findByIdAndRecipientId(UUID id, String recipientId);
+    Optional<Notification> findByIdAndRecipientId(String id, String recipientId);
 
     long countByRecipientIdAndReadFalse(String recipientId);
 

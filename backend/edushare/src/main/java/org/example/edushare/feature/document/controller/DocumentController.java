@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.util.UUID;
 import java.util.List;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -58,21 +57,21 @@ public class DocumentController {
     }
 
     @GetMapping("/mine/{id}/detail")
-    public ApiResponse<MyDocumentDetailResponse> mineDetail(@PathVariable UUID id) {
+    public ApiResponse<MyDocumentDetailResponse> mineDetail(@PathVariable String id) {
         return ApiResponse.<MyDocumentDetailResponse>builder()
                 .result(documentService.getCurrentUserDocumentDetail(id))
                 .build();
     }
 
     @GetMapping("/mine/{id}/edit")
-    public ApiResponse<DocumentVersionResponse> edit(@PathVariable UUID id) {
+    public ApiResponse<DocumentVersionResponse> edit(@PathVariable String id) {
         return ApiResponse.<DocumentVersionResponse>builder()
                 .result(documentService.getCurrentUserDocumentEdit(id))
                 .build();
     }
 
     @GetMapping("/mine/{id}/versions")
-    public ApiResponse<List<DocumentVersionResponse>> versions(@PathVariable UUID id) {
+    public ApiResponse<List<DocumentVersionResponse>> versions(@PathVariable String id) {
         return ApiResponse.<List<DocumentVersionResponse>>builder()
                 .result(documentService.getCurrentUserDocumentVersions(id))
                 .build();
@@ -80,7 +79,7 @@ public class DocumentController {
 
     @PutMapping(value = "/mine/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<DocumentVersionResponse> update(
-            @PathVariable UUID id,
+            @PathVariable String id,
             @Valid @RequestPart("metadata") DocumentEditRequest request,
             @RequestPart(value = "file", required = false) MultipartFile file) throws IOException {
         return ApiResponse.<DocumentVersionResponse>builder()
@@ -90,7 +89,7 @@ public class DocumentController {
     }
 
     @PostMapping("/mine/{id}/submit-review")
-    public ApiResponse<DocumentVersionResponse> submitReview(@PathVariable UUID id) {
+    public ApiResponse<DocumentVersionResponse> submitReview(@PathVariable String id) {
         return ApiResponse.<DocumentVersionResponse>builder()
                 .result(documentService.submitCurrentUserDocumentForReview(id))
                 .message("Document submitted for review")
@@ -98,7 +97,7 @@ public class DocumentController {
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable UUID id) {
+    public ApiResponse<Void> delete(@PathVariable String id) {
         documentService.delete(id);
         return ApiResponse.<Void>builder()
                 .message("Document deleted successfully")
@@ -106,7 +105,7 @@ public class DocumentController {
     }
 
     @GetMapping("/{id}/scan-status")
-    public ApiResponse<DocumentScanStatusResponse> scanStatus(@PathVariable UUID id) {
+    public ApiResponse<DocumentScanStatusResponse> scanStatus(@PathVariable String id) {
         return ApiResponse.<DocumentScanStatusResponse>builder()
                 .result(documentService.getCurrentUserDocumentScanStatus(id))
                 .build();

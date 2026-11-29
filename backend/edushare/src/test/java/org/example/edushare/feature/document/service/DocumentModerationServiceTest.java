@@ -25,7 +25,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -73,8 +72,8 @@ class DocumentModerationServiceTest {
 
     @Test
     void rejectUpdatesDocumentAndStoresModerationHistory() {
-        UUID documentId = UUID.randomUUID();
-        Document document = Document.builder().id(documentId).status(DocumentStatus.PENDING).build();
+        String documentId = "document-id";
+        Document document = Document.builder().id(documentId).status(DocumentStatus.UNPUBLISHED).build();
         User moderator = User.builder().id("moderator-id").email("moderator@example.com").build();
 
         when(documentRepository.findById(documentId)).thenReturn(Optional.of(document));
@@ -87,7 +86,7 @@ class DocumentModerationServiceTest {
                 new DocumentModerationRequest(ModerationAction.REJECTED, "Copyright violation")
         );
 
-        assertEquals(DocumentStatus.REJECTED, document.getStatus());
+        assertEquals(DocumentStatus.UNPUBLISHED, document.getStatus());
         assertEquals(ModerationAction.REJECTED, result.getAction());
         assertEquals("Copyright violation", result.getReason());
         assertEquals(moderator, result.getModerator());
@@ -95,11 +94,11 @@ class DocumentModerationServiceTest {
 
     @Test
     void statsUseRepositoryCountsInsteadOfCurrentPageSize() {
-        when(documentRepository.countByStatus(DocumentStatus.PENDING)).thenReturn(12L);
-        when(documentRepository.countByLatestVersionIsNullAndStatus(DocumentStatus.PENDING)).thenReturn(12L);
-        when(versionRepository.countByStatus(DocumentVersionStatus.PENDING_REVIEW)).thenReturn(0L);
-        when(documentRepository.countByStatus(DocumentStatus.APPROVED)).thenReturn(1980L);
-        when(documentRepository.countByStatus(DocumentStatus.REJECTED)).thenReturn(150L);
+        when(documentRepository.countByStatus(DocumentStatus.UNPUBLISHED)).thenReturn(12L);
+        when(documentRepository.countByLatestVersionIsNullAndStatus(DocumentStatus.UNPUBLISHED)).thenReturn(12L);
+        when(versionRepository.countByStatus(DocumentVersionStatus.PENDING)).thenReturn(0L);
+        when(documentRepository.countByStatus(DocumentStatus.PUBLISHED)).thenReturn(1980L);
+        when(documentRepository.countByStatus(DocumentStatus.UNPUBLISHED)).thenReturn(150L);
         when(documentRepository.count()).thenReturn(4820L);
         when(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
                 eq(ModerationAction.APPROVED), any(), any())).thenReturn(38L);
@@ -121,14 +120,14 @@ class DocumentModerationServiceTest {
         LocalDateTime createdFrom = LocalDateTime.of(2026, 11, 1, 0, 0);
         PageRequest pageable = PageRequest.of(0, 10);
         when(documentRepository.searchForAdministrationIncludingVersions(
-                "cloud", DocumentStatus.APPROVED, null, FileType.PDF, "subject-1", createdFrom, pageable))
+                "cloud", DocumentStatus.PUBLISHED, null, FileType.PDF, "subject-1", createdFrom, pageable))
                 .thenReturn(Page.empty(pageable));
 
         var result = moderationService.list(
-                " cloud ", DocumentStatus.APPROVED, FileType.PDF, "subject-1", createdFrom, pageable);
+                " cloud ", DocumentStatus.PUBLISHED, FileType.PDF, "subject-1", createdFrom, pageable);
 
         assertEquals(0, result.getTotalElements());
         verify(documentRepository).searchForAdministrationIncludingVersions(
-                "cloud", DocumentStatus.APPROVED, null, FileType.PDF, "subject-1", createdFrom, pageable);
+                "cloud", DocumentStatus.PUBLISHED, null, FileType.PDF, "subject-1", createdFrom, pageable);
     }
 }

@@ -5,12 +5,11 @@ import lombok.Value;
 import org.example.edushare.feature.document.entity.Document;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Value
 @Builder
 public class MyDocumentListItemResponse {
-    UUID id;
+    String id;
     String code;
     String title;
     String description;

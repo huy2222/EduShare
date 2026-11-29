@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.UUID;
 import java.time.LocalDateTime;
 
 /** Scans quarantined uploads before they can enter the document store or moderation queue. */
@@ -29,7 +28,7 @@ public class DocumentVirusScanService {
     private final VirusScanService virusScanService;
     private final NotificationService notificationService;
 
-    public void scanDocument(UUID documentId) {
+    public void scanDocument(String documentId) {
         Document document = documentRepository.findDetailedById(documentId).orElse(null);
         if (document == null || document.getScanStatus() != ScanStatus.PENDING) {
             return;
@@ -44,7 +43,7 @@ public class DocumentVirusScanService {
                 storageService.delete(document.getFileUrl());
                 document.setScanStatus(ScanStatus.INFECTED);
                 document.setScanCompletedAt(LocalDateTime.now());
-                document.setStatus(DocumentStatus.REJECTED);
+                document.setStatus(DocumentStatus.UNPUBLISHED);
                 documentRepository.save(document);
             } else {
                 document.setFileUrl(storageService.promoteFromQuarantine(document.getFileUrl()));
@@ -69,13 +68,13 @@ public class DocumentVirusScanService {
     }
 
     @org.springframework.transaction.annotation.Transactional
-    public void scanVersion(UUID versionId) {
+    public void scanVersion(String versionId) {
         DocumentVersion version = versionRepository.findById(versionId).orElse(null);
         if (version == null || version.getScanStatus() != ScanStatus.PENDING) {
             return;
         }
         Document document = version.getDocument();
-        boolean submitted = version.getStatus() == DocumentVersionStatus.PENDING_REVIEW;
+        boolean submitted = version.getStatus() == DocumentVersionStatus.PENDING;
         version.setScanStatus(ScanStatus.SCANNING);
         versionRepository.saveAndFlush(version);
 
@@ -89,7 +88,7 @@ public class DocumentVirusScanService {
             } else {
                 version.setFileUrl(storageService.promoteFromQuarantine(version.getFileUrl()));
                 version.setScanStatus(ScanStatus.CLEAN);
-                version.setStatus(submitted ? DocumentVersionStatus.PENDING_REVIEW : DocumentVersionStatus.DRAFT);
+                version.setStatus(submitted ? DocumentVersionStatus.PENDING : DocumentVersionStatus.DRAFT);
                 LocalDateTime completedAt = LocalDateTime.now();
                 version.setScanCompletedAt(completedAt);
                 if (submitted) {
@@ -105,7 +104,13 @@ public class DocumentVirusScanService {
         versionRepository.save(version);
         if (document.getPublishedVersion() == null
                 || document.getPublishedVersion().getId().equals(version.getId())) {
-            syncLegacyDocument(document, version);
+            if (version.getScanStatus() == ScanStatus.INFECTED) {
+                document.setStatus(DocumentStatus.UNPUBLISHED);
+                if (document.getPublishedVersion() != null
+                        && document.getPublishedVersion().getId().equals(version.getId())) {
+                    document.setPublishedVersion(null);
+                }
+            }
             documentRepository.save(document);
         }
         if (version.getScanStatus() == ScanStatus.INFECTED) {
@@ -116,23 +121,4 @@ public class DocumentVirusScanService {
         }
     }
 
-    private void syncLegacyDocument(Document document, DocumentVersion version) {
-        document.setTitle(version.getTitle());
-        document.setDescription(version.getDescription());
-        document.setFileUrl(version.getFileUrl());
-        document.setFileName(version.getFileName());
-        document.setFileSize(version.getFileSize());
-        document.setFileType(version.getFileType());
-        document.setDocumentType(version.getDocumentType());
-        document.setSemester(version.getSemester());
-        document.setAcademicYear(version.getAcademicYear());
-        document.setStatus(version.getStatus() == DocumentVersionStatus.REJECTED
-                ? DocumentStatus.REJECTED : DocumentStatus.PENDING);
-        document.setScanStatus(version.getScanStatus());
-        document.setScanCompletedAt(version.getScanCompletedAt());
-        document.setReviewSubmittedAt(version.getReviewSubmittedAt());
-        document.setPreviewStatus(version.getPreviewStatus());
-        document.setPreviewFileUrl(version.getPreviewFileUrl());
-        document.setPreviewError(version.getPreviewError());
-    }
 }

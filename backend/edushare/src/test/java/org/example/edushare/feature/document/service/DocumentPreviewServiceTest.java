@@ -13,7 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -29,7 +28,7 @@ class DocumentPreviewServiceTest {
 
     @Test
     void savesFailureOnTheMergedVersionReturnedAfterClaimingConversion() {
-        UUID versionId = UUID.randomUUID();
+        String versionId = "version-id";
         DocumentVersion original = DocumentVersion.builder()
                 .id(versionId).fileName("notes.docx").fileUrl("documents/notes.docx")
                 .fileType(FileType.DOCX).scanStatus(ScanStatus.CLEAN)

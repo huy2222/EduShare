@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/notifications")
@@ -35,7 +34,7 @@ public class NotificationController {
     }
 
     @PutMapping("/{id}/read")
-    public ApiResponse<NotificationResponse> markRead(@PathVariable UUID id) {
+    public ApiResponse<NotificationResponse> markRead(@PathVariable String id) {
         return ApiResponse.<NotificationResponse>builder()
                 .result(notificationService.markRead(id))
                 .build();

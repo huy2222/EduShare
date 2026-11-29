@@ -5,6 +5,7 @@ import org.example.edushare.feature.academic.entity.*;
 import org.example.edushare.feature.academic.repository.*;
 import org.example.edushare.feature.document.entity.*;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.document.repository.DocumentVersionRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -33,6 +34,7 @@ class LibrarySubjectControllerTest {
     @Autowired private FacultyRepository faculties;
     @Autowired private MajorRepository majors;
     @Autowired private DocumentRepository documents;
+    @Autowired private DocumentVersionRepository documentVersions;
     @Autowired private UserRepository users;
     @Autowired private EntityManager entityManager;
     @MockitoBean private R2StorageService storage;
@@ -62,7 +64,7 @@ class LibrarySubjectControllerTest {
     void publicSubjectSearchFiltersAndPaginationUseRealPublishedCountsWithoutDuplicatingSharedSubjects() throws Exception {
         document("Đề Java", java, DocumentType.EXAM, 10, 4);
         Document hidden = document("Chờ duyệt", java, DocumentType.EXAM, 0, 0);
-        hidden.setStatus(DocumentStatus.PENDING);
+        hidden.setStatus(DocumentStatus.UNPUBLISHED);
         documents.saveAndFlush(hidden);
         Subject inactive = subject("OLD101", "Môn đã ẩn", false);
         Major otherMajor = majors.save(Major.builder().code("CS").name("Khoa học máy tính").faculty(faculty).build());
@@ -107,7 +109,7 @@ class LibrarySubjectControllerTest {
         document("Java bài giảng", java, DocumentType.LECTURE_NOTE, 5, 5);
         document("Java SQL", sql, DocumentType.EXAM, 100, 5);
         Document pending = document("Java bí mật", java, DocumentType.EXAM, 1000, 5);
-        pending.setStatus(DocumentStatus.PENDING);
+        pending.setStatus(DocumentStatus.UNPUBLISHED);
         documents.saveAndFlush(pending);
 
         mvc.perform(get(ROOT + "/documents").param("query", "Java").param("subjectId", java.getId())
@@ -173,8 +175,15 @@ class LibrarySubjectControllerTest {
     }
 
     private Document document(String title, Subject subject, DocumentType type, long downloads, double rating) {
-        return documents.saveAndFlush(Document.builder().title(title).fileName("test.pdf").fileUrl("private/test.pdf")
-                .fileSize(1024L).fileType(FileType.PDF).documentType(type).uploader(uploader).subject(subject)
-                .status(DocumentStatus.APPROVED).scanStatus(ScanStatus.CLEAN).downloadCount(downloads).averageRating(rating).build());
+        Document document = documents.saveAndFlush(Document.builder().uploader(uploader)
+                .status(DocumentStatus.PUBLISHED).downloadCount(downloads).averageRating(rating).build());
+        DocumentVersion version = documentVersions.saveAndFlush(DocumentVersion.builder().document(document)
+                .versionNumber(1).title(title).fileName("test.pdf").fileUrl("private/test.pdf")
+                .fileSize(1024L).fileType(FileType.PDF).documentType(type).subject(subject)
+                .status(DocumentVersionStatus.APPROVED).scanStatus(ScanStatus.CLEAN)
+                .previewStatus(PreviewStatus.NOT_REQUIRED).build());
+        document.setLatestVersion(version);
+        document.setPublishedVersion(version);
+        return documents.saveAndFlush(document);
     }
 }

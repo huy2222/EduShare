@@ -8,10 +8,9 @@ import org.example.edushare.feature.user.entity.User;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 public record PublishedDocumentResponse(
-        UUID id, String title, String description, String fileName, long fileSize, FileType fileType,
+        String id, String title, String description, String fileName, long fileSize, FileType fileType,
         DocumentType documentType, String author, String subjectId, String subjectCode, String subjectName, String facultyName,
         LocalDateTime createdAt, long views, long downloads, double averageRating
 ) {

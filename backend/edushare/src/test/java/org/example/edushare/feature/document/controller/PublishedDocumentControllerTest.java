@@ -12,7 +12,11 @@ import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.DocumentType;
 import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.entity.ScanStatus;
+import org.example.edushare.feature.document.entity.PreviewStatus;
+import org.example.edushare.feature.document.entity.DocumentVersion;
+import org.example.edushare.feature.document.entity.DocumentVersionStatus;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.document.repository.DocumentVersionRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.entity.Profile;
 import org.example.edushare.feature.user.repository.UserRepository;
@@ -34,7 +38,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import javax.imageio.ImageIO;
 import java.util.ArrayList;
-import java.util.UUID;
 
 import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,6 +56,7 @@ class PublishedDocumentControllerTest {
 
     @Autowired private WebApplicationContext context;
     @Autowired private DocumentRepository documents;
+    @Autowired private DocumentVersionRepository documentVersions;
     @Autowired private SubjectRepository subjects;
     @Autowired private UserRepository users;
     @Autowired private EntityManager entityManager;
@@ -72,9 +76,9 @@ class PublishedDocumentControllerTest {
 
     @Test
     void guestCanReadPublishedDetailsAndAnImageExcerptButCannotReadFullFilesOrDownload() throws Exception {
-        Document visible = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
-        Document pending = createDocument(DocumentStatus.PENDING, ScanStatus.CLEAN);
-        Document unscanned = createDocument(DocumentStatus.APPROVED, ScanStatus.PENDING);
+        Document visible = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
+        Document pending = createDocument(DocumentStatus.UNPUBLISHED, ScanStatus.CLEAN);
+        Document unscanned = createDocument(DocumentStatus.PUBLISHED, ScanStatus.PENDING);
         String visiblePath = LIBRARY + "/documents/" + visible.getId();
         byte[] file = previewPdf();
         when(storage.getObjectBytes(visible.getFileUrl()))
@@ -130,7 +134,7 @@ class PublishedDocumentControllerTest {
 
     @Test
     void officeDocumentsUseTheConvertedPdfForGuestExcerptsAndOnlySignedInReadersCanDownloadTheOriginal() throws Exception {
-        Document document = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
+        Document document = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
         document.setFileType(FileType.XLSX);
         document.setFileName("java.xlsx");
         document.setPreviewStatus(org.example.edushare.feature.document.entity.PreviewStatus.AVAILABLE);
@@ -153,7 +157,7 @@ class PublishedDocumentControllerTest {
 
     @Test
     void invalidGuestPreviewNeverFallsBackToTheFullSource() throws Exception {
-        Document document = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
+        Document document = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
         when(storage.getObjectBytes(document.getFileUrl()))
                 .thenReturn(ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), new byte[]{1, 2, 3}));
         mvc.perform(get(LIBRARY + "/documents/" + document.getId() + "/preview"))
@@ -165,21 +169,21 @@ class PublishedDocumentControllerTest {
         uploader.attachProfile(Profile.builder().fullName("Nguyễn Văn A").bio("Chia sẻ kiến thức Java.")
                 .phone("0901234567").build());
         users.saveAndFlush(uploader);
-        Document current = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
-        var relatedIds = new ArrayList<UUID>();
+        Document current = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
+        var relatedIds = new ArrayList<String>();
         for (int index = 0; index < 4; index++) {
-            Document related = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
+            Document related = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
             relatedIds.add(related.getId());
             entityManager.createQuery("update Document d set d.createdAt = :createdAt where d.id = :id")
                     .setParameter("createdAt", LocalDateTime.of(2026, 11, 1, 10, 0).plusDays(index))
                     .setParameter("id", related.getId()).executeUpdate();
         }
-        createDocument(DocumentStatus.PENDING, ScanStatus.CLEAN);
-        createDocument(DocumentStatus.REJECTED, ScanStatus.CLEAN);
-        createDocument(DocumentStatus.APPROVED, ScanStatus.PENDING);
-        createDocument(DocumentStatus.APPROVED, ScanStatus.INFECTED);
+        createDocument(DocumentStatus.UNPUBLISHED, ScanStatus.CLEAN);
+        createDocument(DocumentStatus.UNPUBLISHED, ScanStatus.CLEAN);
+        createDocument(DocumentStatus.PUBLISHED, ScanStatus.PENDING);
+        createDocument(DocumentStatus.PUBLISHED, ScanStatus.INFECTED);
         Subject otherSubject = subjects.save(Subject.builder().code("DB101").name("Cơ sở dữ liệu").credits(3).build());
-        Document unrelated = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
+        Document unrelated = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
         unrelated.setSubject(otherSubject);
         documents.saveAndFlush(unrelated);
         entityManager.clear();
@@ -201,7 +205,7 @@ class PublishedDocumentControllerTest {
 
     @Test
     void zeroStarRatingCommentsAndFavoritesPersistPerAccount() throws Exception {
-        Document visible = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
+        Document visible = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
         String publicPath = LIBRARY + "/documents/" + visible.getId();
         String interaction = LIBRARY + "/me/documents/" + visible.getId();
 
@@ -255,8 +259,8 @@ class PublishedDocumentControllerTest {
 
     @Test
     void threadsAndLikesAreScopedToThePublishedDocumentAndSignedInAccount() throws Exception {
-        Document document = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
-        Document other = createDocument(DocumentStatus.APPROVED, ScanStatus.CLEAN);
+        Document document = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
+        Document other = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
         String publicComments = LIBRARY + "/documents/" + document.getId() + "/comments";
         String privateComments = LIBRARY + "/me/documents/" + document.getId() + "/comments";
         String otherComments = LIBRARY + "/me/documents/" + other.getId() + "/comments";
@@ -308,9 +312,17 @@ class PublishedDocumentControllerTest {
     }
 
     private Document createDocument(DocumentStatus status, ScanStatus scanStatus) {
-        return documents.saveAndFlush(Document.builder().title("Ôn tập Java")
-                .fileName("java.pdf").fileUrl("documents/java.pdf").fileType(FileType.PDF)
-                .fileSize(3L).documentType(DocumentType.EXAM).uploader(uploader).subject(subject)
-                .status(status).scanStatus(scanStatus).build());
+        Document document = documents.saveAndFlush(Document.builder().uploader(uploader).status(status).build());
+        DocumentVersion version = documentVersions.saveAndFlush(DocumentVersion.builder().document(document)
+                .versionNumber(1).title("Ôn tập Java").fileName("java.pdf").fileUrl("documents/java.pdf")
+                .fileType(FileType.PDF).fileSize(3L).documentType(DocumentType.EXAM).subject(subject)
+                .status(status == DocumentStatus.PUBLISHED
+                        ? DocumentVersionStatus.APPROVED : DocumentVersionStatus.PENDING)
+                .scanStatus(scanStatus).previewStatus(PreviewStatus.NOT_REQUIRED).build());
+        document.setLatestVersion(version);
+        if (status == DocumentStatus.PUBLISHED) {
+            document.setPublishedVersion(version);
+        }
+        return documents.saveAndFlush(document);
     }
 }

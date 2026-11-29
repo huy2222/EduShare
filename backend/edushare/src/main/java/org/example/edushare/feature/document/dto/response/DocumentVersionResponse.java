@@ -5,13 +5,12 @@ import lombok.Value;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Value
 @Builder
 public class DocumentVersionResponse {
-    UUID id;
-    UUID documentId;
+    String id;
+    String documentId;
     Integer versionNumber;
     String title;
     String description;

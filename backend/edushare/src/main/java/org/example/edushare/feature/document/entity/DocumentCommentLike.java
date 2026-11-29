@@ -5,7 +5,6 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.example.edushare.feature.user.entity.User;
 
-import java.util.UUID;
 
 @Entity
 @Table(name = "document_discussion_likes",
@@ -15,7 +14,7 @@ import java.util.UUID;
 public class DocumentCommentLike {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    private String id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "comment_id", nullable = false)
@@ -29,4 +28,5 @@ public class DocumentCommentLike {
         this.comment = comment;
         this.user = user;
     }
+
 }
