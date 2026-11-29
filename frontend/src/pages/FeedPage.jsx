@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import { apiPostForm, apiPostJson } from '../services/apiClient'
 import { getAcademicCatalog } from '../services/academicApi'
+import { getFeedPosts } from '../services/postApi'
 import Toast, { useToast } from '../components/Toast'
 import '../styles/feed.css'
 
@@ -11,41 +12,6 @@ const subjects = [
   { code: 'INT1402', name: 'Lập trình Java OOP', color: 'orange', count: 5 },
   { code: 'INT1301', name: 'Cấu trúc dữ liệu & GT', color: 'green' },
   { code: 'INT1604', name: 'Công nghệ phần mềm', color: 'purple' },
-]
-
-const initialPosts = [
-  {
-    id: '2f5b1c2e-2e35-4cf1-b8da-2fc31b2dc0a1',
-    authorSlug: 'do-quoc-anh',
-    author: 'ThS. Đỗ Quốc Anh',
-    initials: 'QA',
-    badge: true,
-    time: '2 giờ trước',
-    subject: 'Mạng máy tính (INT1705)',
-    audience: 'Công khai sinh viên',
-    text: 'Chào các bạn! Thầy gửi lại sơ đồ cấu hình phân vùng định tuyến OSPF Area 0 (Backbone) cùng bảng tổng hợp phân bổ địa chỉ IP con Subnetting để phục vụ ôn tập kiểm tra giữa kỳ tuần tới.',
-    note: 'Các bạn tham khảo tài liệu giáo trình chuẩn đính kèm ở dưới. Nếu còn vướng mắc về cách phân chia VLSM hay định tuyến giữa các Router, các em cứ để lại câu hỏi trực tiếp dưới bài viết này nhé!',
-    attachment: true,
-    reactions: 48,
-    comments: 15,
-    shares: 8,
-    saves: 12,
-  },
-  {
-    id: 'b9de4f80-9dc0-4e6d-b6e2-b2a69bfb9a02',
-    authorSlug: 'tran-minh-tri',
-    author: 'Trần Minh Trí',
-    initials: 'MT',
-    time: '4 giờ trước',
-    subject: 'Lập trình Java OOP (INT1402)',
-    audience: 'Công khai sinh viên',
-    text: 'Mình vừa tổng hợp xong bộ ghi chú về Interface, Abstract class và một số ví dụ dễ nhầm trong Java. Mọi người xem thử và góp ý giúp mình nhé!',
-    question: 'Theo mọi người, khi nào nên ưu tiên Composition thay vì Inheritance?',
-    reactions: 31,
-    comments: 9,
-    shares: 4,
-    saves: 18,
-  },
 ]
 
 function Icon({ name, size = 18 }) {
@@ -123,6 +89,24 @@ function formatFileSize(size) {
   if (size < 1024) return `${size} B`
   if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`
   return `${(size / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function getDocumentType(document) {
+  const rawType = document.fileType || document.fileName?.split('.').pop() || 'FILE'
+  return String(rawType).replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 5) || 'FILE'
+}
+
+function formatPostTime(value) {
+  if (!value) return 'Vừa đăng'
+  const timestamp = new Date(value).getTime()
+  if (Number.isNaN(timestamp)) return 'Vừa đăng'
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000))
+  if (minutes < 1) return 'Vừa đăng'
+  if (minutes < 60) return `${minutes} phút trước`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} giờ trước`
+  const days = Math.floor(hours / 24)
+  return days < 7 ? `${days} ngày trước` : new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(timestamp)
 }
 
 function createDocumentCard() {
@@ -343,22 +327,12 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
   </div>
 }
 
-function DocumentPreview() {
-  return <div className="feed-document-preview">
-    <div className="feed-preview-grid" aria-label="Xem trước nội dung tài liệu">
-      <div className="feed-preview-slide feed-preview-slide--network"><b>OSPF Area 0 Backbone</b><div className="network-diagram"><i /><i /><i /><i /><span /></div><small>Sơ đồ OSPF Area 0</small></div>
-      <div className="feed-preview-slide feed-preview-slide--table"><b>BẢNG PHÂN BỔ ĐỊA CHỈ IP</b><div className="mock-table">{Array.from({ length: 20 }, (_, index) => <i key={index} />)}</div><small>Bảng Subnetting CIDR &amp; VLSM</small></div>
-    </div>
-    <div className="feed-file-card"><span><Icon name="file" size={20} /></span><div><strong>Giao_trinh_Mang_may_tinh_2026_KiemTra.pdf</strong><small>5.2 MB • 148 trang <b>Đã duyệt Thư viện</b></small></div><button type="button"><Icon name="download" size={16} /> Tải về</button></div>
-  </div>
-}
-
 function PostCard({ post, userInitial }) {
   const [liked, setLiked] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [showComments, setShowComments] = useState(post.id === '2f5b1c2e-2e35-4cf1-b8da-2fc31b2dc0a1')
+  const [showComments, setShowComments] = useState(false)
   const [comment, setComment] = useState('')
-  const [comments, setComments] = useState(post.id === '2f5b1c2e-2e35-4cf1-b8da-2fc31b2dc0a1' ? [{ author: 'Nguyễn Văn An', text: 'Em cảm ơn Thầy nhiều ạ! Thầy cho em hỏi thêm phần router ID trong Area 0 nếu không cấu hình thủ công thì nó sẽ ưu tiên lấy địa chỉ IP của loopback interface cao nhất đúng không ạ?' }] : [])
+  const [comments, setComments] = useState([])
   const addComment = (event) => {
     event.preventDefault()
     if (!comment.trim()) return
@@ -366,16 +340,27 @@ function PostCard({ post, userInitial }) {
     setComment('')
     setShowComments(true)
   }
+  const subjectLabel = post.subject || 'Bảng tin chung'
+  const images = post.images || []
+  const documents = post.documents || []
+  const reactionCount = Number(post.reactions || 0) + (liked ? 1 : 0)
+  const commentCount = Number(post.comments || 0) + comments.length
+  const shareCount = Number(post.shares || 0)
+  const saveCount = Number(post.saves || 0) + (saved ? 1 : 0)
   return <article className="feed-post">
     <header className="feed-post__header">
-      <Link className="feed-post__author-link" to={`/feed/profile/${post.authorSlug || 'nguyen-van-an'}`}><Avatar initials={post.initials || userInitial} tone={post.id === 'b9de4f80-9dc0-4e6d-b6e2-b2a69bfb9a02' ? 'orange' : 'blue'} /></Link>
-      <div><strong><Link className="feed-post__author-name" to={`/feed/profile/${post.authorSlug || 'nguyen-van-an'}`}>{post.author}</Link> {post.badge && <span className="feed-verified" title="Giảng viên đã xác minh"><Icon name="check" size={11} /></span>}</strong><span>{post.time} • đã đăng trong <Link to="/subjects">{post.subject}</Link></span><small><Icon name="globe" size={11} /> {post.audience}</small></div>
+      <Link className="feed-post__author-link" to={`/feed/profile/${post.authorSlug || 'member'}`}><Avatar initials={post.authorInitial || post.initials || userInitial} /></Link>
+      <div>
+        <strong className="feed-post__context"><Link to={post.subjectId ? `/subjects/${post.subjectId}` : '/subjects'}>{subjectLabel}</Link></strong>
+        <span className="feed-post__meta"><Link className="feed-post__meta-author" to={`/feed/profile/${post.authorSlug || 'member'}`}>{post.author || 'Thành viên EduShare'}</Link> · {formatPostTime(post.createdAt)}</span>
+        <small><Icon name="globe" size={11} /> {post.audience || 'Công khai sinh viên'}</small>
+      </div>
       <button className="feed-icon-button" type="button" aria-label="Tùy chọn bài viết"><Icon name="more" /></button>
     </header>
-    <div className="feed-post__copy"><p>{post.text}</p>{post.note && <p>{post.note}</p>}{post.question && <div className="feed-question"><Icon name="question" /><span><small>Câu hỏi thảo luận</small><strong>{post.question}</strong></span></div>}</div>
-    {post.attachment && !post.uploads && <DocumentPreview />}
-    {post.uploads?.length > 0 && <div className="feed-post-uploads"><strong>Học liệu đã đính kèm</strong>{post.uploads.map((name) => <span key={name}><Icon name={/\.(png|jpe?g|gif|webp)$/i.test(name) ? 'image' : 'file'} size={16} /> {name}</span>)}</div>}
-    <div className="feed-post__stats"><span><i>👍</i><i>❤</i> {post.reactions + (liked ? 1 : 0)} lượt thích</span><span>{post.comments + comments.length} bình luận · {post.shares} lượt chia sẻ · {post.saves + (saved ? 1 : 0)} lượt lưu</span></div>
+    {(post.content || post.question) && <div className="feed-post__copy">{post.content && <p>{post.content}</p>}{post.question && <div className="feed-question"><Icon name="question" /><span><small>Câu hỏi thảo luận</small><strong>{post.question}</strong></span></div>}</div>}
+    {images.length > 0 && <div className={`feed-post-images feed-post-images--${Math.min(images.length, 4)}`}>{images.map((image, index) => <img key={image.id || image.imageUrl || index} src={image.imageUrl} alt={`Ảnh đính kèm ${index + 1}`} loading="lazy" />)}</div>}
+    {documents.length > 0 && <section className="feed-post-uploads" aria-label="Tài liệu đính kèm"><header><span><Icon name="paperclip" size={15} /></span><strong>Tài liệu đính kèm</strong><small>{documents.length} tệp</small></header>{documents.map((document) => { const fileType = getDocumentType(document); const metadata = [fileType, Number.isFinite(Number(document.fileSize)) ? formatFileSize(Number(document.fileSize)) : null, document.subjectCode || document.subjectName].filter(Boolean).join(' · '); return <Link className="feed-document-link" key={document.id} to={`/documents/${document.id}`}><span className={`feed-document-link__type feed-document-link__type--${fileType.toLowerCase()}`}>{fileType}</span><span className="feed-document-link__body"><b>{document.title || document.fileName || 'Tài liệu học tập'}</b><small>{document.fileName || 'Tệp tài liệu'}</small><em>{metadata}</em></span><span className="feed-document-link__open">Mở tài liệu</span></Link>})}</section>}
+    <div className="feed-post__stats"><span><i>👍</i><i>❤</i> {reactionCount} lượt thích</span><span>{commentCount} bình luận · {shareCount} lượt chia sẻ · {saveCount} lượt lưu</span></div>
     <div className="feed-post__actions">
       <button className={liked ? 'is-active' : ''} onClick={() => setLiked((value) => !value)} type="button"><Icon name="like" /> {liked ? 'Đã thích' : 'Thích'}</button>
       <button onClick={() => setShowComments((value) => !value)} type="button"><Icon name="comment" /> Bình luận</button>
@@ -405,10 +390,28 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   const { toast, notify, dismiss } = useToast()
   const [searchInput, setSearchInput] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
-  const [posts, setPosts] = useState(initialPosts)
+  const [feed, setFeed] = useState(null)
+  const [feedError, setFeedError] = useState('')
+  const [feedReload, setFeedReload] = useState(0)
   const [composerMode, setComposerMode] = useState(null)
   const userName = currentUser?.fullName || 'Nguyễn Văn An'
-  const filteredPosts = useMemo(() => activeFilter === 'attachment' ? posts.filter((post) => post.attachment) : activeFilter === 'question' ? posts.filter((post) => post.question) : posts, [activeFilter, posts])
+  useEffect(() => {
+    let active = true
+    setFeedError('')
+    getFeedPosts(0, 10).then((response) => {
+      if (active) setFeed(response.result || { items: [] })
+    }).catch((error) => {
+      if (active) setFeedError(error.message || 'Không thể tải bảng tin.')
+    })
+    return () => { active = false }
+  }, [feedReload])
+
+  const posts = feed?.items || []
+  const filteredPosts = useMemo(() => {
+    if (activeFilter === 'attachment') return posts.filter((post) => post.documents?.length || post.images?.length)
+    if (activeFilter === 'question') return posts.filter((post) => post.question || post.content?.includes('?'))
+    return posts
+  }, [activeFilter, posts])
   const createPost = async ({ content, question, visibility, images = [], documents = [] }) => {
     const uploadedImages = []
     for (const image of images) {
@@ -463,6 +466,7 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
       error.uploadedImages = Object.fromEntries(uploadedImages.map((image, index) => [images[index]?.id, image.uploadReference]))
       throw error
     }
+    setFeedReload((value) => value + 1)
     notify('Bài viết đã được gửi kiểm duyệt thành công.')
   }
   const submitSearch = (event) => { event.preventDefault(); if (searchInput.trim()) navigate(`/explore?query=${encodeURIComponent(searchInput.trim())}`) }
@@ -473,8 +477,8 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
       <LeftSidebar userName={userName} />
       <section className="feed-stream" aria-label="Bảng tin học tập">
         <Composer userName={userName} onOpen={setComposerMode} />
-        <div className="feed-filters" role="tablist" aria-label="Bộ lọc bài viết">{[['all', 'Tất cả thảo luận'], ['following', 'Môn học theo dõi'], ['attachment', 'Có tài liệu đính kèm'], ['question', 'Chưa có lời giải']].map(([value, label]) => <button className={activeFilter === value ? 'is-active' : ''} onClick={() => setActiveFilter(value)} role="tab" aria-selected={activeFilter === value} type="button" key={value}>{label}</button>)}</div>
-        {filteredPosts.length ? filteredPosts.map((post) => <PostCard post={post} userInitial={userName.slice(0, 1).toUpperCase()} key={post.id} />) : <div className="feed-empty"><Icon name="feed" size={28} /><strong>Chưa có bài viết phù hợp</strong><span>Hãy thử một bộ lọc khác hoặc bắt đầu cuộc thảo luận mới.</span></div>}
+        <div className="feed-filters" role="tablist" aria-label="Bộ lọc bài viết">{[['all', 'Tất cả thảo luận'], ['attachment', 'Có tài liệu đính kèm'], ['question', 'Có câu hỏi']].map(([value, label]) => <button className={activeFilter === value ? 'is-active' : ''} onClick={() => setActiveFilter(value)} role="tab" aria-selected={activeFilter === value} type="button" key={value}>{label}</button>)}</div>
+        {feedError ? <div className="feed-empty feed-empty--error" role="alert"><Icon name="feed" size={28} /><strong>Không thể tải bảng tin</strong><span>{feedError}</span><button type="button" onClick={() => setFeedReload((value) => value + 1)}>Thử lại</button></div> : !feed ? <div className="feed-empty" role="status"><span>Đang tải bài viết…</span></div> : filteredPosts.length ? filteredPosts.map((post) => <PostCard post={post} userInitial={userName.slice(0, 1).toUpperCase()} key={post.id} />) : <div className="feed-empty"><Icon name="feed" size={28} /><strong>Chưa có bài viết phù hợp</strong><span>Hãy thử một bộ lọc khác hoặc bắt đầu cuộc thảo luận mới.</span></div>}
       </section>
       <RightSidebar />
     </main>

@@ -15,6 +15,7 @@ import org.example.edushare.feature.post.dto.request.PostDocumentRequest;
 import org.example.edushare.feature.post.dto.request.PostImageRequest;
 import org.example.edushare.feature.post.dto.response.CreatePostResponse;
 import org.example.edushare.feature.post.dto.response.PostImageUploadResponse;
+import org.example.edushare.feature.post.dto.response.PostFeedPageResponse;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostImageUpload;
 import org.example.edushare.feature.post.entity.PostImageUploadStatus;
@@ -39,6 +40,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -66,6 +70,17 @@ public class PostService {
     private final DocumentRepository documentRepository;
     private final UserRepository userRepository;
     private final R2StorageService storageService;
+
+    @Transactional(readOnly = true)
+    public PostFeedPageResponse feed(int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 30);
+        Pageable pageable = PageRequest.of(safePage, safeSize,
+                Sort.by(Sort.Direction.DESC, "publishedAt"));
+        return PostFeedPageResponse.from(postRepository.findPublishedFeed(
+                PostStatus.PUBLISHED, PostVersionStatus.APPROVED,
+                PostVisibility.PUBLIC, pageable));
+    }
 
     @Transactional
     public CreatePostResponse create(@Valid CreatePostRequest request) {
