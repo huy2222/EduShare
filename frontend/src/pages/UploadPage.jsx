@@ -39,16 +39,11 @@ function UploadIcon({ name, size = 22 }) {
     fileText: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /><path d="M8 13h8M8 17h8" /></>,
     shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></>,
     check: <path d="m7 12 3 3 7-7" />,
-    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6l4 2" /></>,
-    bulb: <><path d="M9 18h6" /><path d="M10 22h4" /><path d="M8.4 15.5A7 7 0 1 1 15.6 15.5c-.9.7-1.4 1.5-1.6 2.5h-4c-.2-1-.7-1.8-1.6-2.5Z" /></>,
-    trending: <><path d="m4 16 5-5 4 4 7-8" /><path d="M15 7h5v5" /></>,
     play: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m10 9 5 3-5 3Z" /></>,
     quiz: <><path d="M9 4H5a2 2 0 0 0-2 2v14h14v-4" /><rect x="8" y="2" width="13" height="16" rx="2" /><path d="M13 7a2 2 0 1 1 2 2c-1 0-1.5.8-1.5 1.5" /><path d="M13.5 14h.01" /></>,
     notes: <><path d="M4 6h10M4 10h10M4 14h6" /><path d="m13 18 5-5 2 2-5 5-3 1Z" /></>,
     book: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H11V5H6.5A2.5 2.5 0 0 0 4 7.5Z" /><path d="M20 19.5a2.5 2.5 0 0 0-2.5-2.5H13V5h4.5A2.5 2.5 0 0 1 20 7.5Z" /></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /><path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" /></>,
-    tag: <><path d="M20.6 13.6 11 4H4v7l9.6 9.6a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8Z" /><circle cx="7.5" cy="7.5" r=".8" /></>,
-    sparkle: <><path d="m12 3 1.2 3.3L16.5 7.5l-3.3 1.2L12 12l-1.2-3.3-3.3-1.2 3.3-1.2Z" /><path d="m5 14 .8 2.2L8 17l-2.2.8L5 20l-.8-2.2L2 17l2.2-.8Z" /></>,
   }
 
   return (
@@ -95,8 +90,6 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
   })
   const [documentType, setDocumentType] = useState('LECTURE_NOTE')
   const [semesterEnabled, setSemesterEnabled] = useState(true)
-  const [tags, setTags] = useState(['Java', 'Cấu trúc dữ liệu', 'Stack', 'Queue'])
-  const [tagInput, setTagInput] = useState('')
   const [selectedFile, setSelectedFile] = useState(null)
   const [faculties, setFaculties] = useState([])
   const [facultyId, setFacultyId] = useState('')
@@ -283,19 +276,6 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
     } finally {
       setSubmitting(false)
     }
-  }
-
-  const addTag = (value) => {
-    const nextTag = value.trim()
-    if (!nextTag || tags.length >= 5 || tags.some((tag) => tag.toLocaleLowerCase('vi') === nextTag.toLocaleLowerCase('vi'))) return
-    setTags((currentTags) => [...currentTags, nextTag])
-    setTagInput('')
-  }
-
-  const handleTagKeyDown = (event) => {
-    if (event.key !== 'Enter') return
-    event.preventDefault()
-    addTag(tagInput)
   }
 
   return (
@@ -504,46 +484,6 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
                   )}
                 </section>
 
-                <section className="upload-extra-section upload-tags-section" aria-labelledby="tags-title">
-                  <div className="upload-tags-heading">
-                    <div>
-                      <h3 id="tags-title"><UploadIcon name="tag" size={19} /> Từ khóa (Tags) <small>Không bắt buộc</small></h3>
-                      <p>Thêm các từ khóa liên quan để người khác dễ dàng tìm thấy tài liệu của bạn.</p>
-                    </div>
-                    <span>{tags.length}/5 từ khóa</span>
-                  </div>
-
-                  <div className="upload-tag-input" onClick={(event) => event.currentTarget.querySelector('input')?.focus()}>
-                    {tags.map((tag) => (
-                      <span className="upload-tag" key={tag}>
-                        {tag}
-                        <button
-                          aria-label={`Xóa từ khóa ${tag}`}
-                          onClick={() => setTags((currentTags) => currentTags.filter((currentTag) => currentTag !== tag))}
-                          type="button"
-                        >
-                          <UploadIcon name="close" size={13} />
-                        </button>
-                      </span>
-                    ))}
-                    <input
-                      aria-label="Nhập từ khóa"
-                      disabled={tags.length >= 5}
-                      onChange={(event) => setTagInput(event.target.value)}
-                      onKeyDown={handleTagKeyDown}
-                      placeholder={tags.length >= 5 ? 'Đã đủ 5 từ khóa' : 'Nhập từ khóa và nhấn Enter...'}
-                      type="text"
-                      value={tagInput}
-                    />
-                  </div>
-
-                  <div className="upload-tag-suggestions">
-                    <span><UploadIcon name="sparkle" size={17} /> Gợi ý môn học:</span>
-                    {['Thuật toán', 'Lập trình hướng đối tượng', 'Đệ quy', 'Cây nhị phân'].map((suggestion) => (
-                      <button onClick={() => addTag(suggestion)} type="button" key={suggestion}>+ {suggestion}</button>
-                    ))}
-                  </div>
-                </section>
               </div>
             </section>
 
@@ -575,21 +515,6 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
                 ))}
               </div>
 
-              <div className="upload-review-time">
-                <span><UploadIcon name="clock" size={22} /> Thời gian kiểm duyệt:</span>
-                <strong>2 - 4 giờ làm việc</strong>
-              </div>
-            </section>
-
-            <section className="upload-card upload-tip-card" aria-labelledby="tip-title">
-              <CardHeading icon="bulb" tone="violet" title="Mẹo nhỏ cho bạn" />
-              <p className="upload-side-description">
-                Tài liệu có chất lượng hình ảnh sắc nét, có mục lục rõ ràng và định dạng PDF chuẩn thường được ưu tiên duyệt nhanh hơn và nhận nhiều lượt tải về từ cộng đồng.
-              </p>
-              <div className="upload-tip-highlight">
-                <span><UploadIcon name="trending" size={22} /></span>
-                <p>Tài liệu đầy đủ thông tin tăng <strong>+85%</strong> lượt tải học thuật.</p>
-              </div>
             </section>
           </aside>
 

@@ -12,6 +12,18 @@ import org.springframework.data.repository.query.Param;
 
 public interface PostRepository extends JpaRepository<Post, String> {
 
+    @EntityGraph(attributePaths = {
+            "author", "author.profile", "publishedVersion"
+    })
+    @Query("select distinct p from Post p join p.publishedVersion v "
+            + "where p.status = :status and v.status = :versionStatus "
+            + "and p.visibility = :visibility "
+            + "order by coalesce(p.publishedAt, p.createdAt) desc")
+    Page<Post> findPublishedFeed(@Param("status") PostStatus status,
+                                 @Param("versionStatus") PostVersionStatus versionStatus,
+                                 @Param("visibility") org.example.edushare.feature.post.entity.PostVisibility visibility,
+                                 Pageable pageable);
+
     @EntityGraph(attributePaths = {"author", "author.profile", "latestVersion"})
     @Query("select distinct p from Post p join p.latestVersion v join p.author a "
             + "left join a.profile profile where p.status = :status and v.status = :versionStatus "

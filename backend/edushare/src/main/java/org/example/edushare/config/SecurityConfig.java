@@ -52,6 +52,8 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/academic/**")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/posts/feed")
+                .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/library/documents", "/api/v1/library/documents/*",
                         "/api/v1/library/documents/*/comments", "/api/v1/library/documents/*/preview",
                         "/api/v1/library/subjects", "/api/v1/library/subjects/*")
