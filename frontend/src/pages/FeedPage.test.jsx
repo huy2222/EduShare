@@ -1,0 +1,97 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import FeedPage from './FeedPage'
+
+function renderFeed() {
+  return render(
+    <MemoryRouter>
+      <FeedPage currentUser={{ fullName: 'Nguyễn Văn An' }} />
+    </MemoryRouter>,
+  )
+}
+
+describe('feed post composer', () => {
+  it('opens an empty initial composer from the prompt', () => {
+    renderFeed()
+
+    fireEvent.click(screen.getByRole('button', {
+      name: /Nguyễn Văn An, bạn đang thắc mắc hay muốn chia sẻ tài liệu gì/i,
+    }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Tạo bài viết' })
+    expect(within(dialog).getByPlaceholderText('Bạn đang thắc mắc hay muốn chia sẻ tài liệu gì?')).toHaveValue('')
+    expect(within(dialog).queryByText('Thêm ảnh vào bài viết')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('Đính kèm tài liệu học tập')).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Đăng bài' })).toBeDisabled()
+  })
+
+  it('supports multiple images but keeps one document in each card', () => {
+    renderFeed()
+    fireEvent.click(screen.getByRole('button', { name: 'Ảnh / Video' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Tạo bài viết' })
+    const imageInput = within(dialog).getByLabelText('Chọn nhiều ảnh')
+    expect(imageInput).toHaveAttribute('multiple')
+    fireEvent.change(imageInput, {
+      target: {
+        files: [
+          new File(['image-a'], 'so-do-mang.png', { type: 'image/png' }),
+          new File(['image-b'], 'bang-dia-chi.jpg', { type: 'image/jpeg' }),
+        ],
+      },
+    })
+    expect(within(dialog).getByText('Ảnh / Video (2)')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Thêm thẻ tài liệu' }))
+    const firstDocumentInput = within(dialog).getByLabelText('Chọn tài liệu cho thẻ 1')
+    expect(firstDocumentInput).not.toHaveAttribute('multiple')
+    fireEvent.change(firstDocumentInput, {
+      target: { files: [new File(['document-a'], 'giao-trinh.pdf', { type: 'application/pdf' })] },
+    })
+    expect(within(dialog).getAllByText('giao-trinh.pdf')).toHaveLength(2)
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Thêm thẻ tài liệu' }))
+    const secondDocumentInput = within(dialog).getByLabelText('Chọn tài liệu cho thẻ 2')
+    expect(secondDocumentInput).not.toHaveAttribute('multiple')
+    fireEvent.change(secondDocumentInput, {
+      target: { files: [new File(['document-b'], 'bai-tap.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })] },
+    })
+    expect(within(dialog).getByText('Tài liệu 1')).toBeInTheDocument()
+    expect(within(dialog).getByText('Tài liệu 2')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('bai-tap.docx')).toHaveLength(2)
+  })
+
+  it('can collapse, expand, and remove an attachment section', () => {
+    renderFeed()
+    fireEvent.click(screen.getByRole('button', { name: 'Ảnh / Video' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Tạo bài viết' })
+    fireEvent.change(within(dialog).getByLabelText('Chọn nhiều ảnh'), {
+      target: { files: [new File(['image'], 'so-do.png', { type: 'image/png' })] },
+    })
+    expect(within(dialog).getByAltText('so-do.png')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Thu gọn mục ảnh và video' }))
+    expect(within(dialog).queryByAltText('so-do.png')).not.toBeInTheDocument()
+    expect(within(dialog).getByText('Ảnh / Video (1)')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Mở rộng mục ảnh và video' }))
+    expect(within(dialog).getByAltText('so-do.png')).toBeInTheDocument()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xóa mục ảnh và video' }))
+    expect(within(dialog).queryByText('Ảnh / Video (1)')).not.toBeInTheDocument()
+  })
+
+  it('enables posting with a document without text or images', () => {
+    renderFeed()
+    fireEvent.click(screen.getByRole('button', { name: 'Đính kèm tài liệu' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Tạo bài viết' })
+    fireEvent.change(within(dialog).getByLabelText('Chọn tài liệu cho thẻ 1'), {
+      target: { files: [new File(['document'], 'ghi-chu.pdf', { type: 'application/pdf' })] },
+    })
+
+    expect(within(dialog).getByRole('button', { name: 'Đăng bài' })).toBeEnabled()
+  })
+})

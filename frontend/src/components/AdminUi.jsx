@@ -13,7 +13,7 @@ export function LoadingOverlay({ message = 'Đang xử lý…' }) {
   )
 }
 
-export function Modal({ title, children, onClose, busy }) {
+export function Modal({ title, children, onClose, busy, className = '' }) {
   const ref = useRef(null)
   useEffect(() => {
     const previous = document.activeElement
@@ -27,7 +27,7 @@ export function Modal({ title, children, onClose, busy }) {
   return (
     <dialog
       ref={ref}
-      className="admin-modal"
+      className={`admin-modal${className ? ` ${className}` : ''}`}
       onCancel={(event) => {
         event.preventDefault()
         if (!busy) onClose()
@@ -117,6 +117,12 @@ export function AdminIcon({ name }) {
       <>
         <path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z" />
         <path d="m8.5 12 2.2 2.2 4.8-5" />
+      </>
+    ),
+    postModeration: (
+      <>
+        <path d="M4 5h16v12H4z" />
+        <path d="m8 21 4-4 4 4M8 9h8M8 13h5" />
       </>
     ),
     arrow: <path d="M19 12H5m6-6-6 6 6 6" />,

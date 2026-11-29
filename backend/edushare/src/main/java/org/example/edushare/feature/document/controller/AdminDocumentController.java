@@ -18,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
 import java.time.LocalDate;
 import java.nio.charset.StandardCharsets;
 import org.example.edushare.feature.document.entity.DocumentStatus;
@@ -89,15 +88,15 @@ public class AdminDocumentController {
         return "\"" + String.valueOf(value == null ? "" : value).replace("\"", "\"\"") + "\"";
     }
 
-    @GetMapping("/{id:[0-9a-fA-F-]+}")
-    public ApiResponse<DocumentModerationResponse> detail(@PathVariable UUID id) {
+    @GetMapping("/{id}")
+    public ApiResponse<DocumentModerationResponse> detail(@PathVariable String id) {
         return ApiResponse.<DocumentModerationResponse>builder()
                 .result(moderationService.detail(id))
                 .build();
     }
 
-    @GetMapping("/{id:[0-9a-fA-F-]+}/content")
-    public ResponseEntity<byte[]> content(@PathVariable UUID id) {
+    @GetMapping("/{id}/content")
+    public ResponseEntity<byte[]> content(@PathVariable String id) {
         DocumentModerationResponse document = moderationService.detail(id);
         var object = storageService.getObjectBytes(document.getObjectKey());
         MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
@@ -116,11 +115,13 @@ public class AdminDocumentController {
                 .body(object.asByteArray());
     }
 
-    @GetMapping("/{id:[0-9a-fA-F-]+}/preview")
-    public ResponseEntity<byte[]> preview(@PathVariable UUID id) {
+    @GetMapping("/{id}/preview")
+    public ResponseEntity<byte[]> preview(@PathVariable String id) {
         DocumentModerationResponse document = moderationService.detail(id);
-        String previewKey = previewService.resolvePreviewObjectKey(
-                moderationService.document(id));
+        var version = moderationService.latestVersion(id);
+        String previewKey = version == null
+                ? previewService.resolvePreviewObjectKey(moderationService.document(id))
+                : previewService.resolvePreviewObjectKey(version);
         if (previewKey == null) {
             return ResponseEntity.noContent().build();
         }
@@ -133,9 +134,9 @@ public class AdminDocumentController {
                 .body(object.asByteArray());
     }
 
-    @PostMapping("/{id:[0-9a-fA-F-]+}/moderate")
+    @PostMapping("/{id}/moderate")
     public ApiResponse<Void> moderate(
-            @PathVariable UUID id,
+            @PathVariable String id,
             @Valid @RequestBody DocumentModerationRequest request) {
         moderationService.moderate(id, request);
         return ApiResponse.<Void>builder().message("Document moderation updated").build();

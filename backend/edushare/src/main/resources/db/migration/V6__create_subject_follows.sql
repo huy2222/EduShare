@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS subject_follows (
-    id BINARY(16) NOT NULL,
+    id VARCHAR(255) NOT NULL,
     subject_id VARCHAR(255) NOT NULL,
     user_id VARCHAR(255) NOT NULL,
     created_at DATETIME(6) NOT NULL,

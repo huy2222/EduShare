@@ -39,4 +39,5 @@ public class Role {
     @ManyToMany
     @Builder.Default
     Set<Permission> permissions = new HashSet<>();
+
 }

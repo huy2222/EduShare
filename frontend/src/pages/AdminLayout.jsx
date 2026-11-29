@@ -10,6 +10,7 @@ import AdminAcademicPage from "./AdminAcademicPage";
 import AdminDocumentsPage from "./AdminDocumentsPage";
 import AdminOverviewPage from "./AdminOverviewPage";
 import AdminUsersPage from "./AdminUsersPage";
+import AdminPostsPage from "./AdminPostsPage";
 import { adminSections } from "./adminSections";
 import "../styles/admin.css";
 import NotificationBell from "../components/NotificationBell";
@@ -140,6 +141,8 @@ export default function AdminLayout({
                       ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ tài liệu trong hệ thống."
                     : section === "moderation"
                       ? "Xử lý hàng chờ, kiểm tra nội dung và phê duyệt tài liệu mới."
+                      : section === "postModeration"
+                        ? "Xem nội dung, kiểm tra tệp đính kèm và xử lý bài viết đang chờ duyệt."
                       : "Quản lý danh mục đào tạo và tổ chức tài liệu học tập."}
             </span>
           </div>
@@ -149,6 +152,8 @@ export default function AdminLayout({
             <AdminDocumentsPage key="management" mode="management" />
           ) : section === "moderation" ? (
             <AdminDocumentsPage key="moderation" mode="moderation" />
+          ) : section === "postModeration" ? (
+            <AdminPostsPage />
           ) : section === "users" ? (
             <AdminUsersPage currentUser={user} />
           ) : section === "access" ? (

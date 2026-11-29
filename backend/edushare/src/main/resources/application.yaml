@@ -11,7 +11,9 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-        ddl-auto: update
+        # Keep update for local development; production should use JPA_DDL_AUTO=validate
+        # after applying the versioned SQL migrations.
+        ddl-auto: ${JPA_DDL_AUTO:validate}
     show-sql: false
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}

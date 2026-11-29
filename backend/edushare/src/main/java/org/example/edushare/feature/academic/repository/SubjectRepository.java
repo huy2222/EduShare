@@ -31,7 +31,8 @@ public interface SubjectRepository extends JpaRepository<Subject, String> {
               and (:facultyId is null or f.id = :facultyId)
               and (:majorId is null or exists (select m.id from Major m join m.subjects ms where ms.id = s.id and m.id = :majorId))
               and (:userId is null or exists (select sf.id from SubjectFollow sf where sf.subject = s and sf.user.id = :userId))
-            order by (select count(d) from Document d where d.subject = s and d.status = :status and d.scanStatus = :scanStatus) desc,
+            order by (select count(d) from Document d join d.publishedVersion v
+                      where v.subject = s and d.status = :status and v.scanStatus = :scanStatus) desc,
                      s.name, s.id
             """, countQuery = """
             select count(s) from Subject s left join s.faculty f

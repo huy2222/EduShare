@@ -1,0 +1,42 @@
+-- Versioning foundation. Legacy columns on documents remain during the transition.
+ALTER TABLE documents
+    ADD COLUMN latest_version_id VARCHAR(255) NULL,
+    ADD COLUMN published_version_id VARCHAR(255) NULL,
+    ADD COLUMN lock_version BIGINT NOT NULL DEFAULT 0;
+
+CREATE TABLE document_versions (
+    id VARCHAR(255) NOT NULL,
+    document_id VARCHAR(255) NOT NULL,
+    version_number INT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description VARCHAR(2000),
+    subject_id VARCHAR(255) NOT NULL,
+    semester VARCHAR(20),
+    academic_year VARCHAR(20),
+    document_type VARCHAR(30) NOT NULL,
+    file_url VARCHAR(1000) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    file_size BIGINT NOT NULL,
+    file_type VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    scan_status VARCHAR(20) NOT NULL,
+    scan_completed_at DATETIME(6),
+    review_submitted_at DATETIME(6),
+    preview_status VARCHAR(20) NOT NULL,
+    preview_file_url VARCHAR(1000),
+    preview_error VARCHAR(1000),
+    rejection_reason VARCHAR(1000),
+    reviewed_by VARCHAR(255),
+    reviewed_at DATETIME(6),
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
+    lock_version BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_document_version_number UNIQUE (document_id, version_number),
+    CONSTRAINT fk_document_version_document FOREIGN KEY (document_id) REFERENCES documents(id),
+    CONSTRAINT fk_document_version_subject FOREIGN KEY (subject_id) REFERENCES subjects(id),
+    CONSTRAINT fk_document_version_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id),
+    INDEX idx_document_version_document (document_id),
+    INDEX idx_document_version_status (status),
+    INDEX idx_document_version_scan (scan_status)
+);

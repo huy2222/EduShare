@@ -33,6 +33,10 @@ public class R2StorageService {
         return uploadToPrefix(file, "quarantine/");
     }
 
+    public String uploadPostImage(MultipartFile file) throws IOException {
+        return uploadToPrefix(file, "post-images/");
+    }
+
     public String uploadPreview(byte[] content, String sourceFileName) {
         String safeBaseName = sourceFileName == null ? "document" : sourceFileName
                 .replaceAll("[^a-zA-Z0-9._-]", "_");
@@ -107,6 +111,16 @@ public class R2StorageService {
     public ResponseBytes<GetObjectResponse> getQuarantineObjectBytes(String objectKey) {
         if (objectKey == null || !objectKey.startsWith("quarantine/")) {
             throw new IllegalArgumentException("Only quarantined document objects can be read");
+        }
+        return s3Client.getObjectAsBytes(GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .build());
+    }
+
+    public ResponseBytes<GetObjectResponse> getPostImageBytes(String objectKey) {
+        if (objectKey == null || !objectKey.startsWith("post-images/")) {
+            throw new IllegalArgumentException("Only post image objects can be read");
         }
         return s3Client.getObjectAsBytes(GetObjectRequest.builder()
                 .bucket(bucketName)

@@ -10,19 +10,19 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
-public interface DocumentCommentRepository extends JpaRepository<DocumentComment, UUID> {
+public interface DocumentCommentRepository extends JpaRepository<DocumentComment, String> {
+    long countByDocumentId(String documentId);
     @EntityGraph(attributePaths = {"author", "author.profile"})
-    Page<DocumentComment> findByDocumentIdAndParentIsNull(UUID documentId, Pageable pageable);
+    Page<DocumentComment> findByDocumentIdAndParentIsNull(String documentId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"author", "author.profile"})
-    Page<DocumentComment> findByDocumentIdAndParentId(UUID documentId, UUID parentId, Pageable pageable);
+    Page<DocumentComment> findByDocumentIdAndParentId(String documentId, String parentId, Pageable pageable);
 
-    Optional<DocumentComment> findByIdAndDocumentId(UUID id, UUID documentId);
+    Optional<DocumentComment> findByIdAndDocumentId(String id, String documentId);
 
     interface ReplyCount {
-        UUID getParentId();
+        String getParentId();
         long getTotal();
     }
 
@@ -30,5 +30,5 @@ public interface DocumentCommentRepository extends JpaRepository<DocumentComment
             select c.parent.id as parentId, count(c) as total
             from DocumentComment c where c.parent.id in :ids group by c.parent.id
             """)
-    List<ReplyCount> countReplies(@Param("ids") List<UUID> parentIds);
+    List<ReplyCount> countReplies(@Param("ids") List<String> parentIds);
 }

@@ -6,6 +6,7 @@ import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.document.dto.response.PublishedDocumentResponse;
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.DocumentComment;
 import org.example.edushare.feature.document.entity.DocumentCommentLike;
 import org.example.edushare.feature.document.entity.DocumentInteraction;
@@ -33,7 +34,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 
 @Service
 @Slf4j
@@ -63,7 +63,7 @@ public class PublishedDocumentService {
     public record Detail(PublishedDocumentResponse document, boolean previewAvailable, RatingSummary ratings,
                          Uploader uploader, List<PublishedDocumentResponse> relatedDocuments) {}
     public record Viewer(boolean favorite, Integer rating) {}
-    public record Comment(UUID id, String author, String body, LocalDateTime createdAt,
+    public record Comment(String id, String author, String body, LocalDateTime createdAt,
                           long likeCount, boolean liked, long replyCount) {
         static Comment from(DocumentComment comment, LikeState likes, long replyCount) {
             return new Comment(comment.getId(), PublishedDocumentResponse.displayName(comment.getAuthor()),
@@ -76,13 +76,13 @@ public class PublishedDocumentService {
 
     public Results<PublishedDocumentResponse> list(String query, int page) {
         String search = query.strip().toLowerCase(Locale.ROOT);
-        return Results.from(documents.searchPublished(DocumentStatus.APPROVED, ScanStatus.CLEAN,
+        return Results.from(documents.searchPublished(DocumentStatus.PUBLISHED, ScanStatus.CLEAN,
                 search, page(page, 12, NEWEST)).map(PublishedDocumentResponse::from));
     }
 
     @Transactional
-    public Detail detail(UUID id) {
-        if (documents.incrementPublishedViewCount(id, DocumentStatus.APPROVED, ScanStatus.CLEAN) == 0) {
+    public Detail detail(String id) {
+        if (documents.incrementPublishedViewCount(id, DocumentStatus.PUBLISHED, ScanStatus.CLEAN) == 0) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
         }
         Document document = findPublished(id);
@@ -92,24 +92,25 @@ public class PublishedDocumentService {
                 profile == null ? null : profile.getBio(),
                 profile == null || profile.getMajor() == null ? null : profile.getMajor().getName(),
                 uploader.getCreatedAt(), documents.countByUploaderIdAndStatusAndScanStatus(
-                        uploader.getId(), DocumentStatus.APPROVED, ScanStatus.CLEAN));
+                        uploader.getId(), DocumentStatus.PUBLISHED, ScanStatus.CLEAN));
         var related = documents.findTop3BySubjectIdAndIdNotAndStatusAndScanStatusOrderByCreatedAtDescIdDesc(
-                        document.getSubject().getId(), id, DocumentStatus.APPROVED, ScanStatus.CLEAN)
+                        publishedVersion(document).getSubject().getId(), id,
+                        DocumentStatus.PUBLISHED, ScanStatus.CLEAN)
                 .stream().map(PublishedDocumentResponse::from).toList();
         return new Detail(PublishedDocumentResponse.from(document),
-                previewService.resolvePreviewObjectKey(document) != null, ratings(id), uploaderInfo, related);
+                previewService.resolvePreviewObjectKey(publishedVersion(document)) != null, ratings(id), uploaderInfo, related);
     }
 
-    public byte[] preview(UUID id) {
+    public byte[] preview(String id) {
         Document document = findPublished(id);
-        String key = previewService.resolvePreviewObjectKey(document);
+        String key = previewService.resolvePreviewObjectKey(publishedVersion(document));
         if (key == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Tài liệu chưa có bản xem trước.");
         }
         return readFile(id, key);
     }
 
-    public byte[] guestPreview(UUID id) {
+    public byte[] guestPreview(String id) {
         byte[] pdf = preview(id);
         try {
             return guestPreviewService.render(pdf);
@@ -121,16 +122,17 @@ public class PublishedDocumentService {
     }
 
     @Transactional
-    public FileContent download(UUID id) {
+    public FileContent download(String id) {
         Document document = findPublished(id);
-        byte[] content = readFile(id, document.getFileUrl());
-        if (documents.incrementPublishedDownloadCount(id, DocumentStatus.APPROVED, ScanStatus.CLEAN) == 0) {
+        DocumentVersion version = publishedVersion(document);
+        byte[] content = readFile(id, version.getFileUrl());
+        if (documents.incrementPublishedDownloadCount(id, DocumentStatus.PUBLISHED, ScanStatus.CLEAN) == 0) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
         }
-        return new FileContent(document.getFileName(), content);
+        return new FileContent(version.getFileName(), content);
     }
 
-    public Results<Comment> comments(UUID id, UUID parentId, int page, String email) {
+    public Results<Comment> comments(String id, String parentId, int page, String email) {
         requirePublished(id);
         var pageable = page(page, 20, NEWEST);
         if (parentId != null) {
@@ -143,8 +145,8 @@ public class PublishedDocumentService {
         }
 
         var ids = rows.getContent().stream().map(DocumentComment::getId).toList();
-        var likes = new HashMap<UUID, LikeState>();
-        var replies = new HashMap<UUID, Long>();
+        var likes = new HashMap<String, LikeState>();
+        var replies = new HashMap<String, Long>();
         String viewerId = email == null ? null : currentUser(email).getId();
         commentLikes.summarize(ids, viewerId).forEach(row ->
                 likes.put(row.getCommentId(), new LikeState(row.getTotal(), row.getViewerLikes() > 0)));
@@ -156,7 +158,7 @@ public class PublishedDocumentService {
     }
 
     @Transactional
-    public Comment addComment(UUID id, String email, String body, UUID parentId) {
+    public Comment addComment(String id, String email, String body, String parentId) {
         Document document = lockPublished(id);
         DocumentComment parent = parentId == null ? null : findThread(id, parentId);
         DocumentComment comment = comments.save(new DocumentComment(document, currentUser(email), body.strip(), parent));
@@ -164,7 +166,7 @@ public class PublishedDocumentService {
     }
 
     @Transactional
-    public LikeState likeComment(UUID documentId, UUID commentId, String email, boolean liked) {
+    public LikeState likeComment(String documentId, String commentId, String email, boolean liked) {
         lockPublished(documentId);
         DocumentComment comment = findComment(documentId, commentId);
         User user = currentUser(email);
@@ -178,7 +180,7 @@ public class PublishedDocumentService {
         return new LikeState(commentLikes.countByCommentId(commentId), liked);
     }
 
-    private DocumentComment findThread(UUID documentId, UUID parentId) {
+    private DocumentComment findThread(String documentId, String parentId) {
         DocumentComment parent = findComment(documentId, parentId);
         if (parent.getParent() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hãy trả lời trong bình luận gốc.");
@@ -186,12 +188,12 @@ public class PublishedDocumentService {
         return parent;
     }
 
-    private DocumentComment findComment(UUID documentId, UUID commentId) {
+    private DocumentComment findComment(String documentId, String commentId) {
         return comments.findByIdAndDocumentId(commentId, documentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bình luận không tồn tại."));
     }
 
-    public Viewer viewer(UUID id, String email) {
+    public Viewer viewer(String id, String email) {
         requirePublished(id);
         return interactions.findByDocumentIdAndUserId(id, currentUser(email).getId())
                 .map(i -> new Viewer(i.isFavorite(), i.getRating()))
@@ -199,7 +201,7 @@ public class PublishedDocumentService {
     }
 
     @Transactional
-    public RatingSummary rate(UUID id, String email, int stars) {
+    public RatingSummary rate(String id, String email, int stars) {
         DocumentInteraction interaction = getInteraction(lockPublished(id), currentUser(email));
         interaction.setRating(stars);
         interactions.saveAndFlush(interaction);
@@ -209,7 +211,7 @@ public class PublishedDocumentService {
     }
 
     @Transactional
-    public void favorite(UUID id, String email, boolean favorite) {
+    public void favorite(String id, String email, boolean favorite) {
         Document document = lockPublished(id);
         User user = currentUser(email);
         var existing = interactions.findByDocumentIdAndUserId(id, user.getId());
@@ -227,12 +229,12 @@ public class PublishedDocumentService {
 
     public Results<PublishedDocumentResponse> favorites(String email, String query, int page) {
         return Results.from(interactions.searchFavorites(currentUser(email).getId(),
-                DocumentStatus.APPROVED, ScanStatus.CLEAN, query.strip().toLowerCase(Locale.ROOT),
+                DocumentStatus.PUBLISHED, ScanStatus.CLEAN, query.strip().toLowerCase(Locale.ROOT),
                 page(page, 12, Sort.by(Sort.Direction.DESC, "favoritedAt", "id")))
                 .map(interaction -> PublishedDocumentResponse.from(interaction.getDocument())));
     }
 
-    private RatingSummary ratings(UUID id) {
+    private RatingSummary ratings(String id) {
         long[] counts = new long[6];
         long sum = 0;
         for (var row : interactions.countRatings(id)) {
@@ -248,18 +250,18 @@ public class PublishedDocumentService {
                 .orElseGet(() -> new DocumentInteraction(document, user));
     }
 
-    private Document findPublished(UUID id) {
+    private Document findPublished(String id) {
         return documents.findDetailedById(id).filter(this::isPublished)
                 .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));
     }
 
-    private void requirePublished(UUID id) {
-        if (!documents.existsByIdAndStatusAndScanStatus(id, DocumentStatus.APPROVED, ScanStatus.CLEAN)) {
+    private void requirePublished(String id) {
+        if (!documents.existsByIdAndStatusAndScanStatus(id, DocumentStatus.PUBLISHED, ScanStatus.CLEAN)) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
         }
     }
 
-    private byte[] readFile(UUID id, String key) {
+    private byte[] readFile(String id, String key) {
         try {
             return storageService.getObjectBytes(key).asByteArray();
         } catch (SdkException | IllegalArgumentException exception) {
@@ -268,13 +270,24 @@ public class PublishedDocumentService {
         }
     }
 
-    private Document lockPublished(UUID id) {
+    private Document lockPublished(String id) {
         return documents.findForInteraction(id).filter(this::isPublished)
                 .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));
     }
 
     private boolean isPublished(Document document) {
-        return document.getStatus() == DocumentStatus.APPROVED && document.getScanStatus() == ScanStatus.CLEAN;
+        DocumentVersion version = document.getPublishedVersion();
+        return document.getStatus() == DocumentStatus.PUBLISHED
+                && version != null
+                && version.getStatus() == org.example.edushare.feature.document.entity.DocumentVersionStatus.APPROVED
+                && version.getScanStatus() == ScanStatus.CLEAN;
+    }
+
+    private DocumentVersion publishedVersion(Document document) {
+        if (document.getPublishedVersion() == null) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+        }
+        return document.getPublishedVersion();
     }
 
     private User currentUser(String email) {

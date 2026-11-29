@@ -39,10 +39,10 @@ public class LibraryBrowseService {
 
     public Results<SubjectSummary> subjects(String query, String facultyId, String majorId, int page, int size, String email) {
         var rows = subjects.browse(search(query), blankToNull(facultyId), blankToNull(majorId),
-                email == null ? null : user(email).getId(), DocumentStatus.APPROVED, ScanStatus.CLEAN, page(page, size));
+                email == null ? null : user(email).getId(), DocumentStatus.PUBLISHED, ScanStatus.CLEAN, page(page, size));
         if (rows.isEmpty()) return new Results<>(List.of(), rows.getTotalElements(), rows.hasNext());
         var ids = rows.getContent().stream().map(Subject::getId).toList();
-        var documentCounts = documents.countPublishedForSubjects(ids, DocumentStatus.APPROVED, ScanStatus.CLEAN).stream()
+        var documentCounts = documents.countPublishedForSubjects(ids, DocumentStatus.PUBLISHED, ScanStatus.CLEAN).stream()
                 .collect(Collectors.toMap(DocumentRepository.SubjectCount::getSubjectId, DocumentRepository.SubjectCount::getTotal));
         var followerCounts = follows.countForSubjects(ids).stream()
                 .collect(Collectors.toMap(SubjectFollowRepository.SubjectCount::getSubjectId, SubjectFollowRepository.SubjectCount::getTotal));
@@ -54,7 +54,7 @@ public class LibraryBrowseService {
     public SubjectDetail subject(String id) {
         Subject subject = findSubject(id);
         Map<DocumentType, Long> counts = new EnumMap<>(DocumentType.class);
-        documents.countPublishedTypes(id, DocumentStatus.APPROVED, ScanStatus.CLEAN)
+        documents.countPublishedTypes(id, DocumentStatus.PUBLISHED, ScanStatus.CLEAN)
                 .forEach(row -> counts.put(row.getDocumentType(), row.getTotal()));
         long total = counts.values().stream().mapToLong(Long::longValue).sum();
         return new SubjectDetail(summary(subject, total, follows.countBySubjectId(id)), counts);
@@ -69,7 +69,7 @@ public class LibraryBrowseService {
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cách sắp xếp không hợp lệ.");
         };
         var rows = documents.browsePublished(search(query), blankToNull(subjectId), blankToNull(facultyId), blankToNull(majorId),
-                type, fileType, DocumentStatus.APPROVED, ScanStatus.CLEAN, page(page, size).withSort(order));
+                type, fileType, DocumentStatus.PUBLISHED, ScanStatus.CLEAN, page(page, size).withSort(order));
         return new Results<>(rows.getContent().stream().map(PublishedDocumentResponse::from).toList(), rows.getTotalElements(), rows.hasNext());
     }
 

@@ -9,14 +9,13 @@ import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.ScanStatus;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class DocumentUploadResponse {
-    private UUID id;
+    private String id;
     private String title;
     private String fileName;
     private String objectKey;

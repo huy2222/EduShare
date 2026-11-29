@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS user_auth_providers (
 );
 
 INSERT INTO user_auth_providers (id, user_id, provider, provider_id, created_at)
-SELECT UUID(), users.id, 'LOCAL', NULL, COALESCE(users.created_at, CURRENT_TIMESTAMP(6))
+SELECT MD5(CONCAT('user-auth-provider:', users.id)), users.id, 'LOCAL', NULL,
+       COALESCE(users.created_at, CURRENT_TIMESTAMP(6))
 FROM users
 WHERE users.password IS NOT NULL
   AND NOT EXISTS (

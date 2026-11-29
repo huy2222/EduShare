@@ -23,26 +23,37 @@ export function NotificationProvider({ authenticated, children }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const reconnectTimer = useRef(null)
+  const notificationsLoaded = useRef(false)
+  const notificationsRequest = useRef(null)
 
-  const loadNotifications = useCallback(async () => {
+  const loadNotifications = useCallback(async ({ force = false } = {}) => {
     if (!authenticated) return
+    if (!force && notificationsLoaded.current) return
+    if (notificationsRequest.current) return notificationsRequest.current
     setLoading(true)
     setError('')
-    try {
-      const response = await getNotifications()
-      setNotifications(response.result || [])
-      setUnreadCount((response.result || []).filter((item) => !item.read).length)
-    } catch (requestError) {
-      setError(requestError.message || 'Không thể tải thông báo.')
-    } finally {
-      setLoading(false)
-    }
+    notificationsRequest.current = getNotifications()
+      .then((response) => {
+        setNotifications(response.result || [])
+        setUnreadCount((response.result || []).filter((item) => !item.read).length)
+        notificationsLoaded.current = true
+      })
+      .catch((requestError) => {
+        setError(requestError.message || 'Không thể tải thông báo.')
+      })
+      .finally(() => {
+        setLoading(false)
+        notificationsRequest.current = null
+      })
+    return notificationsRequest.current
   }, [authenticated])
 
   useEffect(() => {
     if (!authenticated) {
       setNotifications([])
       setUnreadCount(0)
+      notificationsLoaded.current = false
+      notificationsRequest.current = null
       return undefined
     }
 

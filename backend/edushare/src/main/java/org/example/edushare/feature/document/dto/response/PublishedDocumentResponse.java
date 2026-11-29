@@ -1,27 +1,33 @@
 package org.example.edushare.feature.document.dto.response;
 
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.DocumentType;
 import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.user.entity.User;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 public record PublishedDocumentResponse(
-        UUID id, String title, String description, String fileName, long fileSize, FileType fileType,
+        String id, String title, String description, String fileName, long fileSize, FileType fileType,
         DocumentType documentType, String author, String subjectId, String subjectCode, String subjectName, String facultyName,
         LocalDateTime createdAt, long views, long downloads, double averageRating
 ) {
     public static PublishedDocumentResponse from(Document document) {
-        var subject = document.getSubject();
+        DocumentVersion version = document.getPublishedVersion() == null ? document.getLatestVersion() : document.getPublishedVersion();
+        var subject = version == null ? document.getSubject() : version.getSubject();
         return new PublishedDocumentResponse(
-                document.getId(), document.getTitle(), document.getDescription(), document.getFileName(),
-                document.getFileSize(), document.getFileType(), document.getDocumentType(),
+                document.getId(), version == null ? document.getTitle() : version.getTitle(),
+                version == null ? document.getDescription() : version.getDescription(),
+                version == null ? document.getFileName() : version.getFileName(),
+                version == null ? document.getFileSize() : version.getFileSize(),
+                version == null ? document.getFileType() : version.getFileType(),
+                version == null ? document.getDocumentType() : version.getDocumentType(),
                 displayName(document.getUploader()), subject.getId(), subject.getCode(), subject.getName(),
                 subject.getFaculty() == null ? null : subject.getFaculty().getName(),
-                document.getCreatedAt(), document.getViewCount(), document.getDownloadCount(),
+                version == null ? document.getCreatedAt() : version.getCreatedAt(),
+                document.getViewCount(), document.getDownloadCount(),
                 document.getAverageRating());
     }
 

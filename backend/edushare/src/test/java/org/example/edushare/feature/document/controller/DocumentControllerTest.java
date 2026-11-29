@@ -14,7 +14,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -38,7 +37,7 @@ class DocumentControllerTest {
 
     @Test
     void uploadAcceptsJsonMetadataAndFileParts() throws Exception {
-        UUID documentId = UUID.randomUUID();
+        String documentId = "document-id";
         MockMultipartFile metadata = new MockMultipartFile(
                 "metadata",
                 "metadata.json",
@@ -61,13 +60,13 @@ class DocumentControllerTest {
         );
         Document document = Document.builder()
                 .id(documentId)
-                .title("Slide Cấu trúc dữ liệu")
-                .fileName("lecture.pdf")
-                .fileUrl("documents/generated.pdf")
-                .status(DocumentStatus.PENDING)
-                .scanStatus(ScanStatus.PENDING)
+                .status(DocumentStatus.UNPUBLISHED)
                 .createdAt(LocalDateTime.of(2026, 10, 28, 14, 0))
                 .build();
+        document.setLatestVersion(org.example.edushare.feature.document.entity.DocumentVersion.builder()
+                .document(document).versionNumber(1).title("Slide Cấu trúc dữ liệu")
+                .fileName("lecture.pdf").fileUrl("documents/generated.pdf")
+                .scanStatus(ScanStatus.PENDING).build());
 
         when(documentService.create(any(), any())).thenReturn(document);
 

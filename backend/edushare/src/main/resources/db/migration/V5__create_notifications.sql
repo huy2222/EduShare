@@ -1,10 +1,10 @@
 CREATE TABLE notifications (
-    id BINARY(16) NOT NULL,
+    id VARCHAR(255) NOT NULL,
     recipient_id VARCHAR(255) NOT NULL,
     type VARCHAR(40) NOT NULL,
     title VARCHAR(200) NOT NULL,
     message VARCHAR(1000) NOT NULL,
-    document_id BINARY(16),
+    document_id VARCHAR(255),
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     created_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),

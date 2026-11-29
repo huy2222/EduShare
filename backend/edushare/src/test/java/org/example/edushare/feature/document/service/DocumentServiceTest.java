@@ -8,12 +8,20 @@ import org.example.edushare.feature.academic.repository.FacultyRepository;
 import org.example.edushare.feature.academic.repository.MajorRepository;
 import org.example.edushare.feature.academic.repository.SubjectRepository;
 import org.example.edushare.feature.document.dto.request.DocumentCreateRequest;
+import org.example.edushare.feature.document.dto.request.DocumentEditRequest;
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentVersion;
+import org.example.edushare.feature.document.entity.DocumentVersionStatus;
 import org.example.edushare.feature.document.entity.DocumentType;
 import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.entity.PreviewStatus;
 import org.example.edushare.feature.document.entity.Semester;
+import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.document.repository.DocumentModerationRepository;
+import org.example.edushare.feature.document.repository.DocumentInteractionRepository;
+import org.example.edushare.feature.document.repository.DocumentCommentRepository;
+import org.example.edushare.feature.document.repository.DocumentVersionRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -55,6 +63,14 @@ class DocumentServiceTest {
     private MajorRepository majorRepository;
     @Mock
     private SubjectRepository subjectRepository;
+    @Mock
+    private DocumentModerationRepository moderationRepository;
+    @Mock
+    private DocumentInteractionRepository interactionRepository;
+    @Mock
+    private DocumentCommentRepository commentRepository;
+    @Mock
+    private DocumentVersionRepository versionRepository;
 
     private DocumentService documentService;
 
@@ -66,7 +82,11 @@ class DocumentServiceTest {
                 storageService,
                 facultyRepository,
                 majorRepository,
-                subjectRepository
+                subjectRepository,
+                moderationRepository,
+                interactionRepository,
+                commentRepository,
+                versionRepository
         );
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("student@example.com", "", List.of())
@@ -106,6 +126,7 @@ class DocumentServiceTest {
                 .thenReturn(Optional.of(subject));
         when(storageService.uploadToQuarantine(file)).thenReturn("quarantine/generated.pdf");
         when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(documentRepository.saveAndFlush(any(Document.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Document result = documentService.create(request, file);
 
@@ -138,6 +159,7 @@ class DocumentServiceTest {
         when(subjectRepository.findByIdAndMajorId("subject-id", "major-id")).thenReturn(Optional.of(subject));
         when(storageService.uploadToQuarantine(file)).thenReturn("quarantine/generated." + extension);
         when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(documentRepository.saveAndFlush(any(Document.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Document result = documentService.create(request, file);
 
@@ -194,5 +216,43 @@ class DocumentServiceTest {
         assertEquals(ErrorCode.MAJOR_NOT_FOUND, exception.getErrorCode());
         verify(storageService, never()).upload(any());
         verify(documentRepository, never()).save(any());
+    }
+
+    @Test
+    void editingApprovedDocumentCreatesNewVersionAndKeepsPublishedVersion() throws IOException {
+        User uploader = User.builder().id("user-id").email("student@example.com").build();
+        Subject subject = Subject.builder().id("subject-id").code("INT1301").name("Data Structures").credits(3).build();
+        Document document = Document.builder().id("document-id")
+                .status(org.example.edushare.feature.document.entity.DocumentStatus.PUBLISHED)
+                .uploader(uploader).build();
+        DocumentVersion published = DocumentVersion.builder().id("version-id").document(document)
+                .versionNumber(1).title("Old title").description("Old description").subject(subject)
+                .documentType(DocumentType.LECTURE_NOTE).fileUrl("documents/v1.pdf").fileName("v1.pdf")
+                .fileSize(4L).fileType(FileType.PDF).status(DocumentVersionStatus.APPROVED)
+                .scanStatus(ScanStatus.CLEAN).previewStatus(PreviewStatus.NOT_REQUIRED).build();
+        document.setLatestVersion(published);
+        document.setPublishedVersion(published);
+        when(documentRepository.findById(document.getId())).thenReturn(Optional.of(document));
+        when(userRepository.findByEmail("student@example.com")).thenReturn(Optional.of(uploader));
+        when(facultyRepository.existsById("faculty-id")).thenReturn(true);
+        when(majorRepository.findByIdAndFacultyId("major-id", "faculty-id"))
+                .thenReturn(Optional.of(Major.builder().id("major-id").build()));
+        when(subjectRepository.findByIdAndMajorId("subject-id", "major-id")).thenReturn(Optional.of(subject));
+        when(versionRepository.findAllByDocumentIdOrderByVersionNumberDesc(document.getId()))
+                .thenReturn(List.of(published));
+        when(versionRepository.saveAndFlush(any(DocumentVersion.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        DocumentEditRequest request = DocumentEditRequest.builder().title("New title")
+                .description("New description").documentType(DocumentType.LECTURE_NOTE)
+                .facultyId("faculty-id").majorId("major-id").subjectId("subject-id").build();
+        var result = documentService.updateCurrentUserDocument(document.getId(), request, null);
+
+        assertEquals(2, result.getVersionNumber());
+        assertEquals("New title", result.getTitle());
+        assertEquals(published.getId(), document.getPublishedVersion().getId());
+        assertEquals(2, document.getLatestVersion().getVersionNumber());
+        assertEquals("documents/v1.pdf", document.getPublishedVersion().getFileUrl());
     }
 }

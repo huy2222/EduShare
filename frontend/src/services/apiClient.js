@@ -116,6 +116,15 @@ export function apiPostForm(path, formData) {
   }))
 }
 
+export function apiPutForm(path, formData) {
+  return requestWithCsrf(path, (csrfToken) => ({
+    method: 'PUT',
+    credentials: 'include',
+    headers: { [csrfToken.headerName]: csrfToken.token },
+    body: formData,
+  }))
+}
+
 export function clearCsrfToken() {
   csrf = null
 }
