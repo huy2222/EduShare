@@ -61,6 +61,8 @@ public enum ErrorCode {
     POST_ATTACHMENT_LIMIT_EXCEEDED(1051, "Post attachment limit exceeded", HttpStatus.BAD_REQUEST),
     POST_DOCUMENT_DUPLICATE(1052, "A document cannot be attached more than once", HttpStatus.BAD_REQUEST),
     POST_DOCUMENT_NOT_ATTACHABLE(1053, "This document is not available for attachment", HttpStatus.FORBIDDEN),
+    POST_NOT_FOUND(1054, "Post not found", HttpStatus.NOT_FOUND),
+    POST_NOT_PENDING(1055, "Post is no longer waiting for moderation", HttpStatus.CONFLICT),
 
     @Deprecated
     INVALID_OTP(1010, "Invalid verification code", HttpStatus.BAD_REQUEST),

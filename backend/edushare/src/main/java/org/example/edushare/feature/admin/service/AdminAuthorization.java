@@ -28,4 +28,13 @@ public class AdminAuthorization {
             case HIDDEN -> "DOCUMENT_HIDE";
         });
     }
+
+    public boolean postAction(org.example.edushare.feature.post.entity.PostModerationAction action) {
+        if (action == null) return false;
+        return has("APPROVE_POST", switch (action) {
+            case APPROVED -> "POST_APPROVE";
+            case REJECTED -> "POST_REJECT";
+            case HIDDEN -> "POST_HIDE";
+        });
+    }
 }

@@ -127,7 +127,7 @@ public class PostService {
             PostImageUpload upload = uploadedImages.get(index);
             imageRepository.save(PostVersionImage.builder()
                     .postVersion(version)
-                    .imageUrl("/api/v1/posts/images/" + upload.getId() + "/preview")
+                    .imageUrl("/api/posts/images/" + upload.getId() + "/preview")
                     .displayOrder(images.get(index).getDisplayOrder())
                     .build());
             upload.setStatus(PostImageUploadStatus.CONSUMED);
@@ -198,7 +198,11 @@ public class PostService {
         PostImageUpload upload = imageUploadRepository.findById(uploadReference)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_IMAGE_UPLOAD_INVALID));
         User owner = currentUser();
-        if (!upload.getOwner().getId().equals(owner.getId())) {
+        boolean moderator = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")
+                        || authority.getAuthority().equals("POST_APPROVE")
+                        || authority.getAuthority().equals("APPROVE_POST"));
+        if (!upload.getOwner().getId().equals(owner.getId()) && !moderator) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
         var bytes = storageService.getPostImageBytes(upload.getObjectKey());

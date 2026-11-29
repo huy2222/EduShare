@@ -37,3 +37,15 @@ export const getModerationDocumentPreview = (id) =>
   apiGetBlob(`/admin/documents/${id}/preview`)
 export const moderateDocument = (id, action, reason = '') =>
   apiPostJson(`/admin/documents/${id}/moderate`, { action, reason })
+
+export const getModerationPosts = (filters = {}) => {
+  const params = new URLSearchParams()
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== '' && value !== undefined && value !== null) params.set(key, value)
+  })
+  return apiGet(`/admin/posts?${params}`)
+}
+export const getModerationPostStats = () => apiGet('/admin/posts/stats')
+export const getModerationPost = (id) => apiGet(`/admin/posts/${id}`)
+export const moderatePost = (id, action, reason = '') =>
+  apiPostJson(`/admin/posts/${id}/moderate`, { action, reason })

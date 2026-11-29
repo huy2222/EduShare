@@ -21,7 +21,7 @@ public class ManagedPermissionInitializer implements ApplicationRunner {
             var permission = permissions.findAllByNameIn(java.util.Set.of(item.code())).stream().findFirst()
                     .orElseGet(() -> permissions.save(Permission.builder()
                             .name(item.code()).description(item.description()).build()));
-            if (item.code().equals("APPROVE_DOCUMENT")) roles.findByName("MODERATOR").ifPresent(role -> role.getPermissions().add(permission));
+            if (java.util.Set.of("APPROVE_DOCUMENT", "APPROVE_POST").contains(item.code())) roles.findByName("MODERATOR").ifPresent(role -> role.getPermissions().add(permission));
             if (java.util.Set.of("DOCUMENT_VIEW", "DOCUMENT_UPLOAD", "DOCUMENT_DELETE_OWN", "DOCUMENT_EDIT_OWN", "PROFILE_VIEW_OWN", "PROFILE_UPDATE_OWN").contains(item.code())) {
                 roles.findByName("USER").ifPresent(role -> role.getPermissions().add(permission));
             }
