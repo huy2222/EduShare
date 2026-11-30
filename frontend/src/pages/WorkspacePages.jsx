@@ -6,6 +6,7 @@ import { getMyDocuments } from '../services/documentApi'
 import '../styles/workspace.css'
 import '../styles/my-documents.css'
 import '../styles/my-documents-readable.css'
+import '../styles/my-documents-flat.css'
 
 const MY_DOCUMENT_PAGE_SIZE = 6
 
@@ -25,7 +26,7 @@ export function MyDocumentsPage({ authenticated = false, onLogout = () => {} }) 
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('newest')
-  const [view, setView] = useState('grid')
+  const [view, setView] = useState('list')
   const [documents, setDocuments] = useState([])
   const [page, setPage] = useState(0)
   const [pageData, setPageData] = useState(null)
@@ -98,7 +99,7 @@ export function MyDocumentsPage({ authenticated = false, onLogout = () => {} }) 
             <header><div><span className="my-document-code">{item.code}</span><span className={`my-document-status my-document-status--${item.status}`}>{item.statusLabel}</span></div><span className="my-document-pages"><MyDocumentIcon name="file" size={13} /> {item.pages}</span></header>
             <p className="my-document-meta"><ProfileIcon name="graduation" size={13} /> {item.subject} <i>•</i> {item.updated}</p>
             <h2>{item.title}</h2>
-            <footer><div className="my-document-footer-copy-wrap">{item.status === 'approved' ? <div aria-label="Thống kê tài liệu" className="my-document-approved-metrics"><span title="Lượt xem"><WorkspaceIcon name="eye" size={16} /> {item.viewCount || 0}</span><span title="Lượt tải"><ProfileIcon name="download" size={16} /> {item.downloadCount || 0}</span><span title="Đánh giá"><MyDocumentIcon name="star" size={16} /> {item.averageRating ? item.averageRating.toFixed(1) : '—'} ({item.ratingCount || 0})</span><span title="Thảo luận"><WorkspaceIcon name="comment" size={16} /> {item.commentCount || 0}</span></div> : <span className={`my-document-footer-copy my-document-footer-copy--${item.status}`}>{item.status === 'pending' ? '◌ Đang chờ ban kiểm duyệt' : '⚠ Cần cập nhật lại'}</span>}</div><Link className="my-document-detail-link" onClick={(event) => event.stopPropagation()} to={`/my-documents/${item.id}`}>Xem chi tiết</Link></footer>
+            <footer><div className="my-document-footer-copy-wrap">{item.status === 'approved' ? <div aria-label="Thống kê tài liệu" className="my-document-approved-metrics"><span title="Lượt xem"><WorkspaceIcon name="eye" size={16} /> {item.viewCount || 0}</span><span title="Lượt tải"><ProfileIcon name="download" size={16} /> {item.downloadCount || 0}</span><span title="Đánh giá"><MyDocumentIcon name="star" size={16} /> {item.averageRating ? item.averageRating.toFixed(1) : '—'} ({item.ratingCount || 0})</span><span title="Thảo luận"><WorkspaceIcon name="comment" size={16} /> {item.commentCount || 0}</span></div> : <span className={`my-document-footer-copy my-document-footer-copy--${item.status}`}>{item.updated}</span>}</div><Link className="my-document-detail-link" onClick={(event) => event.stopPropagation()} to={`/my-documents/${item.id}`}>Xem chi tiết</Link></footer>
           </article>)}
         </div>}
         {!loading && !error && visibleDocuments.length === 0 && <div className="my-document-empty">Không tìm thấy tài liệu phù hợp.</div>}
