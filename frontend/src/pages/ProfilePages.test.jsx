@@ -3,12 +3,13 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditProfilePage, ProfilePage } from './ProfilePages'
 import { getAcademicCatalog } from '../services/academicApi'
-import { getMyProfile, updateMyProfile } from '../services/profileApi'
+import { getMyProfile, updateMyProfile, uploadMyAvatar } from '../services/profileApi'
 
 vi.mock('../services/academicApi', () => ({ getAcademicCatalog: vi.fn() }))
 vi.mock('../services/profileApi', () => ({
   getMyProfile: vi.fn(),
   updateMyProfile: vi.fn(),
+  uploadMyAvatar: vi.fn(),
 }))
 
 const profile = {
@@ -17,12 +18,11 @@ const profile = {
   email: 'student@example.com',
   phone: '0912345678',
   bio: 'Yêu thích chia sẻ tài liệu học tập.',
+  avatarUrl: '/api/users/me/profile/avatar?v=1',
   facultyId: 'faculty-1',
   facultyName: 'Công nghệ Thông tin',
   majorId: 'major-1',
   majorName: 'Kỹ thuật Phần mềm',
-  githubUrl: 'https://github.com/student',
-  linkedinUrl: 'https://linkedin.com/in/student',
   createdAt: '2024-09-01T08:00:00',
 }
 
@@ -52,6 +52,7 @@ describe('personal profile', () => {
     getMyProfile.mockResolvedValue({ result: profile })
     getAcademicCatalog.mockResolvedValue({ result: catalog })
     updateMyProfile.mockResolvedValue({ result: profile })
+    uploadMyAvatar.mockResolvedValue({ result: profile })
   })
 
   it('loads profile information from the backend', async () => {
@@ -60,7 +61,8 @@ describe('personal profile', () => {
     expect(await screen.findByRole('heading', { name: 'Nguyễn Văn A' })).toBeInTheDocument()
     expect(screen.getByText('Công nghệ Thông tin')).toBeInTheDocument()
     expect(screen.getByText('Kỹ thuật Phần mềm')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', profile.githubUrl)
+    expect(screen.getByRole('img', { name: 'Ảnh đại diện của Nguyễn Văn A' })).toHaveAttribute('src', profile.avatarUrl)
+    expect(screen.queryByText(/Liên kết học thuật/)).not.toBeInTheDocument()
   })
 
   it('loads the edit form and saves all editable fields', async () => {
@@ -69,16 +71,26 @@ describe('personal profile', () => {
     const fullName = await screen.findByLabelText('Họ và tên hiển thị')
     fireEvent.change(fullName, { target: { value: 'Nguyễn Văn B' } })
     fireEvent.change(screen.getByLabelText('Chuyên ngành đào tạo'), { target: { value: 'major-2' } })
-    fireEvent.change(screen.getByLabelText('Liên kết GitHub'), { target: { value: 'https://github.com/new' } })
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/ }))
 
     await waitFor(() => expect(updateMyProfile).toHaveBeenCalledWith(expect.objectContaining({
       fullName: 'Nguyễn Văn B',
       facultyId: 'faculty-1',
       majorId: 'major-2',
-      githubUrl: 'https://github.com/new',
     })))
+    expect(uploadMyAvatar).not.toHaveBeenCalled()
     expect(await screen.findByText('Thông tin cá nhân đã được cập nhật.')).toBeInTheDocument()
+  })
+
+  it('uploads a newly selected avatar when the form is saved', async () => {
+    renderProfileRoute('/profile/edit')
+
+    await screen.findByDisplayValue('Nguyễn Văn A')
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    fireEvent.change(screen.getByLabelText('Chọn ảnh mới'), { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/ }))
+
+    await waitFor(() => expect(uploadMyAvatar).toHaveBeenCalledWith(file))
   })
 
   it('returns to the profile without submitting when cancelled', async () => {

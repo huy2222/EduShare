@@ -23,8 +23,7 @@ public class ProfileResponse {
     private String facultyName;
     private String majorId;
     private String majorName;
-    private String githubUrl;
-    private String linkedinUrl;
+    private String avatarUrl;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

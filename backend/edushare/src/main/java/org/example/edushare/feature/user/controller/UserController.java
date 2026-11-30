@@ -8,11 +8,17 @@ import org.example.edushare.feature.user.dto.response.ProfileResponse;
 import org.example.edushare.feature.user.dto.response.UserResponse;
 import org.example.edushare.feature.user.service.ProfileService;
 import org.example.edushare.feature.user.service.UserService;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 @RestController
 @RequestMapping({"/users", "/api/v1/users"})
@@ -41,5 +47,19 @@ public class UserController {
         return ApiResponse.<ProfileResponse>builder()
                 .result(profileService.updateMyProfile(request))
                 .build();
+    }
+
+    @PutMapping(value = "/me/profile/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<ProfileResponse> updateMyAvatar(
+            @RequestPart("file") MultipartFile file) throws IOException {
+        return ApiResponse.<ProfileResponse>builder()
+                .message("Ảnh đại diện đã được cập nhật.")
+                .result(profileService.updateMyAvatar(file))
+                .build();
+    }
+
+    @GetMapping("/me/profile/avatar")
+    public ResponseEntity<byte[]> getMyAvatar() {
+        return profileService.getMyAvatar();
     }
 }
