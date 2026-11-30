@@ -50,11 +50,11 @@ public class Profile {
     @Column(length = 20)
     String phone;
 
-    @Column(length = 500)
-    String githubUrl;
+    @Column(length = 1024)
+    String avatarObjectKey;
 
-    @Column(length = 500)
-    String linkedinUrl;
+    @Column(length = 100)
+    String avatarContentType;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "major_id")
