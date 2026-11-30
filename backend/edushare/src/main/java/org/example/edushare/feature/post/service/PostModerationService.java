@@ -13,6 +13,7 @@ import org.example.edushare.feature.post.entity.PostModeration;
 import org.example.edushare.feature.post.entity.PostModerationAction;
 import org.example.edushare.feature.post.entity.PostStatus;
 import org.example.edushare.feature.post.entity.PostVersion;
+import org.example.edushare.feature.post.entity.PostVersionDocument;
 import org.example.edushare.feature.post.entity.PostVersionStatus;
 import org.example.edushare.feature.post.repository.PostModerationRepository;
 import org.example.edushare.feature.post.repository.PostRepository;
@@ -29,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
+import org.example.edushare.feature.document.service.DocumentModerationService;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -40,6 +42,7 @@ public class PostModerationService {
     private final PostRepository postRepository;
     private final PostModerationRepository moderationRepository;
     private final UserRepository userRepository;
+    private final DocumentModerationService documentModerationService;
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE')")
@@ -88,6 +91,9 @@ public class PostModerationService {
         User moderator = currentUser();
         switch (request.getAction()) {
             case APPROVED -> {
+                for (PostVersionDocument attachment : version.getDocuments()) {
+                    documentModerationService.approveAttachedDocument(attachment.getDocument(), moderator);
+                }
                 version.setStatus(PostVersionStatus.APPROVED);
                 version.setRejectionReason(null);
                 post.setPublishedVersion(version);

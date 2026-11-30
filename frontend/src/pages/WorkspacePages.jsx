@@ -6,15 +6,7 @@ import { getMyDocuments } from '../services/documentApi'
 import '../styles/workspace.css'
 import '../styles/my-documents.css'
 import '../styles/my-documents-readable.css'
-
-const myDocumentItems = [
-  { id: 1, code: 'INT2204', status: 'approved', statusLabel: 'Đã duyệt', title: 'Tổng hợp lý thuyết & Bài tập Cấu trúc dữ liệu và Giải thuật', subject: 'Cấu trúc dữ liệu', updated: 'Cập nhật: 12/03/2024', pages: '48 Trang PDF', description: 'Toàn bộ thuật toán sắp xếp nâng cao, cây nhị phân AVL, đồ thị Dijkstra và tổng hợp đề thi mẫu học kỳ các năm.', downloads: '1,245 lượt tải', type: 'PDF' },
-  { id: 2, code: 'PHY101', status: 'pending', statusLabel: 'Chờ duyệt', title: 'Đề thi giữa kỳ Vật lý đại cương 1 có đáp án chi tiết (2023–2024)', subject: 'Vật lý đại cương', updated: 'Gửi lúc: Hôm nay, 09:15', pages: '22 Trang PDF', description: 'Đề chính thức Viện Vật lý kỹ thuật kèm đáp án giải tay chi tiết các bài toán cơ học chuyển động và nhiệt học.', downloads: 'Đang chờ ban kiểm duyệt', type: 'PDF' },
-  { id: 3, code: 'ENG201', status: 'rejected', statusLabel: 'Bị từ chối', title: 'Giáo trình Tiếng Anh công nghệ thông tin quốc tế', subject: 'Tiếng Anh chuyên ngành', updated: 'Từ chối: 10/03/2024', pages: '110 Trang PDF', description: '', downloads: 'Cần cập nhật lại', type: 'PDF', reason: 'Tài liệu có dấu hiệu vi phạm bản quyền xuất bản… Cần cập nhật.' },
-  { id: 4, code: 'INT3306', status: 'approved', statusLabel: 'Đã duyệt', title: 'Tài liệu ôn tập SQL nâng cao & Tối ưu hóa truy vấn', subject: 'Cơ sở dữ liệu nâng cao', updated: 'Cập nhật: 05/03/2024', pages: '36 Trang PDF', description: 'Cẩm nang thực chiến về Indexing, Execution Plan, Transaction Isolation Level và Trigger trong hệ quản trị...', downloads: '890 lượt tải', type: 'PDF' },
-  { id: 5, code: 'MAT2101', status: 'approved', statusLabel: 'Đã duyệt', title: 'Công thức toán học & Bài tập mẫu Xác suất Thống kê', subject: 'Xác suất thống kê', updated: 'Cập nhật: 28/02/2024', pages: '64 Trang PDF', description: 'Bảng tra cứu phân phối chuẩn, Poisson, nhị thức kèm theo 150 câu hỏi trắc nghiệm ôn thi có lời giải chi tiết...', downloads: '2,150 lượt tải', type: 'PDF' },
-  { id: 6, code: 'ARC102', status: 'pending', statusLabel: 'Chờ duyệt', title: 'Bộ bản vẽ mẫu AutoCAD & Hướng dẫn dựng hình 3D', subject: 'Kiến trúc & Đồ họa', updated: 'Gửi lúc: Hôm qua, 16:40', pages: '145 MB ZIP', description: 'Tập hợp các layout mặt bằng kiến trúc dân dụng, thư viện dynamic block và video thực hành render phối cảnh.', downloads: 'Chờ kiểm duyệt', type: 'ZIP' },
-]
+import '../styles/my-documents-flat.css'
 
 const MY_DOCUMENT_PAGE_SIZE = 6
 
@@ -34,7 +26,7 @@ export function MyDocumentsPage({ authenticated = false, onLogout = () => {} }) 
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('newest')
-  const [view, setView] = useState('grid')
+  const [view, setView] = useState('list')
   const [documents, setDocuments] = useState([])
   const [page, setPage] = useState(0)
   const [pageData, setPageData] = useState(null)
@@ -107,7 +99,7 @@ export function MyDocumentsPage({ authenticated = false, onLogout = () => {} }) 
             <header><div><span className="my-document-code">{item.code}</span><span className={`my-document-status my-document-status--${item.status}`}>{item.statusLabel}</span></div><span className="my-document-pages"><MyDocumentIcon name="file" size={13} /> {item.pages}</span></header>
             <p className="my-document-meta"><ProfileIcon name="graduation" size={13} /> {item.subject} <i>•</i> {item.updated}</p>
             <h2>{item.title}</h2>
-            <footer><div className="my-document-footer-copy-wrap">{item.status === 'approved' ? <div aria-label="Thống kê tài liệu" className="my-document-approved-metrics"><span title="Lượt xem"><WorkspaceIcon name="eye" size={16} /> {item.viewCount || 0}</span><span title="Lượt tải"><ProfileIcon name="download" size={16} /> {item.downloadCount || 0}</span><span title="Đánh giá"><MyDocumentIcon name="star" size={16} /> {item.averageRating ? item.averageRating.toFixed(1) : '—'} ({item.ratingCount || 0})</span><span title="Thảo luận"><WorkspaceIcon name="comment" size={16} /> {item.commentCount || 0}</span></div> : <span className={`my-document-footer-copy my-document-footer-copy--${item.status}`}>{item.status === 'pending' ? '◌ Đang chờ ban kiểm duyệt' : '⚠ Cần cập nhật lại'}</span>}</div><Link className="my-document-detail-link" onClick={(event) => event.stopPropagation()} to={`/my-documents/${item.id}`}>Xem chi tiết</Link></footer>
+            <footer><div className="my-document-footer-copy-wrap">{item.status === 'approved' ? <div aria-label="Thống kê tài liệu" className="my-document-approved-metrics"><span title="Lượt xem"><WorkspaceIcon name="eye" size={16} /> {item.viewCount || 0}</span><span title="Lượt tải"><ProfileIcon name="download" size={16} /> {item.downloadCount || 0}</span><span title="Đánh giá"><MyDocumentIcon name="star" size={16} /> {item.averageRating ? item.averageRating.toFixed(1) : '—'} ({item.ratingCount || 0})</span><span title="Thảo luận"><WorkspaceIcon name="comment" size={16} /> {item.commentCount || 0}</span></div> : <span className={`my-document-footer-copy my-document-footer-copy--${item.status}`}>{item.updated}</span>}</div><Link className="my-document-detail-link" onClick={(event) => event.stopPropagation()} to={`/my-documents/${item.id}`}>Xem chi tiết</Link></footer>
           </article>)}
         </div>}
         {!loading && !error && visibleDocuments.length === 0 && <div className="my-document-empty">Không tìm thấy tài liệu phù hợp.</div>}
@@ -227,8 +219,8 @@ export function DownloadHistoryPage({ authenticated = false, onLogout = () => {}
 
 export function NotificationsPage({ authenticated = false, onLogout = () => {} }) {
   const [filter, setFilter] = useState('all')
+  const [query, setQuery] = useState('')
   const [selectedNotificationId, setSelectedNotificationId] = useState(null)
-  const navigate = useNavigate()
   const {
     notifications, unreadCount, loading, error,
     loadNotifications, markRead, markAllRead,
@@ -239,10 +231,20 @@ export function NotificationsPage({ authenticated = false, onLogout = () => {} }
   }, [loadNotifications])
 
   const visibleNotifications = useMemo(() => {
-    if (filter === 'unread') return notifications.filter((notification) => !notification.read)
-    if (filter === 'read') return notifications.filter((notification) => notification.read)
-    return notifications
-  }, [filter, notifications])
+    const normalizedQuery = query.trim().toLocaleLowerCase('vi')
+    return notifications.filter((notification) => {
+      const matchesFilter = filter === 'unread'
+        ? !notification.read
+        : filter === 'read'
+          ? notification.read
+          : true
+      if (!matchesFilter) return false
+      if (!normalizedQuery) return true
+      return [notification.title, notification.message, notification.type]
+        .filter(Boolean)
+        .some((value) => value.toLocaleLowerCase('vi').includes(normalizedQuery))
+    })
+  }, [filter, notifications, query])
 
   const selectedNotification = notifications.find(
     (notification) => notification.id === selectedNotificationId,
@@ -253,10 +255,6 @@ export function NotificationsPage({ authenticated = false, onLogout = () => {} }
     const rejected = ['DOCUMENT_REJECTED', 'DOCUMENT_REJECTED_VIRUS'].includes(notification.type)
     return {
       type: pending ? 'update' : rejected ? 'warning' : 'approved',
-      icon: pending ? 'bookmark' : rejected ? 'alert' : 'check',
-      action: pending ? 'Mở hàng chờ duyệt' : notification.type === 'DOCUMENT_APPROVED' ? 'Xem tài liệu' : null,
-      actionTone: rejected ? 'red' : 'blue',
-      target: pending ? '/admin/moderation' : notification.type === 'DOCUMENT_APPROVED' ? `/documents/${notification.documentId}` : null,
     }
   }
 
@@ -269,54 +267,68 @@ export function NotificationsPage({ authenticated = false, onLogout = () => {} }
     <ProfileShell activeSidebar="notifications" authenticated={authenticated} onLogout={onLogout}>
       <div className="notifications-heading">
         <div><h1>Thông báo</h1>{unreadCount > 0 && <span>{unreadCount} chưa đọc</span>}</div>
-        <button disabled={unreadCount === 0} onClick={() => markAllRead()} type="button"><WorkspaceIcon name="doubleCheck" size={17} /> Đánh dấu tất cả là đã đọc</button>
+        <button disabled={unreadCount === 0} onClick={() => markAllRead()} type="button">Đánh dấu tất cả là đã đọc</button>
       </div>
 
-      <div className="notification-tabs" role="tablist" aria-label="Bộ lọc thông báo">
-        <button className={filter === 'all' ? 'notification-tabs__active' : ''} onClick={() => setFilter('all')} role="tab" type="button">Tất cả ({notifications.length})</button>
-        <button className={filter === 'unread' ? 'notification-tabs__active' : ''} onClick={() => setFilter('unread')} role="tab" type="button">Chưa đọc ({unreadCount})</button>
-        <button className={filter === 'read' ? 'notification-tabs__active' : ''} onClick={() => setFilter('read')} role="tab" type="button">Đã đọc ({notifications.length - unreadCount})</button>
+      <div className="notification-toolbar">
+        <label className="notification-search">
+          <WorkspaceIcon name="search" size={23} />
+          <span className="sr-only">Tìm kiếm thông báo</span>
+          <input
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Tìm kiếm thông báo"
+            type="search"
+            value={query}
+          />
+        </label>
+        <div className="notification-tabs" role="tablist" aria-label="Bộ lọc thông báo">
+          <button className={filter === 'all' ? 'notification-tabs__active' : ''} onClick={() => setFilter('all')} role="tab" type="button">Tất cả ({notifications.length})</button>
+          <button className={filter === 'unread' ? 'notification-tabs__active' : ''} onClick={() => setFilter('unread')} role="tab" type="button">Chưa đọc ({unreadCount})</button>
+          <button className={filter === 'read' ? 'notification-tabs__active' : ''} onClick={() => setFilter('read')} role="tab" type="button">Đã đọc ({notifications.length - unreadCount})</button>
+        </div>
       </div>
 
-      <section className="notification-list" aria-live="polite">
+      <section className="notification-table-shell" aria-live="polite">
         {loading && notifications.length === 0 && <div className="notification-empty">Đang tải thông báo…</div>}
         {!loading && error && <div className="notification-empty" role="alert">{error}</div>}
-        {visibleNotifications.map((notification) => {
-          const view = display(notification)
-          return (
-            <article
-              aria-label={`Xem chi tiết: ${notification.title}`}
-              className={`notification-item notification-item--${view.type}${!notification.read ? ' notification-item--unread' : ''}`}
-              key={notification.id}
-              onClick={() => openDetail(notification)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  openDetail(notification)
-                }
-              }}
-              role="button"
-              tabIndex={0}
-            >
-              <span className="notification-item__icon"><WorkspaceIcon name={view.icon} size={21} /></span>
-              <div>
-                <header><h2>{notification.title}</h2><time>{formatNotificationTime(notification.createdAt)}</time>{!notification.read && <i aria-label="Chưa đọc" />}</header>
-                <p>{notification.message}</p>
-                <footer>{view.action && <button className={`notification-action notification-action--${view.actionTone}`} onClick={(event) => { event.stopPropagation(); markRead(notification.id); navigate(view.target) }} type="button">{view.action}</button>}{!notification.read && <button onClick={(event) => { event.stopPropagation(); markRead(notification.id) }} type="button">Đánh dấu đã đọc</button>}<button onClick={(event) => { event.stopPropagation(); openDetail(notification) }} type="button">Xem chi tiết</button></footer>
-              </div>
-            </article>
-          )
-        })}
+        {visibleNotifications.length > 0 && (
+          <div className="notification-table-wrap">
+            <table className="notification-table">
+              <caption className="sr-only">Danh sách thông báo</caption>
+              <thead>
+                <tr><th scope="col">Tiêu đề</th><th scope="col">Người gửi</th><th scope="col">Thời gian gửi</th></tr>
+              </thead>
+              <tbody>
+                {visibleNotifications.map((notification) => (
+                  <tr
+                    aria-label={`Xem chi tiết: ${notification.title}`}
+                    className={!notification.read ? 'notification-table__row--unread' : ''}
+                    key={notification.id}
+                    onClick={() => openDetail(notification)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        openDetail(notification)
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    <td><span className="notification-table__title">{notification.title}{!notification.read && <i aria-label="Chưa đọc" />}</span></td>
+                    <td>Hệ thống EduShare</td>
+                    <td><time dateTime={notification.createdAt}>{formatNotificationTableDate(notification.createdAt)}</time></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         {!loading && !error && visibleNotifications.length === 0 && <div className="notification-empty">Không có thông báo trong mục này.</div>}
       </section>
       {selectedNotification && (
         <NotificationDetailModal
           notification={selectedNotification}
           onClose={() => setSelectedNotificationId(null)}
-          onNavigate={(target) => {
-            setSelectedNotificationId(null)
-            navigate(target)
-          }}
           view={display(selectedNotification)}
         />
       )}
@@ -324,7 +336,7 @@ export function NotificationsPage({ authenticated = false, onLogout = () => {} }
   )
 }
 
-function NotificationDetailModal({ notification, view, onClose, onNavigate }) {
+function NotificationDetailModal({ notification, view, onClose }) {
   const dialogRef = useRef(null)
 
   useEffect(() => {
@@ -355,46 +367,28 @@ function NotificationDetailModal({ notification, view, onClose, onNavigate }) {
     >
       <div className="notification-detail__panel">
         <header>
-          <span className="notification-detail__icon"><WorkspaceIcon name={view.icon} size={24} /></span>
           <div>
-            <small>CHI TIẾT THÔNG BÁO</small>
             <h2 id="notification-detail-title">{notification.title}</h2>
           </div>
           <button aria-label="Đóng chi tiết thông báo" className="notification-detail__close" onClick={onClose} type="button">×</button>
         </header>
         <div className="notification-detail__body">
           <p>{notification.message}</p>
-          <dl>
-            <div><dt>Thời gian</dt><dd>{formatNotificationDateTime(notification.createdAt)}</dd></div>
-            <div><dt>Trạng thái</dt><dd>{notification.read ? 'Đã đọc' : 'Chưa đọc'}</dd></div>
-          </dl>
         </div>
-        <footer>
-          <button className="notification-detail__secondary" onClick={onClose} type="button">Đóng</button>
-          {view.action && <button className="notification-detail__primary" onClick={() => onNavigate(view.target)} type="button">{view.action}</button>}
-        </footer>
       </div>
     </dialog>
   )
 }
 
-function formatNotificationTime(value) {
-  if (!value) return ''
-  const date = new Date(value)
-  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000))
-  if (seconds < 60) return 'Vừa xong'
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} phút trước`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} giờ trước`
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)} ngày trước`
-  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(date)
-}
-
-function formatNotificationDateTime(value) {
+function formatNotificationTableDate(value) {
   if (!value) return 'Không xác định'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Không xác định'
   return new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'full',
-    timeStyle: 'short',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(date)
 }

@@ -189,6 +189,49 @@ public class DocumentModerationService {
         return saved;
     }
 
+    /**
+     * Approves the version attached to an approved post. The caller owns the
+     * surrounding transaction so the post and every attached document are
+     * published atomically.
+     */
+    public void approveAttachedDocument(Document document, User moderator) {
+        if (document == null || document.getStatus() == DocumentStatus.DELETED) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+        }
+
+        DocumentVersion version = document.getLatestVersion();
+        if (version == null) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+        }
+        if (document.getStatus() == DocumentStatus.PUBLISHED
+                && document.getPublishedVersion() != null
+                && document.getPublishedVersion().getId().equals(version.getId())
+                && version.getStatus() == DocumentVersionStatus.APPROVED) {
+            return;
+        }
+        if (version.getScanStatus() != ScanStatus.CLEAN) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_CLEAN);
+        }
+
+        LocalDateTime reviewedAt = LocalDateTime.now();
+        version.setStatus(DocumentVersionStatus.APPROVED);
+        version.setRejectionReason(null);
+        version.setReviewedBy(moderator);
+        version.setReviewedAt(reviewedAt);
+        document.setPublishedVersion(version);
+        document.setLatestVersion(version);
+        document.setStatus(DocumentStatus.PUBLISHED);
+        versionRepository.save(version);
+        documentRepository.save(document);
+        moderationRepository.save(DocumentModeration.builder()
+                .document(document)
+                .version(version)
+                .moderator(moderator)
+                .action(ModerationAction.APPROVED)
+                .build());
+        notificationService.notifyModerationResult(document, true, null);
+    }
+
     private DocumentVersionStatus toVersionStatus(ModerationAction action) {
         return switch (action) {
             case APPROVED -> DocumentVersionStatus.APPROVED;

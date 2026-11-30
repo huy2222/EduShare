@@ -11,7 +11,6 @@ const sidebarItems = [
   { icon: 'bookmark', label: 'Tài liệu yêu thích', href: '/favorites', key: 'favorites' },
   { icon: 'download', label: 'Lịch sử tải xuống', href: '/downloads', key: 'downloads' },
   { icon: 'bell', label: 'Thông báo', href: '/notifications', key: 'notifications' },
-  { icon: 'settings', label: 'Cài đặt tài khoản', href: '/settings', key: 'settings' },
 ]
 
 const EMPTY_PROFILE = {
@@ -40,6 +39,7 @@ export function ProfileIcon({ name, size = 20 }) {
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
     info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
     save: <><path d="M5 3h12l2 2v16H5Z" /><path d="M8 3v6h8V3M8 21v-7h8v7" /></>,
+    lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
     phone: <path d="M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 5a2 2 0 0 1 2-2Z" />,
     camera: <><path d="M14.5 4 16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.5-3Z" /><circle cx="12" cy="13" r="3" /></>,
     link: <><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" /><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" /></>,
@@ -77,7 +77,7 @@ function ProfileSidebar({ active = 'profile', editMode = false }) {
       <nav aria-label="Không gian cá nhân">
         {sidebarItems.map((item) => (
           <Link className={active === item.key ? 'profile-sidebar__active' : ''} to={item.href} key={item.key}>
-            <ProfileIcon name={item.icon} size={18} />
+            <ProfileIcon name={item.icon} size={22} />
             {item.label}
           </Link>
         ))}
@@ -168,6 +168,7 @@ export function ProfilePage({ authenticated = false, onLogout = () => {} }) {
               </div>
               <div className="profile-overview-card__actions">
                 <Link to="/profile/edit"><ProfileIcon name="edit" size={17} /> Chỉnh sửa hồ sơ</Link>
+                <Link className="profile-overview-card__password" state={{ email: profile.email }} to="/forgot-password"><ProfileIcon name="lock" size={17} /> Đổi mật khẩu</Link>
               </div>
             </div>
             <div className="profile-overview-card__about">

@@ -63,7 +63,8 @@ function RecoveryCardHeader({ id, title, description }) {
 
 export function ForgotPasswordPage({ authenticated = false, onLogout = () => {} }) {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
+  const location = useLocation()
+  const [email, setEmail] = useState(location.state?.email || '')
   const [error, setError] = useState('')
 
   const handleSubmit = (event) => {

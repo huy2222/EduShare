@@ -22,7 +22,6 @@ import { DownloadHistoryPage, MyDocumentsPage, NotificationsPage } from './pages
 import MyDocumentDetailPage from './pages/MyDocumentDetailPage'
 import EditMyDocumentPage from './pages/EditMyDocumentPage'
 import {
-  AccountSettingsPage,
   FavoriteDocumentsPage,
 } from './pages/SettingsFavoritesPages'
 import { getCurrentUser, logout } from './services/authApi'
@@ -178,7 +177,7 @@ export default function App() {
       />
       <Route
         path="/settings"
-        element={<AccountSettingsPage {...sharedProps} />}
+        element={<Navigate to="/profile" replace />}
       />
       <Route
         path="/favorites"
