@@ -30,7 +30,7 @@
   grid-template-columns: auto 1fr;
   gap: 15px;
   border: 1px solid #dfe4ea;
-  border-radius: 12px;
+  border-radius: 5px;
   background: #fff;
 }
 
@@ -73,7 +73,7 @@
 .download-card {
   margin-top: 30px;
   border: 1px solid #dfe4ea;
-  border-radius: 13px;
+  border-radius: 5px;
   overflow: hidden;
   background: #fff;
 }
@@ -298,7 +298,7 @@
 
 .notification-tabs {
   display: flex;
-  margin-bottom: 34px;
+  margin: 0;
   gap: 3px;
 }
 
@@ -319,120 +319,143 @@
   box-shadow: 0 2px 5px rgb(7 83 199 / 18%);
 }
 
-.notification-list {
-  display: grid;
-  gap: 17px;
+.notification-toolbar {
+  display: flex;
+  margin-bottom: 26px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
 
-.notification-item {
-  display: grid;
-  min-height: 116px;
-  padding: 23px;
-  align-items: flex-start;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 17px;
-  border: 1px solid #e8ebef;
-  border-radius: 13px;
+.notification-search {
+  position: relative;
+  display: flex;
+  width: min(100%, 700px);
+  height: 56px;
+  align-items: center;
+}
+
+.notification-search svg {
+  position: absolute;
+  left: 17px;
+  color: #64748b;
+}
+
+.notification-search input {
+  width: 100%;
+  height: 100%;
+  padding: 0 18px 0 56px;
+  border: 1px solid #1f385f;
+  border-radius: 5px;
+  outline: 0;
+  color: #253858;
   background: #fff;
-  cursor: pointer;
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
-}
-
-.notification-item:hover,
-.notification-item:focus-visible {
-  border-color: #b9cdf7;
-  box-shadow: 0 8px 24px rgb(25 57 108 / 9%);
-  outline: none;
-  transform: translateY(-1px);
-}
-
-.notification-item--unread {
-  border-color: #edf0ff;
-  background: #f2f3ff;
-}
-
-.notification-item__icon {
-  display: inline-flex;
-  width: 42px;
-  height: 42px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  color: #fff;
-  background: #0753c7;
-}
-
-.notification-item--comment .notification-item__icon { background: #5549e8; }
-.notification-item--warning .notification-item__icon { background: #c82020; }
-.notification-item--mention .notification-item__icon,
-.notification-item--update .notification-item__icon { color: #6d7581; background: #e8ebef; }
-
-.notification-item header {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 1fr auto auto;
-  gap: 9px;
-}
-
-.notification-item h2 {
-  margin: 0;
+  font: inherit;
   font-size: 15px;
-  line-height: 1.3;
 }
 
-.notification-item time {
-  color: #9aa0aa;
-  font-size: 9px;
+.notification-search input::placeholder {
+  color: #718096;
+  font-style: italic;
 }
 
-.notification-item header i {
-  width: 8px;
-  height: 8px;
+.notification-search input:focus {
+  border-color: #0753c7;
+  box-shadow: 0 0 0 3px rgb(7 83 199 / 13%);
+}
+
+.notification-table-shell {
+  overflow: hidden;
+  border: 1px solid #d9dee5;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.notification-table-wrap {
+  overflow-x: auto;
+}
+
+.notification-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.notification-table th {
+  padding: 17px 25px;
+  color: #fff;
+  background: #075d91;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.notification-table th:nth-child(1) { width: 70%; }
+.notification-table th:nth-child(2) { width: 16%; }
+.notification-table th:nth-child(3) { width: 14%; }
+
+.notification-table td {
+  padding: 19px 25px;
+  border-top: 1px solid #dfe3e8;
+  color: #173a63;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.notification-table tbody tr {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.notification-table tbody tr:nth-child(even) {
+  background: #fafafa;
+}
+
+.notification-table tbody tr:hover,
+.notification-table tbody tr:focus-visible {
+  outline: 0;
+  background: #eef6ff;
+}
+
+.notification-table__row--unread {
+  background: #f1f7ff !important;
+}
+
+.notification-table__title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #075d91;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.notification-table__title i {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
   border-radius: 50%;
   background: #0753c7;
 }
 
-.notification-item > div > p {
-  margin: 5px 0 0;
-  color: #606875;
-  font-size: 11px;
-  line-height: 1.5;
+.notification-table td time {
+  display: block;
+  color: #173a63;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: nowrap;
 }
 
-.notification-item > div > p strong {
-  color: #333840;
-}
-
-.notification-item footer {
-  display: flex;
-  margin-top: 12px;
-  align-items: center;
-  gap: 15px;
-}
-
-.notification-item footer button {
-  min-height: 34px;
-  padding: 0 13px;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
   border: 0;
-  border-radius: 7px;
-  color: #555d68;
-  background: transparent;
-  font-size: 10px;
-  font-weight: 500;
-}
-
-.notification-item footer .notification-action {
-  background: #e6e9ed;
-}
-
-.notification-item footer .notification-action--blue {
-  color: #fff;
-  background: #0753c7;
-}
-
-.notification-item footer .notification-action--red {
-  color: #fff;
-  background: #c82020;
 }
 
 .notification-detail {
@@ -461,32 +484,9 @@
   display: grid;
   padding: 24px 24px 20px;
   align-items: center;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 15px;
   border-bottom: 1px solid #edf0f5;
-}
-
-.notification-detail__icon {
-  display: inline-flex;
-  width: 48px;
-  height: 48px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  color: #fff;
-  background: #0753c7;
-}
-
-.notification-detail--warning .notification-detail__icon { background: #c82020; }
-.notification-detail--update .notification-detail__icon { color: #64748b; background: #e8ebef; }
-
-.notification-detail__panel header small {
-  display: block;
-  margin-bottom: 5px;
-  color: #8a96a8;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 1.1px;
 }
 
 .notification-detail__panel h2 {
@@ -514,67 +514,10 @@
 }
 
 .notification-detail__body > p {
-  margin: 0 0 24px;
+  margin: 0;
   color: #4e5d72;
   font-size: 14px;
   line-height: 1.75;
-}
-
-.notification-detail__body dl {
-  display: grid;
-  margin: 0;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.notification-detail__body dl > div {
-  padding: 13px 15px;
-  border-radius: 10px;
-  background: #f6f8fb;
-}
-
-.notification-detail__body dt {
-  margin-bottom: 5px;
-  color: #8a96a8;
-  font-size: 10px;
-}
-
-.notification-detail__body dd {
-  margin: 0;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.notification-detail__panel > footer {
-  display: flex;
-  padding: 18px 24px;
-  justify-content: flex-end;
-  gap: 10px;
-  border-top: 1px solid #edf0f5;
-  background: #fafbfc;
-}
-
-.notification-detail__panel > footer button {
-  min-height: 40px;
-  padding: 0 18px;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.notification-detail__secondary {
-  border: 1px solid #dce2eb;
-  color: #536176;
-  background: #fff;
-}
-
-.notification-detail__primary {
-  border: 1px solid #0753c7;
-  color: #fff;
-  background: #0753c7;
 }
 
 @media (max-width: 1000px) {
@@ -617,6 +560,15 @@
     flex-direction: column;
   }
 
+  .notification-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .notification-search {
+    width: 100%;
+  }
+
   .notification-tabs {
     overflow-x: auto;
   }
@@ -626,14 +578,9 @@
   }
 
   .notification-detail__panel > header,
-  .notification-detail__body,
-  .notification-detail__panel > footer {
+  .notification-detail__body {
     padding-left: 18px;
     padding-right: 18px;
-  }
-
-  .notification-detail__body dl {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -662,16 +609,9 @@
     overflow-x: auto;
   }
 
-  .notification-item {
-    padding: 18px;
-  }
-
-  .notification-item header {
-    grid-template-columns: 1fr auto;
-  }
-
-  .notification-item header i {
-    position: absolute;
-    opacity: 0;
+  .notification-table th,
+  .notification-table td {
+    padding-left: 16px;
+    padding-right: 16px;
   }
 }

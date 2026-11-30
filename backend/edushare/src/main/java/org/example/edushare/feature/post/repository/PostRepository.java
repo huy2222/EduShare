@@ -35,7 +35,11 @@ public interface PostRepository extends JpaRepository<Post, String> {
                                     @Param("versionStatus") PostVersionStatus versionStatus,
                                     Pageable pageable);
 
-    @EntityGraph(attributePaths = {"author", "author.profile", "latestVersion"})
+    @EntityGraph(attributePaths = {
+            "author", "author.profile", "latestVersion",
+            "latestVersion.documents", "latestVersion.documents.document",
+            "latestVersion.documents.document.latestVersion"
+    })
     @Query("select distinct p from Post p where p.id = :id")
     java.util.Optional<Post> findDetailedById(@Param("id") String id);
 

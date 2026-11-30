@@ -37,9 +37,9 @@
 
 .settings-card {
   border: 1px solid #e8ebef;
-  border-radius: 14px;
+  border-radius: 6px;
   background: #fff;
-  box-shadow: 0 3px 10px rgb(15 23 42 / 3%);
+  box-shadow: none;
 }
 
 .account-info-card,
@@ -384,7 +384,7 @@
   grid-template-columns: minmax(240px, 1.35fr) minmax(150px, 1fr) minmax(140px, .8fr);
   gap: 14px;
   border: 1px solid #e7eaee;
-  border-radius: 13px;
+  border-radius: 5px;
   background: #fff;
 }
 
@@ -442,9 +442,9 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid #e5e8ed;
-  border-radius: 13px;
+  border-radius: 5px;
   background: #fff;
-  box-shadow: 0 3px 11px rgb(15 23 42 / 4%);
+  box-shadow: none;
 }
 
 .favorite-card__summary {
