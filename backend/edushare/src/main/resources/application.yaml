@@ -71,15 +71,20 @@ cloudflare:
     secret-access-key: ${R2_SECRET_ACCESS_KEY}
     bucket-name: ${R2_BUCKET_NAME}
 clamav:
-  host: localhost
-  port: 3310
-  timeout: 60000
+  host: ${CLAMAV_HOST:localhost}
+  port: ${CLAMAV_PORT:3310}
+  timeout: ${CLAMAV_TIMEOUT_MILLISECONDS:60000}
 document:
   scan:
     poll-delay-milliseconds: ${DOCUMENT_SCAN_POLL_DELAY_MILLISECONDS:1000}
+    # Retry temporary ClamAV/storage failures without retrying every poll cycle.
+    retry-delay-milliseconds: ${DOCUMENT_SCAN_RETRY_DELAY_MILLISECONDS:30000}
+    # Requeue a scan left in SCANNING after a backend crash or worker interruption.
+    stale-after-milliseconds: ${DOCUMENT_SCAN_STALE_AFTER_MILLISECONDS:300000}
   preview:
     # Gotenberg packages LibreOffice in Docker; keep this endpoint private to the backend host.
     gotenberg-url: ${GOTENBERG_URL:http://localhost:3000}
     conversion-timeout-seconds: ${DOCUMENT_PREVIEW_TIMEOUT_SECONDS:60}
+    retry-delay-milliseconds: ${DOCUMENT_PREVIEW_RETRY_DELAY_MILLISECONDS:30000}
     poll-delay-milliseconds: ${DOCUMENT_PREVIEW_POLL_DELAY_MILLISECONDS:5000}
 

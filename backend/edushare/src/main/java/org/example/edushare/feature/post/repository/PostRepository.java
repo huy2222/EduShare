@@ -12,6 +12,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface PostRepository extends JpaRepository<Post, String> {
 
+    @EntityGraph(attributePaths = {"latestVersion"})
+    @Query("select p from Post p where p.author.id = :authorId and p.status <> :deletedStatus "
+            + "order by p.createdAt desc")
+    Page<Post> findMine(@Param("authorId") String authorId,
+                        @Param("deletedStatus") PostStatus deletedStatus,
+                        Pageable pageable);
+
     @EntityGraph(attributePaths = {
             "author", "author.profile", "publishedVersion"
     })
@@ -26,7 +33,7 @@ public interface PostRepository extends JpaRepository<Post, String> {
 
     @EntityGraph(attributePaths = {"author", "author.profile", "latestVersion"})
     @Query("select distinct p from Post p join p.latestVersion v join p.author a "
-            + "left join a.profile profile where p.status = :status and v.status = :versionStatus "
+            + "left join a.profile profile where (p.status = :status or v.status = :versionStatus) "
             + "and (:search is null or v.content like concat('%', :search, '%') "
             + "or lower(coalesce(profile.fullName, '')) like lower(concat('%', :search, '%')) "
             + "or lower(a.email) like lower(concat('%', :search, '%'))) ")
@@ -45,7 +52,8 @@ public interface PostRepository extends JpaRepository<Post, String> {
 
     long countByStatus(PostStatus status);
 
-    @Query("select count(p) from Post p join p.latestVersion v where p.status = :status and v.status = :versionStatus")
+    @Query("select count(p) from Post p join p.latestVersion v "
+            + "where (p.status = :status or v.status = :versionStatus)")
     long countPendingForModeration(@Param("status") PostStatus status,
                                    @Param("versionStatus") PostVersionStatus versionStatus);
 }

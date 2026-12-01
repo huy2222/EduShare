@@ -11,11 +11,14 @@ import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.post.dto.request.CreatePostRequest;
+import org.example.edushare.feature.post.dto.request.PostEditRequest;
 import org.example.edushare.feature.post.dto.request.PostDocumentRequest;
 import org.example.edushare.feature.post.dto.request.PostImageRequest;
 import org.example.edushare.feature.post.dto.response.CreatePostResponse;
 import org.example.edushare.feature.post.dto.response.PostImageUploadResponse;
 import org.example.edushare.feature.post.dto.response.PostFeedPageResponse;
+import org.example.edushare.feature.post.dto.response.MyPostPageResponse;
+import org.example.edushare.feature.post.dto.response.PostModerationDetailResponse;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostImageUpload;
 import org.example.edushare.feature.post.entity.PostImageUploadStatus;
@@ -30,6 +33,7 @@ import org.example.edushare.feature.post.repository.PostRepository;
 import org.example.edushare.feature.post.repository.PostVersionDocumentRepository;
 import org.example.edushare.feature.post.repository.PostVersionImageRepository;
 import org.example.edushare.feature.post.repository.PostVersionRepository;
+import org.example.edushare.feature.post.repository.PostModerationRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -48,6 +52,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +69,7 @@ public class PostService {
 
     private final PostRepository postRepository;
     private final PostVersionRepository postVersionRepository;
+    private final PostModerationRepository moderationRepository;
     private final PostVersionImageRepository imageRepository;
     private final PostVersionDocumentRepository documentLinkRepository;
     private final PostImageUploadRepository imageUploadRepository;
@@ -80,6 +86,26 @@ public class PostService {
         return PostFeedPageResponse.from(postRepository.findPublishedFeed(
                 PostStatus.PUBLISHED, PostVersionStatus.APPROVED,
                 PostVisibility.PUBLIC, pageable));
+    }
+
+    @Transactional(readOnly = true)
+    public MyPostPageResponse mine(int page, int size) {
+        User author = currentUser();
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        return MyPostPageResponse.from(postRepository.findMine(
+                author.getId(), PostStatus.DELETED, PageRequest.of(safePage, safeSize)));
+    }
+
+    @Transactional(readOnly = true)
+    public PostModerationDetailResponse mineDetail(String postId) {
+        User author = currentUser();
+        Post post = postRepository.findDetailedById(postId)
+                .filter(item -> item.getAuthor().getId().equals(author.getId()))
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        return PostModerationDetailResponse.from(post,
+                moderationRepository.findAllByPostIdOrderByCreatedAtDesc(postId),
+                postVersionRepository.findAllByPostIdOrderByVersionNumberDesc(postId));
     }
 
     @Transactional
@@ -171,6 +197,155 @@ public class PostService {
     }
 
     @Transactional
+    public CreatePostResponse updateMine(String postId, @Valid PostEditRequest request) {
+        User author = currentUser();
+        Post post = postRepository.findDetailedById(postId)
+                .filter(item -> item.getAuthor().getId().equals(author.getId()))
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        PostVersion current = post.getLatestVersion();
+        if (current == null) {
+            throw new AppException(ErrorCode.POST_NOT_FOUND);
+        }
+
+        List<PostImageRequest> images = request.getImages();
+        List<PostDocumentRequest> documents = request.getDocuments();
+        String content = StringUtils.hasText(request.getContent()) ? request.getContent().trim() : null;
+        if (content != null && content.length() > 10000) {
+            throw new AppException(ErrorCode.POST_CONTENT_TOO_LONG);
+        }
+        if (request.getVisibility() == PostVisibility.FOLLOWERS) {
+            throw new AppException(ErrorCode.POST_VISIBILITY_UNSUPPORTED);
+        }
+        boolean hasImages = images == null ? !current.getImages().isEmpty() : !images.isEmpty();
+        boolean hasDocuments = documents == null ? !current.getDocuments().isEmpty() : !documents.isEmpty();
+        if (!StringUtils.hasText(content) && !hasImages && !hasDocuments) {
+            throw new AppException(ErrorCode.POST_EMPTY);
+        }
+        if (images != null) {
+            if (images.size() > MAX_IMAGES) throw new AppException(ErrorCode.POST_ATTACHMENT_LIMIT_EXCEEDED);
+            validateOrders(images.stream().map(PostImageRequest::getDisplayOrder).toList());
+        }
+        if (documents != null) {
+            if (documents.size() > MAX_DOCUMENTS) throw new AppException(ErrorCode.POST_ATTACHMENT_LIMIT_EXCEEDED);
+            validateOrders(documents.stream().map(PostDocumentRequest::getDisplayOrder).toList());
+        }
+
+        List<PostImageUpload> uploadedImages = images == null ? List.of() : resolveUploadedImages(images, author);
+        Map<String, Document> availableDocuments = documents == null
+                ? Map.of() : resolveDocuments(documents, author);
+        List<PostVersionImage> currentImages = new ArrayList<>(current.getImages());
+        List<PostVersionDocument> currentDocuments = new ArrayList<>(current.getDocuments());
+
+        boolean createNewVersion = post.getPublishedVersion() != null
+                && post.getPublishedVersion().getId().equals(current.getId())
+                && current.getStatus() == PostVersionStatus.APPROVED;
+        PostVersion version = createNewVersion
+                ? PostVersion.builder()
+                        .post(post)
+                        .versionNumber(nextVersionNumber(post))
+                        .content(current.getContent())
+                        .status(PostVersionStatus.DRAFT)
+                        .build()
+                : current;
+        version.setContent(content);
+        version.setStatus(PostVersionStatus.DRAFT);
+        version.setRejectionReason(null);
+        version.setReviewedBy(null);
+        version.setReviewedAt(null);
+        version.setReviewSubmittedAt(null);
+        post.setVisibility(request.getVisibility());
+
+        PostVersion saved = postVersionRepository.saveAndFlush(version);
+        if (createNewVersion) {
+            post.setLatestVersion(saved);
+        }
+
+        if (images != null) {
+            imageRepository.deleteAllByPostVersionId(saved.getId());
+            saved.getImages().clear();
+            for (int index = 0; index < uploadedImages.size(); index++) {
+                PostVersionImage link = imageRepository.save(PostVersionImage.builder()
+                        .postVersion(saved)
+                        .imageUrl("/api/posts/images/" + uploadedImages.get(index).getId() + "/preview")
+                        .displayOrder(images.get(index).getDisplayOrder())
+                        .build());
+                saved.getImages().add(link);
+                uploadedImages.get(index).setStatus(PostImageUploadStatus.CONSUMED);
+            }
+        } else if (createNewVersion) {
+            for (PostVersionImage image : currentImages) {
+                PostVersionImage link = imageRepository.save(PostVersionImage.builder()
+                        .postVersion(saved)
+                        .imageUrl(image.getImageUrl())
+                        .displayOrder(image.getDisplayOrder())
+                        .build());
+                saved.getImages().add(link);
+            }
+        }
+
+        if (documents != null) {
+            documentLinkRepository.deleteAllByPostVersionId(saved.getId());
+            saved.getDocuments().clear();
+            for (PostDocumentRequest item : documents) {
+                PostVersionDocument link = documentLinkRepository.save(PostVersionDocument.builder()
+                        .postVersion(saved)
+                        .document(availableDocuments.get(item.getDocumentId()))
+                        .displayOrder(item.getDisplayOrder())
+                        .build());
+                saved.getDocuments().add(link);
+            }
+        } else if (createNewVersion) {
+            for (PostVersionDocument link : currentDocuments) {
+                PostVersionDocument copiedLink = documentLinkRepository.save(PostVersionDocument.builder()
+                        .postVersion(saved)
+                        .document(link.getDocument())
+                        .displayOrder(link.getDisplayOrder())
+                        .build());
+                saved.getDocuments().add(copiedLink);
+            }
+        }
+
+        boolean hasDifferentPublishedVersion = post.getPublishedVersion() != null
+                && !post.getPublishedVersion().getId().equals(saved.getId());
+        if (!hasDifferentPublishedVersion) {
+            post.setStatus(PostStatus.UNPUBLISHED);
+        }
+        postRepository.save(post);
+        return toCreatePostResponse(post, saved);
+    }
+
+    @Transactional
+    public CreatePostResponse submitMineForReview(String postId) {
+        User author = currentUser();
+        Post post = postRepository.findDetailedById(postId)
+                .filter(item -> item.getAuthor().getId().equals(author.getId()))
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        PostVersion version = post.getLatestVersion();
+        if (version == null) throw new AppException(ErrorCode.POST_NOT_FOUND);
+        if (version.getStatus() == PostVersionStatus.APPROVED
+                && post.getPublishedVersion() != null
+                && post.getPublishedVersion().getId().equals(version.getId())) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        if (!StringUtils.hasText(version.getContent())
+                && version.getImages().isEmpty() && version.getDocuments().isEmpty()) {
+            throw new AppException(ErrorCode.POST_EMPTY);
+        }
+        version.setStatus(PostVersionStatus.PENDING);
+        version.setRejectionReason(null);
+        version.setReviewedBy(null);
+        version.setReviewedAt(null);
+        version.setReviewSubmittedAt(LocalDateTime.now());
+        if (post.getPublishedVersion() == null
+                || post.getPublishedVersion().getId().equals(version.getId())) {
+            post.setStatus(PostStatus.UNPUBLISHED);
+        }
+        postVersionRepository.save(version);
+        postRepository.save(post);
+        return toCreatePostResponse(post, version);
+    }
+
+    @Transactional
     public PostImageUploadResponse uploadImage(MultipartFile file) throws IOException {
         User owner = currentUser();
         if (file == null || file.isEmpty()) throw new AppException(ErrorCode.POST_IMAGE_INVALID);
@@ -223,6 +398,49 @@ public class PostService {
         var bytes = storageService.getPostImageBytes(upload.getObjectKey());
         MediaType type = MediaType.parseMediaType(upload.getContentType() == null ? "application/octet-stream" : upload.getContentType());
         return ResponseEntity.ok().contentType(type).body(bytes.asByteArray());
+    }
+
+    private List<PostImageUpload> resolveUploadedImages(List<PostImageRequest> requests, User author) {
+        return requests.stream().map(item -> imageUploadRepository
+                .findByIdAndOwnerIdAndStatus(item.getUploadReference(), author.getId(), PostImageUploadStatus.READY)
+                .filter(upload -> upload.getExpiresAt().isAfter(LocalDateTime.now()))
+                .orElseThrow(() -> new AppException(ErrorCode.POST_IMAGE_UPLOAD_INVALID))).toList();
+    }
+
+    private Map<String, Document> resolveDocuments(List<PostDocumentRequest> requests, User author) {
+        Set<String> documentIds = requests.stream().map(PostDocumentRequest::getDocumentId).collect(Collectors.toSet());
+        if (documentIds.size() != requests.size()) {
+            throw new AppException(ErrorCode.POST_DOCUMENT_DUPLICATE);
+        }
+        Map<String, Document> documents = documentRepository.findAllById(documentIds).stream()
+                .collect(Collectors.toMap(Document::getId, Function.identity()));
+        if (documents.size() != documentIds.size()) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+        }
+        documents.values().forEach(document -> validateDocument(document, author));
+        return documents;
+    }
+
+    private int nextVersionNumber(Post post) {
+        return postVersionRepository.findAllByPostIdOrderByVersionNumberDesc(post.getId()).stream()
+                .map(PostVersion::getVersionNumber)
+                .filter(java.util.Objects::nonNull)
+                .findFirst().orElse(0) + 1;
+    }
+
+    private CreatePostResponse toCreatePostResponse(Post post, PostVersion version) {
+        return CreatePostResponse.builder()
+                .postId(post.getId())
+                .postVersionId(version.getId())
+                .versionNumber(version.getVersionNumber())
+                .postStatus(post.getStatus())
+                .versionStatus(version.getStatus())
+                .visibility(post.getVisibility())
+                .imageCount(version.getImages().size())
+                .documentCount(version.getDocuments().size())
+                .createdAt(post.getCreatedAt())
+                .reviewSubmittedAt(version.getReviewSubmittedAt())
+                .build();
     }
 
     private void validateOrders(List<Integer> orders) {

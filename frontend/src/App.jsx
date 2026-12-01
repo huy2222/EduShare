@@ -17,7 +17,7 @@ import {
   PasswordResetOtpPage,
   ResetPasswordPage,
 } from './pages/PasswordRecoveryPages'
-import { EditProfilePage, ProfilePage } from './pages/ProfilePages'
+import { EditProfilePage, MyPostDetailPage, MyPostsPage, ProfilePage } from './pages/ProfilePages'
 import { DownloadHistoryPage, MyDocumentsPage, NotificationsPage } from './pages/WorkspacePages'
 import MyDocumentDetailPage from './pages/MyDocumentDetailPage'
 import EditMyDocumentPage from './pages/EditMyDocumentPage'
@@ -151,6 +151,8 @@ export default function App() {
       />
       <Route path="/upload" element={<UploadPage {...sharedProps} />} />
       <Route path="/profile" element={<ProfilePage {...sharedProps} />} />
+      <Route path="/my-posts" element={<MyPostsPage {...sharedProps} />} />
+      <Route path="/my-posts/:id" element={<MyPostDetailPage {...sharedProps} />} />
       <Route
         path="/profile/edit"
         element={<EditProfilePage {...sharedProps} />}

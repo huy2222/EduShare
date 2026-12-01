@@ -10,12 +10,15 @@ import org.example.edushare.feature.document.service.DocumentPreviewService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.EnumSet;
 import java.util.Set;
+import java.time.Duration;
 import java.time.LocalDateTime;
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class DocumentPreviewWorker {
 
     private static final Set<FileType> OFFICE_FILE_TYPES = EnumSet.of(
@@ -28,10 +31,18 @@ public class DocumentPreviewWorker {
     @Value("${document.preview.conversion-timeout-seconds:60}")
     private long conversionTimeoutSeconds;
 
+    @Value("${document.preview.retry-delay-milliseconds:30000}")
+    private long retryDelayMilliseconds;
+
     @Scheduled(fixedDelayString = "${document.preview.poll-delay-milliseconds:5000}")
     public void createPendingPreviews() {
-        versionRepository.requeueStalePreviews(PreviewStatus.PENDING, PreviewStatus.CONVERTING,
-                LocalDateTime.now().minusSeconds(Math.max(120, conversionTimeoutSeconds * 2)));
+        LocalDateTime now = LocalDateTime.now();
+        versionRepository.requeueFailedAndStalePreviews(
+                PreviewStatus.PENDING,
+                PreviewStatus.FAILED,
+                PreviewStatus.CONVERTING,
+                now.minus(Duration.ofMillis(Math.max(1_000L, retryDelayMilliseconds))),
+                now.minusSeconds(Math.max(120, conversionTimeoutSeconds * 2)));
         var versionDocuments = versionRepository
                 .findTop10ByPreviewStatusAndScanStatusAndFileTypeInOrderByCreatedAtAsc(
                         PreviewStatus.NOT_REQUIRED, ScanStatus.CLEAN, OFFICE_FILE_TYPES);
@@ -41,6 +52,12 @@ public class DocumentPreviewWorker {
         }
         versionRepository.findTop10ByPreviewStatusAndScanStatusOrderByCreatedAtAsc(
                         PreviewStatus.PENDING, ScanStatus.CLEAN)
-                .forEach(version -> previewService.generatePreviewVersion(version.getId()));
+                .forEach(version -> {
+                    try {
+                        previewService.generatePreviewVersion(version.getId());
+                    } catch (RuntimeException exception) {
+                        log.error("Unexpected PDF preview worker error for version {}", version.getId(), exception);
+                    }
+                });
     }
 }

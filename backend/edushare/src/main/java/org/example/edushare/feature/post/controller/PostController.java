@@ -4,15 +4,19 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.response.ApiResponse;
 import org.example.edushare.feature.post.dto.request.CreatePostRequest;
+import org.example.edushare.feature.post.dto.request.PostEditRequest;
 import org.example.edushare.feature.post.dto.response.CreatePostResponse;
 import org.example.edushare.feature.post.dto.response.PostImageUploadResponse;
 import org.example.edushare.feature.post.dto.response.PostFeedPageResponse;
+import org.example.edushare.feature.post.dto.response.MyPostPageResponse;
+import org.example.edushare.feature.post.dto.response.PostModerationDetailResponse;
 import org.example.edushare.feature.post.service.PostService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,6 +31,37 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class PostController {
     private final PostService postService;
+
+    @GetMapping("/mine")
+    public ApiResponse<MyPostPageResponse> mine(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.<MyPostPageResponse>builder()
+                .result(postService.mine(page, size)).build();
+    }
+
+    @GetMapping("/mine/{id}")
+    public ApiResponse<PostModerationDetailResponse> mineDetail(@PathVariable String id) {
+        return ApiResponse.<PostModerationDetailResponse>builder()
+                .result(postService.mineDetail(id)).build();
+    }
+
+    @PutMapping("/mine/{id}")
+    public ApiResponse<CreatePostResponse> updateMine(
+            @PathVariable String id, @Valid @RequestBody PostEditRequest request) {
+        return ApiResponse.<CreatePostResponse>builder()
+                .message("Đã lưu phiên bản bài viết dưới dạng bản nháp.")
+                .result(postService.updateMine(id, request))
+                .build();
+    }
+
+    @PostMapping("/mine/{id}/submit-review")
+    public ApiResponse<CreatePostResponse> submitMineForReview(@PathVariable String id) {
+        return ApiResponse.<CreatePostResponse>builder()
+                .message("Bài viết đã được gửi lại để kiểm duyệt.")
+                .result(postService.submitMineForReview(id))
+                .build();
+    }
 
     @GetMapping("/feed")
     public ApiResponse<PostFeedPageResponse> feed(

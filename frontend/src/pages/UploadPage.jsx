@@ -100,6 +100,7 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
   const [submitting, setSubmitting] = useState(false)
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [toast, setToast] = useState(null)
+  const scanFailureNoticeRef = useRef(null)
 
   const selectedFaculty = faculties.find((faculty) => String(faculty.id) === facultyId)
   const availableMajors = selectedFaculty?.majors || []
@@ -152,43 +153,57 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
     if (!scanTracking) return undefined
 
     let active = true
+    let timeoutId
     const checkScanStatus = async () => {
+      let nextDelay = 10000
+      let shouldContinue = true
       try {
         const response = await getDocumentScanStatus(scanTracking.id)
         if (!active) return
         const status = response.result?.scanStatus
         if (status === 'CLEAN') {
+          scanFailureNoticeRef.current = null
           setToast({
             type: 'success',
             message: `Tài liệu “${scanTracking.title}” đã quét an toàn và đang chờ kiểm duyệt.`,
           })
           window.sessionStorage.removeItem(PENDING_SCAN_STORAGE_KEY)
           setScanTracking(null)
+          shouldContinue = false
         } else if (status === 'INFECTED') {
+          scanFailureNoticeRef.current = null
           setToast({
             type: 'error',
             message: `Tài liệu “${scanTracking.title}” bị phát hiện mã độc và đã bị chặn.`,
           })
           window.sessionStorage.removeItem(PENDING_SCAN_STORAGE_KEY)
           setScanTracking(null)
+          shouldContinue = false
         } else if (status === 'FAILED') {
-          setToast({
-            type: 'error',
-            message: `Chưa thể quét virus cho “${scanTracking.title}”. Vui lòng thử tải lại sau.`,
-          })
-          window.sessionStorage.removeItem(PENDING_SCAN_STORAGE_KEY)
-          setScanTracking(null)
+          if (scanFailureNoticeRef.current !== scanTracking.id) {
+            scanFailureNoticeRef.current = scanTracking.id
+            setToast({
+              type: 'warning',
+              message: `Dịch vụ quét virus đang tạm thời lỗi. Hệ thống sẽ tự động thử lại tài liệu “${scanTracking.title}”.`,
+            })
+          }
+          // Align the UI with the backend retry cooldown instead of polling every few seconds.
+          nextDelay = 30000
         }
       } catch {
-        // Keep tracking: the next poll can recover from a temporary network failure.
+        // Keep tracking, but give a temporary network failure time to recover.
+        nextDelay = 15000
+      }
+
+      if (active && shouldContinue) {
+        timeoutId = window.setTimeout(checkScanStatus, nextDelay)
       }
     }
 
     checkScanStatus()
-    const intervalId = window.setInterval(checkScanStatus, 3000)
     return () => {
       active = false
-      window.clearInterval(intervalId)
+      if (timeoutId) window.clearTimeout(timeoutId)
     }
   }, [scanTracking])
 
@@ -568,7 +583,7 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
           role={toast.type === 'error' ? 'alert' : 'status'}
         >
           <span className="upload-toast__icon">
-            <UploadIcon name={toast.type === 'success' ? 'check' : 'close'} size={18} />
+          <UploadIcon name={toast.type === 'success' ? 'check' : toast.type === 'warning' ? 'shield' : 'close'} size={18} />
           </span>
           <p>{toast.message}</p>
           <button aria-label="Đóng thông báo" onClick={() => setToast(null)} type="button">

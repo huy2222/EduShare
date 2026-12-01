@@ -104,7 +104,14 @@ public class PostModerationService {
             case REJECTED -> {
                 version.setStatus(PostVersionStatus.REJECTED);
                 version.setRejectionReason(reason);
-                post.setStatus(PostStatus.UNPUBLISHED);
+                boolean rejectingPublishedVersion = post.getPublishedVersion() != null
+                        && post.getPublishedVersion().getId().equals(version.getId());
+                if (rejectingPublishedVersion || post.getPublishedVersion() == null) {
+                    post.setStatus(PostStatus.UNPUBLISHED);
+                } else {
+                    // Keep the previously approved version visible while the new edit is rejected.
+                    post.setStatus(PostStatus.PUBLISHED);
+                }
             }
             case HIDDEN -> post.setStatus(PostStatus.HIDDEN);
         }

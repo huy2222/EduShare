@@ -10,5 +10,6 @@
 .my-detail-versions li small { color: #718096; }
 .my-detail-version-status { flex: 0 0 auto; border-radius: 999px; padding: 5px 9px; font-size: 12px; font-weight: 700; background: #eef2f7; color: #526174; }
 .my-detail-version-status--approved { color: #047857; background: #dff8ed; }
+.my-detail-version-status--pending { color: #ad6800; background: #fff1cc; }
 .my-detail-version-status--rejected { color: #b42318; background: #fee4e2; }
 .my-detail-version-status--pending_review { color: #ad6800; background: #fff1cc; }

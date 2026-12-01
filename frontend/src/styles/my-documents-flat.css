@@ -1,0 +1,169 @@
+.my-documents-heading {
+  margin-bottom: 22px;
+}
+
+.my-documents-eyebrow {
+  display: none;
+}
+
+.my-documents-heading h1 {
+  margin: 0 0 6px;
+  font-size: 31px;
+  letter-spacing: -.8px;
+}
+
+.my-documents-upload {
+  min-height: 40px;
+  border-radius: 5px;
+  background: #0753c7;
+}
+
+.my-document-stats {
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.my-document-stats article {
+  min-height: 62px;
+  padding: 11px 14px;
+  border-color: #d9dee5;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.my-document-stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+}
+
+.my-document-stats strong {
+  font-size: 20px;
+}
+
+.my-documents-panel {
+  border-color: #d9dee5;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.my-documents-toolbar {
+  min-height: 64px;
+  padding: 12px 16px;
+}
+
+.my-document-tabs button {
+  border-radius: 4px;
+}
+
+.my-document-controls {
+  gap: 6px;
+}
+
+.my-document-search,
+.my-document-controls select,
+.my-document-view-toggle {
+  border-radius: 4px;
+}
+
+.my-document-grid {
+  padding: 12px;
+  gap: 12px;
+}
+
+.my-document-card {
+  height: 176px;
+  min-height: 176px;
+  padding: 16px 20px 0;
+  border: 1px solid #d9dee5;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.my-document-grid .my-document-card {
+  height: 176px;
+  min-height: 176px;
+}
+
+.my-document-card:hover {
+  border-color: #a9c2ec;
+  background: #f7faff;
+  box-shadow: none;
+}
+
+.my-document-card header {
+  min-height: 23px;
+}
+
+.my-document-code,
+.my-document-status {
+  border-radius: 3px;
+}
+
+.my-document-meta {
+  display: block;
+  overflow: hidden;
+  margin-top: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.my-document-card h2 {
+  min-height: 40px;
+  margin-top: 5px;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.my-document-card footer {
+  min-height: 35px;
+  margin: auto -20px 0;
+  padding: 0 20px;
+  background: #fafbfc;
+}
+
+.my-document-detail-link {
+  color: #0753c7;
+}
+
+.my-document-footer-copy--pending,
+.my-document-footer-copy--rejected {
+  color: #667085;
+}
+
+.my-document-pagination {
+  min-height: 54px;
+  padding: 0 20px;
+}
+
+.my-document-pagination button {
+  border-radius: 4px;
+}
+
+@media (max-width: 760px) {
+  .my-documents-heading {
+    margin-bottom: 18px;
+  }
+
+  .my-document-card {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .my-document-grid {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .my-document-card footer {
+    margin-left: -16px;
+    margin-right: -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

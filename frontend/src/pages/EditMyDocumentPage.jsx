@@ -79,9 +79,16 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
   const availableMajors = selectedFaculty?.majors || []
   const selectedMajor = availableMajors.find((major) => String(major.id) === majorId)
   const availableSubjects = selectedMajor?.subjects || []
+  const selectedSubject = availableSubjects.find((subject) => String(subject.id) === subjectId)
 
   const statusLabel = document?.status === 'REJECTED' ? 'Bị từ chối' : document?.status === 'APPROVED' ? 'Đã duyệt' : 'Chờ duyệt'
-  const hasChanges = Boolean(selectedFile || title !== document?.title || description !== (document?.description || '') || documentType !== document?.documentType)
+  const hasChanges = Boolean(
+    selectedFile
+      || title !== document?.title
+      || description !== (document?.description || '')
+      || documentType !== document?.documentType
+      || selectedSubject?.code !== document?.subjectCode,
+  )
   const canSave = useMemo(() => Boolean(title.trim() && facultyId && majorId && subjectId && (selectedFile ? selectedFile.size <= 25 * 1024 * 1024 : true)), [title, facultyId, majorId, subjectId, selectedFile])
 
   const handleFacultyChange = (event) => {
@@ -125,7 +132,7 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
   const handleSubmit = (event) => {
     event.preventDefault()
     if (!canSave) return
-    saveChanges(false)
+    saveChanges(true)
   }
 
   return (

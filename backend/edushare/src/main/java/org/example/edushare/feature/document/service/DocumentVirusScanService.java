@@ -1,6 +1,7 @@
 package org.example.edushare.feature.document.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.DocumentVersion;
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
 /** Scans quarantined uploads before they can enter the document store or moderation queue. */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DocumentVirusScanService {
 
     private final DocumentRepository documentRepository;
@@ -54,6 +56,7 @@ public class DocumentVirusScanService {
                 documentRepository.save(document);
             }
         } catch (IOException | RuntimeException exception) {
+            log.warn("Virus scan failed for document {}", documentId, exception);
             document.setScanStatus(ScanStatus.FAILED);
             documentRepository.save(document);
             return;
@@ -96,6 +99,7 @@ public class DocumentVirusScanService {
                 }
             }
         } catch (IOException | RuntimeException exception) {
+            log.warn("Virus scan failed for version {}", versionId, exception);
             version.setScanStatus(ScanStatus.FAILED);
             versionRepository.save(version);
             return;

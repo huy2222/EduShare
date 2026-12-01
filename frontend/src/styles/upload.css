@@ -685,6 +685,11 @@
   color: #a61b1b;
 }
 
+.upload-toast--warning {
+  border-color: #f1c77a;
+  color: #8a5a00;
+}
+
 .upload-toast__icon {
   display: inline-flex;
   width: 34px;
@@ -701,6 +706,10 @@
 
 .upload-toast--error .upload-toast__icon {
   background: #d0292f;
+}
+
+.upload-toast--warning .upload-toast__icon {
+  background: #c17a12;
 }
 
 .upload-toast p {
