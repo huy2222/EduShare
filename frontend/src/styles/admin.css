@@ -988,6 +988,68 @@
 .admin-post-detail__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 .admin-post-detail__actions button, .moderation-reject-form > button { min-height: 38px; padding: 0 16px; border: 1px solid #e0a2a2; border-radius: 8px; background: #fff; color: #b42318; font-weight: 700; cursor: pointer; }
 .admin-post-detail__actions .admin-primary, .moderation-reject-form > button.admin-primary { border-color: #2364d2; color: #fff; }
+.admin-post-history-list { display: grid; padding: 4px 18px 14px; }
+.admin-post-history-list > div { display: grid; padding: 12px 0; gap: 4px; border-bottom: 1px solid #edf1f6; }
+.admin-post-history-list > div:last-child { border-bottom: 0; }
+.admin-post-history-list b { color: #2e405d; font-size: 12px; }
+.admin-post-history-list small { color: #7b879a; font-size: 10px; }
+.admin-post-history-list p { margin: 2px 0 0; color: #596981; font-size: 11px; line-height: 1.5; }
+
+/* Focused post moderation review */
+.admin-post-review-modern { display: grid; gap: 18px; }
+.admin-post-review-modern__header { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-bottom: 14px; border-bottom: 1px solid #e5eaf2; }
+.admin-post-review-modern__header h1 { margin: 0 0 14px; color: #17283f; font-family: "Plus Jakarta Sans", sans-serif; font-size: 27px; letter-spacing: -.7px; }
+.admin-post-review-author { display: flex; align-items: center; gap: 11px; }
+.admin-post-review-author > div { display: grid; gap: 4px; min-width: 0; }
+.admin-post-review-author b { color: #1b2942; font-size: 14px; }
+.admin-post-review-author small { color: #72809a; font-size: 11px; }
+.admin-post-review-tabs { display: flex; align-items: center; gap: 4px; padding: 5px; border: 1px solid #e1e7f0; border-radius: 10px; background: #f7f9fc; }
+.admin-post-review-tabs button { display: inline-flex; min-height: 40px; padding: 0 17px; align-items: center; gap: 7px; border: 0; border-radius: 7px; color: #64738a; background: transparent; font-size: 13px; font-weight: 700; cursor: pointer; }
+.admin-post-review-tabs button:hover { color: #225fc5; background: #edf3ff; }
+.admin-post-review-tabs button.is-active { color: #fff; background: #155dcc; box-shadow: 0 3px 8px #155dcc26; }
+.admin-post-review-tabs button span { min-width: 20px; padding: 2px 6px; border-radius: 999px; color: currentColor; background: #ffffff33; font-size: 11px; text-align: center; }
+.admin-post-review-modern__body { display: grid; gap: 16px; }
+.admin-post-review-modern__panel { min-width: 0; overflow: hidden; border: 1px solid #dfe6f0; border-radius: 14px; background: #fff; box-shadow: 0 6px 20px #2134540b; }
+.admin-post-content-panel { padding: 25px 28px; color: #263752; font-size: 16px; line-height: 1.75; white-space: pre-wrap; }
+.admin-post-content-panel p { margin: 0; }
+.admin-post-tab-grid { display: grid; padding: 18px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.admin-post-tab-image { margin: 0; overflow: hidden; border: 1px solid #e0e7f1; border-radius: 10px; background: #f6f8fb; }
+.admin-post-tab-image img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.admin-post-tab-image figcaption { padding: 9px 11px; color: #6d7c92; font-size: 11px; }
+.admin-post-tab-empty { padding: 42px 24px; color: #75839a; font-size: 13px; text-align: center; }
+.admin-post-document-review-wrap { overflow-x: auto; }
+.admin-post-document-review { width: 100%; min-width: 760px; border-collapse: collapse; }
+.admin-post-document-review th { padding: 13px 16px; color: #718097; background: #f7f9fc; font-size: 10px; letter-spacing: .04em; text-align: left; text-transform: uppercase; }
+.admin-post-document-review td { padding: 14px 16px; border-top: 1px solid #edf1f6; color: #4c5c73; font-size: 12px; vertical-align: middle; }
+.admin-post-document-cell { display: flex; min-width: 250px; align-items: center; gap: 10px; }
+.admin-post-document-cell > div { min-width: 0; }
+.admin-post-document-cell b, .admin-post-document-cell small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-post-document-cell b { color: #243652; font-size: 13px; }
+.admin-post-document-cell small { margin-top: 3px; color: #8290a4; font-size: 10px; }
+.admin-post-review-scan { display: inline-flex; padding: 4px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.admin-post-review-scan.scan-clean { color: #19734e; background: #e2f7ec; }
+.admin-post-review-scan.scan-pending, .admin-post-review-scan.scan-scanning { color: #9a6500; background: #fff3d2; }
+.admin-post-review-scan.scan-infected, .admin-post-review-scan.scan-failed { color: #b42318; background: #ffe7e5; }
+.admin-post-document-actions { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.admin-post-document-actions a, .admin-post-document-actions button { display: inline-flex; min-height: 28px; padding: 0 9px; align-items: center; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.admin-post-document-actions a { color: #2764c7; background: #edf3ff; }
+.admin-post-document-actions button { border: 1px solid transparent; }
+.admin-post-document-actions button.is-reject { border-color: #efc7c5; color: #b42318; background: #fff; }
+.admin-post-document-actions button.is-approve { color: #fff; background: #1768cf; }
+.admin-post-document-preview-state { color: #8995a7; font-size: 10px; }
+.admin-post-review-modern__decision { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 20px; border: 1px solid #dfe6f0; border-radius: 14px; background: #fff; box-shadow: 0 6px 20px #2134540b; }
+.admin-post-review-modern__decision h2 { margin: 0; color: #243652; font-size: 16px; }
+.admin-post-review-modern__decision span { display: block; margin-top: 4px; color: #78869b; font-size: 11px; }
+.admin-post-review-modern__decision .admin-post-detail__actions { margin-top: 0; }
+.admin-post-review-muted { margin-top: 0 !important; }
+@media (max-width: 760px) {
+  .admin-post-review-modern__header { align-items: flex-start; }
+  .admin-post-review-tabs { overflow-x: auto; }
+  .admin-post-review-tabs button { flex: 0 0 auto; padding: 0 13px; }
+  .admin-post-review-modern__decision { align-items: stretch; flex-direction: column; }
+  .admin-post-review-modern__decision .admin-post-detail__actions { width: 100%; }
+  .admin-post-review-modern__decision .admin-post-detail__actions button { flex: 1; }
+}
 .admin-moderation-table tbody tr.is-infected {
   background: #fff5f5;
 }
@@ -1064,6 +1126,10 @@
   background: #fff0e5;
   color: #c46427;
 }
+.moderation-file-type-badge.post {
+  background: #e8f0ff;
+  color: #275fbd;
+}
 .moderation-file-icon {
   display: grid;
   flex: 0 0 25px;
@@ -1121,6 +1187,17 @@
 .status-rejected {
   color: #d75b5c;
   background: #ffe4e3;
+}
+.status-published {
+  color: #16724a;
+  background: #e2f7ec;
+}
+.status-hidden,
+.status-draft,
+.status-unpublished,
+.status-archived {
+  color: #647083;
+  background: #edf0f4;
 }
 .moderation-action {
   padding: 9px 14px;

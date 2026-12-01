@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/v1/admin/posts")
@@ -26,9 +29,12 @@ public class AdminPostController {
     public ApiResponse<PostModerationPageResponse> list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String search) {
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom) {
         return ApiResponse.<PostModerationPageResponse>builder()
-                .result(service.list(search, page, size)).build();
+                .result(service.list(search, status,
+                        createdFrom == null ? null : createdFrom.atStartOfDay(), page, size)).build();
     }
 
     @GetMapping("/stats")

@@ -71,6 +71,14 @@ public class PostController {
                 .result(postService.feed(page, size)).build();
     }
 
+    @GetMapping("/mine/feed")
+    public ApiResponse<PostFeedPageResponse> myFeed(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return ApiResponse.<PostFeedPageResponse>builder()
+                .result(postService.myFeed(page, size)).build();
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<CreatePostResponse>> create(@Valid @RequestBody CreatePostRequest request) {
         return ResponseEntity.status(201).body(ApiResponse.<CreatePostResponse>builder()

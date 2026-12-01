@@ -2,10 +2,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import FeedPage from './FeedPage'
-import { getFeedPosts } from '../services/postApi'
+import { getFeedPosts, getMyFeedPosts } from '../services/postApi'
 
 vi.mock('../services/postApi', () => ({
   getFeedPosts: vi.fn(),
+  getMyFeedPosts: vi.fn(),
 }))
 
 function renderFeed() {
@@ -19,6 +20,38 @@ function renderFeed() {
 describe('feed post composer', () => {
   beforeEach(() => {
     getFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
+    getMyFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
+  })
+
+  it('shows the personal post tab and loads the same feed card shape', async () => {
+    getMyFeedPosts.mockResolvedValueOnce({
+      result: {
+        items: [{
+          id: 'mine-1',
+          author: 'Nguyễn Văn An',
+          authorInitial: 'N',
+          content: 'Bài viết của tôi trong bảng tin',
+          audience: 'Công khai sinh viên',
+          createdAt: '2026-11-29T08:00:00Z',
+          reactions: 1,
+          comments: 0,
+          shares: 0,
+          saves: 0,
+          images: [],
+          documents: [],
+        }],
+      },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/feed?view=mine']}>
+        <FeedPage currentUser={{ fullName: 'Nguyễn Văn An' }} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Bài viết của tôi' })).toHaveClass('is-active')
+    expect(await screen.findByText('Bài viết của tôi trong bảng tin')).toBeInTheDocument()
+    expect(getMyFeedPosts).toHaveBeenCalledWith(0, 10)
   })
 
   it('opens an empty initial composer from the prompt', () => {

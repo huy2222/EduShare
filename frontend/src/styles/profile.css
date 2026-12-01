@@ -414,6 +414,7 @@
 .profile-post-status--rejected { color: #b42318; background: #ffe5e2; }
 .profile-post-status--hidden,
 .profile-post-status--draft { color: #596579; background: #edf0f4; }
+.profile-post-status--private { color: #6b4db3; background: #efe8ff; }
 
 .profile-post-row__main > p {
   display: -webkit-box;

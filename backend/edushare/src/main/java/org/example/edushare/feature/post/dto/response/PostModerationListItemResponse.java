@@ -23,6 +23,10 @@ public class PostModerationListItemResponse {
     private PostVisibility visibility;
     private int imageCount;
     private int documentCount;
+    private long viewCount;
+    private long reactionCount;
+    private long commentCount;
+    private long shareCount;
     private LocalDateTime createdAt;
     private LocalDateTime reviewSubmittedAt;
 
@@ -40,8 +44,16 @@ public class PostModerationListItemResponse {
                 .visibility(post.getVisibility())
                 .imageCount(version == null ? 0 : version.getImages().size())
                 .documentCount(version == null ? 0 : version.getDocuments().size())
+                .viewCount(safe(post.getViewCount()))
+                .reactionCount(safe(post.getReactionCount()))
+                .commentCount(safe(post.getCommentCount()))
+                .shareCount(safe(post.getShareCount()))
                 .createdAt(post.getCreatedAt())
                 .reviewSubmittedAt(version == null ? null : version.getReviewSubmittedAt())
                 .build();
+    }
+
+    private static long safe(Long value) {
+        return value == null ? 0L : value;
     }
 }
