@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import { apiPostForm, apiPostJson } from '../services/apiClient'
 import { getAcademicCatalog } from '../services/academicApi'
-import { getFeedPosts } from '../services/postApi'
+import { getFeedPosts, getMyFeedPosts } from '../services/postApi'
 import Toast, { useToast } from '../components/Toast'
 import '../styles/feed.css'
 
@@ -17,6 +17,7 @@ const subjects = [
 function Icon({ name, size = 18 }) {
   const paths = {
     feed: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h4M7 12h10M7 16h7" /></>,
+    post: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h5M8 17h8" /></>,
     book: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" /></>,
     file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M8 13h8M8 17h6" /></>,
     bookmark: <path d="M6 3h12v18l-6-4-6 4Z" />,
@@ -47,14 +48,16 @@ function Avatar({ initials, tone = 'blue', online = false, size = 'normal' }) {
   return <span className={`feed-avatar feed-avatar--${tone} feed-avatar--${size}`}><span>{initials}</span>{online && <i aria-label="Đang trực tuyến" />}</span>
 }
 
-function LeftSidebar({ userName }) {
+function LeftSidebar({ userName, activeView }) {
+  const isMyPosts = activeView === 'mine'
   return <aside className="feed-sidebar feed-sidebar--left" aria-label="Điều hướng bảng tin">
     <section className="feed-profile-card">
       <Avatar initials={(userName || 'A').slice(0, 1).toUpperCase()} online />
       <div><strong>{userName}</strong><span>Sinh viên K65 • CNTT &amp; TT</span></div>
     </section>
     <nav className="feed-side-nav">
-      <Link className="is-active" to="/feed"><Icon name="feed" /> Bảng tin chung</Link>
+      <Link className={!isMyPosts ? 'is-active' : ''} to="/feed"><Icon name="feed" /> Bảng tin chung</Link>
+      <Link className={isMyPosts ? 'is-active' : ''} to="/feed?view=mine"><Icon name="post" /> Bài viết của tôi</Link>
       <Link to="/subjects"><Icon name="book" /> Môn học của tôi</Link>
       <Link to="/my-documents"><Icon name="file" /> Tài liệu đã lưu</Link>
       <Link to="/favorites"><Icon name="bookmark" /> Bài viết đã lưu</Link>
@@ -138,6 +141,8 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
   const [submitError, setSubmitError] = useState('')
   const [uploadedImageRefs, setUploadedImageRefs] = useState({})
   const [academicCatalog, setAcademicCatalog] = useState([])
+  const [catalogLoading, setCatalogLoading] = useState(false)
+  const [catalogError, setCatalogError] = useState('')
 
   useEffect(() => {
     if (!mode) return undefined
@@ -152,6 +157,8 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
     setSubmitError('')
     setUploadedImageRefs({})
     setAcademicCatalog([])
+    setCatalogLoading(true)
+    setCatalogError('')
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const handleKeyDown = (event) => {
@@ -170,8 +177,15 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
     if (!mode) return undefined
     let active = true
     getAcademicCatalog().then((response) => {
-      if (active) setAcademicCatalog(response.result || [])
-    }).catch(() => {})
+      if (!active) return
+      const nextCatalog = Array.isArray(response.result) ? response.result : []
+      setAcademicCatalog(nextCatalog)
+      if (!nextCatalog.length) setCatalogError('Danh mục khoa/ngành hiện chưa có dữ liệu.')
+    }).catch((error) => {
+      if (active) setCatalogError(error.message || 'Không thể tải danh mục khoa/ngành.')
+    }).finally(() => {
+      if (active) setCatalogLoading(false)
+    })
     return () => { active = false }
   }, [mode])
 
@@ -212,9 +226,8 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
   }
 
   const attachedDocuments = documentCards.filter((card) => card.file)
-  const facultyOptions = academicCatalog.length
-    ? academicCatalog
-    : [{ id: 'fallback-faculty', name: 'Khoa Công nghệ thông tin', majors: [{ id: 'fallback-major', name: 'Mạng máy tính & Truyền thông', subjects: subjects.map((subject) => ({ id: subject.code, code: subject.code, name: subject.name })) }] }]
+  const facultyOptions = academicCatalog
+  const catalogReadyForDocuments = !attachedDocuments.length || (!catalogLoading && !catalogError && facultyOptions.length > 0)
   const canSubmit = Boolean(content.trim() || question.trim() || images.length || attachedDocuments.length)
   const submit = async (event) => {
     event.preventDefault()
@@ -222,6 +235,9 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
     setIsSubmitting(true)
     setSubmitError('')
     try {
+      if (attachedDocuments.length && !catalogReadyForDocuments) {
+        throw new Error(catalogError || 'Đang tải danh mục khoa/ngành. Vui lòng thử lại sau.')
+      }
       await onSubmit({
         content: content.trim(),
         question: question.trim(),
@@ -295,9 +311,9 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
                 <div className="post-composer-files"><div><span><Icon name="file" size={19} /></span><p><strong>{card.file.name}</strong><small>{formatFileSize(card.file.size)}</small></p><label className="post-composer-change-file">Đổi tệp<input accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip,.rar,.txt" aria-label={`Đổi tài liệu cho thẻ ${index + 1}`} onChange={(event) => chooseDocument(card.id, event)} type="file" /></label><button aria-label={`Xóa tệp ${card.file.name}`} onClick={() => updateDocumentCard(card.id, { file: null })} type="button"><Icon name="trash" size={16} /></button></div></div>
                 <div className="post-composer-metadata">
                   <label className="post-composer-field post-composer-field--wide"><span>Tiêu đề tài liệu trong thư viện</span><input value={card.title} onChange={(event) => updateDocumentCard(card.id, { title: event.target.value })} placeholder="Nhập tiêu đề tài liệu" /></label>
-                  <label className="post-composer-field"><span>Khoa phụ trách</span><select value={card.faculty} onChange={(event) => updateDocumentCard(card.id, { faculty: event.target.value, major: '', subject: '' })}><option disabled value="">Chọn khoa</option>{facultyOptions.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}</select></label>
-                  <label className="post-composer-field"><span>Ngành học</span><select value={card.major} onChange={(event) => updateDocumentCard(card.id, { major: event.target.value, subject: '' })}><option disabled value="">Chọn ngành</option>{(facultyOptions.find((faculty) => String(faculty.id) === String(card.faculty))?.majors || []).map((major) => <option key={major.id} value={major.id}>{major.name}</option>)}</select></label>
-                  <label className="post-composer-field"><span>Môn học</span><select value={card.subject} onChange={(event) => updateDocumentCard(card.id, { subject: event.target.value })}><option disabled value="">Chọn môn học</option>{(facultyOptions.find((faculty) => String(faculty.id) === String(card.faculty))?.majors || []).find((major) => String(major.id) === String(card.major))?.subjects?.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} - {subject.name}</option>)}</select></label>
+                  <label className="post-composer-field"><span>Khoa phụ trách</span><select disabled={catalogLoading || Boolean(catalogError)} value={card.faculty} onChange={(event) => updateDocumentCard(card.id, { faculty: event.target.value, major: '', subject: '' })}><option value="">{catalogLoading ? 'Đang tải khoa…' : 'Chọn khoa'}</option>{facultyOptions.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}</select></label>
+                  <label className="post-composer-field"><span>Ngành học</span><select disabled={!card.faculty || catalogLoading || Boolean(catalogError)} value={card.major} onChange={(event) => updateDocumentCard(card.id, { major: event.target.value, subject: '' })}><option value="">Chọn ngành</option>{(facultyOptions.find((faculty) => String(faculty.id) === String(card.faculty))?.majors || []).map((major) => <option key={major.id} value={major.id}>{major.name}</option>)}</select></label>
+                  <label className="post-composer-field"><span>Môn học</span><select disabled={!card.major || catalogLoading || Boolean(catalogError)} value={card.subject} onChange={(event) => updateDocumentCard(card.id, { subject: event.target.value })}><option value="">Chọn môn học</option>{(facultyOptions.find((faculty) => String(faculty.id) === String(card.faculty))?.majors || []).find((major) => String(major.id) === String(card.major))?.subjects?.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} - {subject.name}</option>)}</select></label>
                   <label className="post-composer-field"><span>Năm học</span><select value={card.academicYear} onChange={(event) => updateDocumentCard(card.id, { academicYear: event.target.value })}><option disabled value="">Chọn năm học</option><option value="2026-2027">2026–2027</option></select></label>
                   <label className="post-composer-field"><span>Học kỳ</span><select value={card.semester} onChange={(event) => updateDocumentCard(card.id, { semester: event.target.value })}><option disabled value="">Chọn học kỳ</option><option value="FIRST">Học kỳ 1</option><option value="SECOND">Học kỳ 2</option></select></label>
                   <label className="post-composer-field"><span>Loại tài liệu</span><select value={card.type} onChange={(event) => updateDocumentCard(card.id, { type: event.target.value })}><option disabled value="">Chọn loại tài liệu</option><option value="TEXTBOOK">Giáo trình</option><option value="LECTURE_NOTE">Bài giảng</option><option value="EXAM">Đề thi</option></select></label>
@@ -320,6 +336,7 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
             <button className={sections.question ? 'is-active is-orange' : 'is-orange'} aria-label="Đặt câu hỏi Q&A" onClick={() => revealSection('question')} type="button"><Icon name="question" size={19} /></button>
           </div>
         </div>
+        {catalogError && documentCards.some((card) => card.file) && <p className="post-composer-submit-error" role="alert">{catalogError} Hãy đóng cửa sổ và mở lại để tải danh mục mới.</p>}
         {submitError && <p className="post-composer-submit-error" role="alert">{submitError}</p>}
         <footer className="post-composer-modal__footer"><button disabled={!canSubmit || isSubmitting} type="submit">{isSubmitting ? 'Đang gửi…' : 'Đăng bài'}</button></footer>
       </form>
@@ -387,6 +404,7 @@ function RightSidebar() {
 
 export default function FeedPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const { toast, notify, dismiss } = useToast()
   const [searchInput, setSearchInput] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
@@ -395,16 +413,18 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   const [feedReload, setFeedReload] = useState(0)
   const [composerMode, setComposerMode] = useState(null)
   const userName = currentUser?.fullName || 'Nguyễn Văn An'
+  const activeView = new URLSearchParams(location.search).get('view') === 'mine' ? 'mine' : 'all'
   useEffect(() => {
     let active = true
     setFeedError('')
-    getFeedPosts(0, 10).then((response) => {
+    const loadPosts = activeView === 'mine' ? getMyFeedPosts : getFeedPosts
+    loadPosts(0, 10).then((response) => {
       if (active) setFeed(response.result || { items: [] })
     }).catch((error) => {
       if (active) setFeedError(error.message || 'Không thể tải bảng tin.')
     })
     return () => { active = false }
-  }, [feedReload])
+  }, [activeView, feedReload])
 
   const posts = feed?.items || []
   const filteredPosts = useMemo(() => {
@@ -467,15 +487,15 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
       throw error
     }
     setFeedReload((value) => value + 1)
-    notify('Bài viết đã được gửi kiểm duyệt thành công.')
+    notify(visibilityValue === 'PRIVATE' ? 'Bài viết riêng tư đã được lưu.' : 'Bài viết đã được gửi kiểm duyệt thành công.')
   }
   const submitSearch = (event) => { event.preventDefault(); if (searchInput.trim()) navigate(`/explore?query=${encodeURIComponent(searchInput.trim())}`) }
 
   return <div className="feed-page">
     <HomeHeader activePage="feed" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout} searchInput={searchInput} onSearchChange={(event) => setSearchInput(event.target.value)} onSearchSubmit={submitSearch} />
     <main className="feed-layout">
-      <LeftSidebar userName={userName} />
-      <section className="feed-stream" aria-label="Bảng tin học tập">
+      <LeftSidebar activeView={activeView} userName={userName} />
+      <section className="feed-stream" aria-label={activeView === 'mine' ? 'Bài viết của tôi' : 'Bảng tin học tập'}>
         <Composer userName={userName} onOpen={setComposerMode} />
         <div className="feed-filters" role="tablist" aria-label="Bộ lọc bài viết">{[['all', 'Tất cả thảo luận'], ['attachment', 'Có tài liệu đính kèm'], ['question', 'Có câu hỏi']].map(([value, label]) => <button className={activeFilter === value ? 'is-active' : ''} onClick={() => setActiveFilter(value)} role="tab" aria-selected={activeFilter === value} type="button" key={value}>{label}</button>)}</div>
         {feedError ? <div className="feed-empty feed-empty--error" role="alert"><Icon name="feed" size={28} /><strong>Không thể tải bảng tin</strong><span>{feedError}</span><button type="button" onClick={() => setFeedReload((value) => value + 1)}>Thử lại</button></div> : !feed ? <div className="feed-empty" role="status"><span>Đang tải bài viết…</span></div> : filteredPosts.length ? filteredPosts.map((post) => <PostCard post={post} userInitial={userName.slice(0, 1).toUpperCase()} key={post.id} />) : <div className="feed-empty"><Icon name="feed" size={28} /><strong>Chưa có bài viết phù hợp</strong><span>Hãy thử một bộ lọc khác hoặc bắt đầu cuộc thảo luận mới.</span></div>}

@@ -127,7 +127,7 @@ export default function AdminLayout({
           </div>
         </header>
         <main className="admin-main">
-          <div className="admin-heading">
+          {section !== "postModeration" && <div className="admin-heading">
             <p>QUẢN TRỊ / {adminSections[section].toLocaleUpperCase("vi")}</p>
             <h1>{adminSections[section]}</h1>
             <span>
@@ -141,19 +141,23 @@ export default function AdminLayout({
                       ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ tài liệu trong hệ thống."
                     : section === "moderation"
                       ? "Xử lý hàng chờ, kiểm tra nội dung và phê duyệt tài liệu mới."
+                      : section === "posts"
+                        ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ bài viết trong hệ thống."
                       : section === "postModeration"
                         ? "Xem nội dung, kiểm tra tệp đính kèm và xử lý bài viết đang chờ duyệt."
                       : "Quản lý danh mục đào tạo và tổ chức tài liệu học tập."}
             </span>
-          </div>
+          </div>}
           {section === "overview" ? (
             <AdminOverviewPage />
           ) : section === "documents" ? (
             <AdminDocumentsPage key="management" mode="management" />
           ) : section === "moderation" ? (
             <AdminDocumentsPage key="moderation" mode="moderation" />
+          ) : section === "posts" ? (
+            <AdminPostsPage key="management" mode="management" />
           ) : section === "postModeration" ? (
-            <AdminPostsPage />
+            <AdminPostsPage key="moderation" mode="moderation" />
           ) : section === "users" ? (
             <AdminUsersPage currentUser={user} />
           ) : section === "access" ? (

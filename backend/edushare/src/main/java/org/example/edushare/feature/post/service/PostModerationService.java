@@ -46,11 +46,28 @@ public class PostModerationService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE')")
-    public PostModerationPageResponse list(String search, int page, int size) {
+    public PostModerationPageResponse list(String search, String status, LocalDateTime createdFrom,
+                                           int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50),
                 Sort.by(Sort.Direction.DESC, "createdAt"));
-        return PostModerationPageResponse.from(postRepository.searchForModeration(
-                trimToNull(search), PostStatus.UNPUBLISHED, PostVersionStatus.PENDING, pageable));
+        PostStatus postStatus = null;
+        PostVersionStatus versionStatus = null;
+        String normalizedStatus = trimToNull(status);
+        if (normalizedStatus != null) {
+            switch (normalizedStatus.toUpperCase()) {
+                case "PENDING" -> versionStatus = PostVersionStatus.PENDING;
+                case "REJECTED" -> versionStatus = PostVersionStatus.REJECTED;
+                case "DRAFT" -> versionStatus = PostVersionStatus.DRAFT;
+                case "APPROVED", "PUBLISHED" -> postStatus = PostStatus.PUBLISHED;
+                case "HIDDEN" -> postStatus = PostStatus.HIDDEN;
+                case "UNPUBLISHED" -> postStatus = PostStatus.UNPUBLISHED;
+                case "ARCHIVED" -> postStatus = PostStatus.ARCHIVED;
+                default -> throw new AppException(ErrorCode.INVALID_REQUEST);
+            }
+        }
+        return PostModerationPageResponse.from(postRepository.searchForAdministration(
+                trimToNull(search), postStatus, versionStatus, createdFrom,
+                PostStatus.DELETED, pageable));
     }
 
     @Transactional(readOnly = true)
@@ -67,12 +84,12 @@ public class PostModerationService {
         LocalDateTime start = LocalDate.now().atStartOfDay();
         LocalDateTime end = start.plusDays(1);
         return PostModerationStatsResponse.builder()
-                .pending(postRepository.countPendingForModeration(PostStatus.UNPUBLISHED, PostVersionStatus.PENDING))
+                .pending(postRepository.countPendingForModeration(PostVersionStatus.PENDING))
                 .approved(postRepository.countByStatus(PostStatus.PUBLISHED))
-                .rejected(moderationRepository.countByAction(PostModerationAction.REJECTED))
+                .rejected(postRepository.countByLatestVersionStatus(PostVersionStatus.REJECTED, PostStatus.DELETED))
                 .approvedToday(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(PostModerationAction.APPROVED, start, end))
                 .rejectedToday(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(PostModerationAction.REJECTED, start, end))
-                .total(postRepository.count())
+                .total(postRepository.countByStatusNot(PostStatus.DELETED))
                 .build();
     }
 
@@ -81,14 +98,28 @@ public class PostModerationService {
     public void moderate(String postId, @Valid PostModerationRequest request) {
         Post post = findPost(postId);
         PostVersion version = post.getLatestVersion();
-        if (version == null || version.getStatus() != PostVersionStatus.PENDING) {
-            throw new AppException(ErrorCode.POST_NOT_PENDING);
-        }
         String reason = trimToNull(request.getReason());
         if (request.getAction() != PostModerationAction.APPROVED && reason == null) {
             throw new AppException(ErrorCode.INVALID_REQUEST);
         }
         User moderator = currentUser();
+        if (request.getAction() == PostModerationAction.HIDDEN) {
+            if (post.getStatus() != PostStatus.PUBLISHED) {
+                throw new AppException(ErrorCode.INVALID_REQUEST);
+            }
+            post.setStatus(PostStatus.HIDDEN);
+            moderationRepository.save(PostModeration.builder()
+                    .post(post)
+                    .version(version)
+                    .moderator(moderator)
+                    .action(PostModerationAction.HIDDEN)
+                    .reason(reason)
+                    .build());
+            return;
+        }
+        if (version == null || version.getStatus() != PostVersionStatus.PENDING) {
+            throw new AppException(ErrorCode.POST_NOT_PENDING);
+        }
         switch (request.getAction()) {
             case APPROVED -> {
                 for (PostVersionDocument attachment : version.getDocuments()) {
@@ -113,7 +144,7 @@ public class PostModerationService {
                     post.setStatus(PostStatus.PUBLISHED);
                 }
             }
-            case HIDDEN -> post.setStatus(PostStatus.HIDDEN);
+            case HIDDEN -> throw new IllegalStateException("HIDDEN is handled before pending moderation");
         }
         version.setReviewedBy(moderator);
         version.setReviewedAt(LocalDateTime.now());

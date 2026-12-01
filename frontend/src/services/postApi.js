@@ -1,8 +1,13 @@
-import { apiGet, apiPostJson, apiPutJson } from './apiClient'
+import { apiGet, apiPostForm, apiPostJson, apiPutJson } from './apiClient'
 
 export function getFeedPosts(page = 0, size = 10) {
   const params = new URLSearchParams({ page: String(page), size: String(size) })
   return apiGet(`/posts/feed?${params.toString()}`, { credentials: 'omit' })
+}
+
+export function getMyFeedPosts(page = 0, size = 10) {
+  const params = new URLSearchParams({ page: String(page), size: String(size) })
+  return apiGet(`/posts/mine/feed?${params.toString()}`)
 }
 
 export function getMyPosts(page = 0, size = 20) {
@@ -16,6 +21,12 @@ export function getMyPostDetail(postId) {
 
 export function updateMyPost(postId, payload) {
   return apiPutJson(`/posts/mine/${encodeURIComponent(postId)}`, payload)
+}
+
+export function uploadPostImage(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return apiPostForm('/posts/images/upload', formData)
 }
 
 export function submitMyPostForReview(postId) {
