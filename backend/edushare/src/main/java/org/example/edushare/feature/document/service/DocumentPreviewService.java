@@ -145,10 +145,20 @@ public class DocumentPreviewService {
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw new IOException("Gotenberg conversion failed with HTTP " + response.statusCode());
         }
-        if (response.body().length == 0) {
-            throw new IOException("Gotenberg returned an empty PDF");
+        if (!looksLikePdf(response.body())) {
+            throw new IOException("Gotenberg returned an invalid PDF response");
         }
         return response.body();
+    }
+
+    private boolean looksLikePdf(byte[] content) {
+        return content != null
+                && content.length >= 5
+                && content[0] == '%'
+                && content[1] == 'P'
+                && content[2] == 'D'
+                && content[3] == 'F'
+                && content[4] == '-';
     }
 
     private boolean isOfficeDocument(Document document) {

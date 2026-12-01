@@ -2,6 +2,7 @@ package org.example.edushare.feature.document.service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import java.io.*;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
@@ -25,7 +26,9 @@ public class VirusScanService {
     }
 
     public ScanResult scan(InputStream fileInput) throws IOException {
-        try (Socket socket = new Socket(host, port)) {
+        try (Socket socket = new Socket()) {
+            // Do not leave a document in SCANNING while the ClamAV service is down.
+            socket.connect(new InetSocketAddress(host, port), timeout);
             socket.setSoTimeout(timeout);
             DataOutputStream output =
                     new DataOutputStream(socket.getOutputStream());

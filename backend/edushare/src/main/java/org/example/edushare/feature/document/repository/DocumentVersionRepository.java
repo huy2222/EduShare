@@ -45,6 +45,34 @@ public interface DocumentVersionRepository extends JpaRepository<DocumentVersion
                              @Param("converting") PreviewStatus converting,
                              @Param("cutoff") LocalDateTime cutoff);
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("""
+            update DocumentVersion v
+               set v.previewStatus = :pending
+             where (v.previewStatus = :failed and v.updatedAt <= :failedCutoff)
+                or (v.previewStatus = :converting and v.updatedAt <= :convertingCutoff)
+            """)
+    int requeueFailedAndStalePreviews(@Param("pending") PreviewStatus pending,
+                                      @Param("failed") PreviewStatus failed,
+                                      @Param("converting") PreviewStatus converting,
+                                      @Param("failedCutoff") LocalDateTime failedCutoff,
+                                      @Param("convertingCutoff") LocalDateTime convertingCutoff);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("""
+            update DocumentVersion v
+               set v.scanStatus = :pending
+             where (v.scanStatus = :failed and v.updatedAt <= :failedCutoff)
+                or (v.scanStatus = :scanning and v.updatedAt <= :scanningCutoff)
+            """)
+    int requeueFailedAndStaleScans(@Param("pending") ScanStatus pending,
+                                   @Param("failed") ScanStatus failed,
+                                   @Param("scanning") ScanStatus scanning,
+                                   @Param("failedCutoff") LocalDateTime failedCutoff,
+                                   @Param("scanningCutoff") LocalDateTime scanningCutoff);
+
     List<DocumentVersion> findTop10ByPreviewStatusAndScanStatusAndFileTypeInOrderByCreatedAtAsc(
             PreviewStatus previewStatus, ScanStatus scanStatus, java.util.Collection<FileType> fileTypes);
 

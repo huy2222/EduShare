@@ -95,7 +95,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
   const [reload, setReload] = useState(0);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState(
-    isModeration ? "PENDING" : "",
+    isModeration ? "UNPUBLISHED" : "",
   );
   const [typeFilter, setTypeFilter] = useState("");
   const [periodFilter, setPeriodFilter] = useState("");
@@ -187,7 +187,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
           page,
           size: 10,
           search: query.trim(),
-          status: isModeration ? "PENDING" : statusFilter,
+          status: isModeration ? "UNPUBLISHED" : statusFilter,
           fileType: typeFilter.toUpperCase(),
           createdFrom:
             periodFilter === "month"
@@ -314,7 +314,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
     setBusyAction("Đang tạo báo cáo tài liệu…");
     try {
       const blob = await exportModerationDocuments({
-        search: query.trim(), status: isModeration ? "PENDING" : statusFilter, fileType: typeFilter.toUpperCase(),
+        search: query.trim(), status: isModeration ? "UNPUBLISHED" : statusFilter, fileType: typeFilter.toUpperCase(),
         createdFrom: periodFilter === "month" ? new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA") : "",
       });
       const url = URL.createObjectURL(blob);
@@ -409,9 +409,9 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                 onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }}
               >
                 <option value="">Tất cả trạng thái</option>
-                <option value="PENDING">Chờ phê duyệt ({formatStat(pendingCount)})</option>
-                <option value="APPROVED">Đã duyệt</option>
-                <option value="REJECTED">Bị chặn</option>
+                <option value="UNPUBLISHED">Chờ phê duyệt ({formatStat(pendingCount)})</option>
+                <option value="PUBLISHED">Đã duyệt</option>
+                <option value="HIDDEN">Bị chặn</option>
                 <option value="DELETED">Đã ẩn</option>
               </select>
             )}
