@@ -77,6 +77,7 @@ class DocumentControllerTest {
                 .andExpect(jsonPath("$.code").value(1000))
                 .andExpect(jsonPath("$.result.id").value(documentId.toString()))
                 .andExpect(jsonPath("$.result.objectKey").value("documents/generated.pdf"))
-                .andExpect(jsonPath("$.result.status").value("PENDING"));
+                .andExpect(jsonPath("$.result.status").value("UNPUBLISHED"))
+                .andExpect(jsonPath("$.result.scanStatus").value("PENDING"));
     }
 }

@@ -151,6 +151,11 @@ class EmailVerificationConcurrencyTest {
         }
 
         @Bean
+        org.springframework.security.crypto.password.PasswordEncoder passwordEncoder() {
+            return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
+        }
+
+        @Bean
         EmailService emailService(OtpProperties properties) {
             return new EmailService(null, properties) {
                 @Override

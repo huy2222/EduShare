@@ -18,10 +18,12 @@ public class ManagedPermissionInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         for (var item : PermissionCatalog.ITEMS) {
             if (!item.available()) continue;
-            var permission = permissions.findAllByNameIn(java.util.Set.of(item.code())).stream().findFirst()
-                    .orElseGet(() -> permissions.save(Permission.builder()
-                            .name(item.code()).description(item.description()).build()));
-            if (java.util.Set.of("APPROVE_DOCUMENT", "APPROVE_POST").contains(item.code())) roles.findByName("MODERATOR").ifPresent(role -> role.getPermissions().add(permission));
+            var existing = permissions.findAllByNameIn(java.util.Set.of(item.code())).stream().findFirst();
+            var permission = existing.orElseGet(() -> permissions.save(Permission.builder()
+                    .name(item.code()).description(item.description()).build()));
+            if (existing.isEmpty() && java.util.Set.of("APPROVE_DOCUMENT", "APPROVE_POST").contains(item.code())) {
+                roles.findByName("MODERATOR").ifPresent(role -> role.getPermissions().add(permission));
+            }
             if (java.util.Set.of("DOCUMENT_VIEW", "DOCUMENT_UPLOAD", "DOCUMENT_DELETE_OWN", "DOCUMENT_EDIT_OWN", "PROFILE_VIEW_OWN", "PROFILE_UPDATE_OWN").contains(item.code())) {
                 roles.findByName("USER").ifPresent(role -> role.getPermissions().add(permission));
             }

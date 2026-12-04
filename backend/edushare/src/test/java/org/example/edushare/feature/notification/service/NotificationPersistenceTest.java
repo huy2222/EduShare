@@ -1,0 +1,72 @@
+package org.example.edushare.feature.notification.service;
+
+import jakarta.persistence.EntityManager;
+import org.example.edushare.common.exception.AppException;
+import org.example.edushare.feature.notification.entity.Notification;
+import org.example.edushare.feature.notification.entity.NotificationType;
+import org.example.edushare.feature.notification.repository.NotificationRepository;
+import org.example.edushare.feature.user.entity.User;
+import org.example.edushare.feature.user.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.security.test.context.support.WithMockUser;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@DataJpaTest
+@WithMockUser(username = "owner-notifications@example.com")
+class NotificationPersistenceTest {
+    @Autowired NotificationRepository notifications;
+    @Autowired UserRepository users;
+    @Autowired EntityManager entityManager;
+
+    private NotificationService service;
+    private User owner;
+    private User other;
+
+    @BeforeEach
+    void setUp() {
+        service = new NotificationService(notifications, users, null);
+        owner = users.save(User.builder().email("owner-notifications@example.com").build());
+        other = users.save(User.builder().email("other-notifications@example.com").build());
+    }
+
+    @Test
+    void listCountAndMarkReadAreScopedToTheSignedInAccount() {
+        Notification first = save(owner, "First");
+        Notification second = save(owner, "Second");
+        Notification someoneElses = save(other, "Private");
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(service.getMine()).extracting(item -> item.id())
+                .containsExactlyInAnyOrder(first.getId(), second.getId());
+        assertThat(service.unreadCount()).isEqualTo(2);
+        assertThatThrownBy(() -> service.markRead(someoneElses.getId()))
+                .isInstanceOf(AppException.class);
+
+        assertThat(service.markRead(first.getId()).read()).isTrue();
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(service.unreadCount()).isEqualTo(1);
+        assertThat(notifications.findById(someoneElses.getId()).orElseThrow().isRead()).isFalse();
+
+        service.markAllRead();
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(service.unreadCount()).isZero();
+        assertThat(notifications.findById(someoneElses.getId()).orElseThrow().isRead()).isFalse();
+    }
+
+    private Notification save(User recipient, String title) {
+        return notifications.save(Notification.builder()
+                .recipient(recipient)
+                .type(NotificationType.DOCUMENT_APPROVED)
+                .title(title)
+                .message(title)
+                .build());
+    }
+}

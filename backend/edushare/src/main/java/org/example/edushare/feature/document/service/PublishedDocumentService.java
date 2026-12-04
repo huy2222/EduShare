@@ -93,9 +93,9 @@ public class PublishedDocumentService {
                 profile == null || profile.getMajor() == null ? null : profile.getMajor().getName(),
                 uploader.getCreatedAt(), documents.countByUploaderIdAndStatusAndScanStatus(
                         uploader.getId(), DocumentStatus.PUBLISHED, ScanStatus.CLEAN));
-        var related = documents.findTop3BySubjectIdAndIdNotAndStatusAndScanStatusOrderByCreatedAtDescIdDesc(
+        var related = documents.findRelatedPublishedDocuments(
                         publishedVersion(document).getSubject().getId(), id,
-                        DocumentStatus.PUBLISHED, ScanStatus.CLEAN)
+                        DocumentStatus.PUBLISHED, ScanStatus.CLEAN, PageRequest.of(0, 3))
                 .stream().map(PublishedDocumentResponse::from).toList();
         return new Detail(PublishedDocumentResponse.from(document),
                 previewService.resolvePreviewObjectKey(publishedVersion(document)) != null, ratings(id), uploaderInfo, related);
