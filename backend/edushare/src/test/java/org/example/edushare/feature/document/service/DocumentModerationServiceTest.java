@@ -94,11 +94,9 @@ class DocumentModerationServiceTest {
 
     @Test
     void statsUseRepositoryCountsInsteadOfCurrentPageSize() {
-        when(documentRepository.countByStatus(DocumentStatus.UNPUBLISHED)).thenReturn(12L);
-        when(documentRepository.countByLatestVersionIsNullAndStatus(DocumentStatus.UNPUBLISHED)).thenReturn(12L);
-        when(versionRepository.countByStatus(DocumentVersionStatus.PENDING)).thenReturn(0L);
+        when(versionRepository.countByStatus(DocumentVersionStatus.PENDING)).thenReturn(12L);
         when(documentRepository.countByStatus(DocumentStatus.PUBLISHED)).thenReturn(1980L);
-        when(documentRepository.countByStatus(DocumentStatus.UNPUBLISHED)).thenReturn(150L);
+        when(versionRepository.countByStatus(DocumentVersionStatus.REJECTED)).thenReturn(150L);
         when(documentRepository.count()).thenReturn(4820L);
         when(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
                 eq(ModerationAction.APPROVED), any(), any())).thenReturn(38L);

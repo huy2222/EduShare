@@ -31,6 +31,8 @@ export const getModerationStats = () => apiGet('/admin/documents/stats')
 export const exportModerationDocuments = (filters = {}) =>
   apiGetBlob(`/admin/documents/export?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '' && value !== undefined && value !== null))}`)
 export const getModerationDocument = (id) => apiGet(`/admin/documents/${id}`)
+export const getDocumentAiModeration = (id) => apiGet(`/admin/documents/${id}/ai-moderation`)
+export const reanalyzeDocumentWithAi = (id) => apiPostJson(`/admin/documents/${id}/ai-moderation`, {})
 export const getModerationDocumentContent = (id) =>
   apiGetBlob(`/admin/documents/${id}/content`)
 export const getModerationDocumentPreview = (id) =>
@@ -47,5 +49,7 @@ export const getModerationPosts = (filters = {}) => {
 }
 export const getModerationPostStats = () => apiGet('/admin/posts/stats')
 export const getModerationPost = (id) => apiGet(`/admin/posts/${id}`)
+export const getPostAiModeration = (id) => apiGet(`/admin/posts/${id}/ai-moderation`)
+export const reanalyzePostWithAi = (id) => apiPostJson(`/admin/posts/${id}/ai-moderation`, {})
 export const moderatePost = (id, action, reason = '') =>
   apiPostJson(`/admin/posts/${id}/moderate`, { action, reason })

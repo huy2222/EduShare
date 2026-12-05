@@ -249,11 +249,12 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
               and d.status = :status and v.scanStatus = :scanStatus
             order by d.createdAt desc, d.id desc
             """)
-    List<Document> findTop3BySubjectIdAndIdNotAndStatusAndScanStatusOrderByCreatedAtDescIdDesc(
+    List<Document> findRelatedPublishedDocuments(
             @Param("subjectId") String subjectId,
             @Param("id") String id,
             @Param("status") DocumentStatus status,
-            @Param("scanStatus") ScanStatus scanStatus);
+            @Param("scanStatus") ScanStatus scanStatus,
+            Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = {"latestVersion", "publishedVersion"})

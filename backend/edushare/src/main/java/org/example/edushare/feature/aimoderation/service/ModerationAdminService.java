@@ -1,0 +1,102 @@
+package org.example.edushare.feature.aimoderation.service;
+
+import java.util.List;
+import org.example.edushare.common.exception.AppException;
+import org.example.edushare.common.exception.ErrorCode;
+import org.example.edushare.feature.aimoderation.config.ModerationSettings;
+import org.example.edushare.feature.aimoderation.dto.ModerationReportResponse;
+import org.example.edushare.feature.aimoderation.persistence.AiModerationDocumentResultRepository;
+import org.example.edushare.feature.aimoderation.persistence.AiModerationReport;
+import org.example.edushare.feature.aimoderation.persistence.AiModerationReportRepository;
+import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.post.repository.PostRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
+
+@Service
+public class ModerationAdminService {
+    private final PostRepository posts;
+    private final DocumentRepository documents;
+    private final AiModerationReportRepository reports;
+    private final AiModerationDocumentResultRepository results;
+    private final ModerationSnapshotService snapshots;
+    private final ModerationQueueService queue;
+    private final ModerationSettings settings;
+    private final ObjectMapper mapper;
+
+    public ModerationAdminService(PostRepository posts, DocumentRepository documents,
+            AiModerationReportRepository reports, AiModerationDocumentResultRepository results,
+            ModerationSnapshotService snapshots, ModerationQueueService queue,
+            ModerationSettings settings, ObjectMapper mapper) {
+        this.posts = posts; this.documents = documents; this.reports = reports;
+        this.results = results; this.snapshots = snapshots; this.queue = queue;
+        this.settings = settings; this.mapper = mapper;
+    }
+
+    @Transactional(readOnly = true)
+    public ModerationReportResponse post(String postId) {
+        var post = posts.findDetailedById(postId).orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        var version = post.getLatestVersion();
+        if (version == null) return null;
+        String fingerprint = snapshots.post(version);
+        return reports.findByPostVersionIdOrderByCreatedAtDesc(version.getId()).stream()
+                .filter(item -> item.getSnapshotHash().equals(fingerprint))
+                .findFirst().map(this::toResponse).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public ModerationReportResponse document(String documentId) {
+        var document = documents.findDetailedById(documentId)
+                .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));
+        var version = document.getLatestVersion();
+        if (version == null) return null;
+        String fingerprint = snapshots.document(version);
+        return reports.findByDocumentVersionIdOrderByCreatedAtDesc(version.getId()).stream()
+                .filter(item -> item.getSnapshotHash().equals(fingerprint))
+                .findFirst().map(this::toResponse).orElse(null);
+    }
+
+    @Transactional
+    public ModerationReportResponse reanalyzePost(String postId) {
+        requireEnabled();
+        var post = posts.findDetailedById(postId).orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        if (post.getLatestVersion() == null) throw new AppException(ErrorCode.INVALID_REQUEST);
+        var report = queue.reanalyzePost(post.getLatestVersion().getId());
+        if (report == null) throw new AppException(ErrorCode.INVALID_REQUEST);
+        return toResponse(report);
+    }
+
+    @Transactional
+    public ModerationReportResponse reanalyzeDocument(String documentId) {
+        requireEnabled();
+        var document = documents.findDetailedById(documentId)
+                .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));
+        if (document.getLatestVersion() == null) throw new AppException(ErrorCode.INVALID_REQUEST);
+        var report = queue.reanalyzeDocument(document.getLatestVersion().getId());
+        if (report == null) throw new AppException(ErrorCode.INVALID_REQUEST);
+        return toResponse(report);
+    }
+
+    private void requireEnabled() {
+        if (!settings.isEnabled()) throw new AppException(ErrorCode.INVALID_REQUEST);
+    }
+
+    private ModerationReportResponse toResponse(AiModerationReport report) {
+        var items = results.findByReportId(report.getId()).stream().map(item ->
+                new ModerationReportResponse.DocumentResult(item.getDocumentVersionId(),
+                        item.getPdfSha256(), item.getPdfPages(), item.isSentToProvider(),
+                        item.getStatus(), item.getRiskLevel(), item.getSummary(),
+                        parse(item.getChecksJson()), parse(item.getFindingsJson()),
+                        item.getRecommendation(), item.getLimitations())).toList();
+        return new ModerationReportResponse(report.getId(), report.getTargetType().name(),
+                report.getProvider(), report.getModel(), report.getPromptVersion(),
+                report.getStatus(), report.getRiskLevel(), report.getSummary(),
+                parse(report.getChecksJson()), parse(report.getFindingsJson()),
+                report.getRecommendation(), parse(report.getScopeJson()), report.getLimitations(),
+                report.getErrorMessage(), report.getInputTokens(), report.getOutputTokens(),
+                report.getProcessingMillis(), report.getCreatedAt(), items);
+    }
+
+    private Object parse(String json) { return json == null ? null : mapper.readValue(json, Object.class); }
+}

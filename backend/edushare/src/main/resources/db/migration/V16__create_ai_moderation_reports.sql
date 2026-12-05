@@ -1,0 +1,58 @@
+CREATE TABLE ai_moderation_reports (
+    id VARCHAR(255) NOT NULL PRIMARY KEY,
+    target_type VARCHAR(20) NOT NULL,
+    post_version_id VARCHAR(255) NULL,
+    document_version_id VARCHAR(255) NULL,
+    snapshot_hash VARCHAR(64) NOT NULL,
+    dedupe_key VARCHAR(64) NOT NULL,
+    provider VARCHAR(40) NOT NULL,
+    model VARCHAR(100) NOT NULL,
+    prompt_version VARCHAR(40) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    risk_level VARCHAR(20) NOT NULL,
+    summary TEXT NULL,
+    checks_json TEXT NULL,
+    findings_json TEXT NULL,
+    recommendation TEXT NULL,
+    scope_json TEXT NULL,
+    limitations TEXT NULL,
+    error_message VARCHAR(500) NULL,
+    input_tokens INT NULL,
+    output_tokens INT NULL,
+    processing_millis BIGINT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    next_attempt_at DATETIME(6) NULL,
+    claimed_at DATETIME(6) NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
+    lock_version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_ai_report_post_version FOREIGN KEY (post_version_id) REFERENCES post_versions(id),
+    CONSTRAINT fk_ai_report_document_version FOREIGN KEY (document_version_id) REFERENCES document_versions(id),
+    CONSTRAINT ck_ai_report_target CHECK (
+        (target_type = 'POST' AND post_version_id IS NOT NULL AND document_version_id IS NULL)
+        OR (target_type = 'DOCUMENT' AND document_version_id IS NOT NULL AND post_version_id IS NULL)
+    ),
+    INDEX idx_ai_report_post (post_version_id, created_at),
+    INDEX idx_ai_report_document (document_version_id, created_at),
+    INDEX idx_ai_report_queue (status, next_attempt_at, created_at),
+    CONSTRAINT uk_ai_report_dedupe UNIQUE (dedupe_key)
+);
+
+CREATE TABLE ai_moderation_document_results (
+    id VARCHAR(255) NOT NULL PRIMARY KEY,
+    report_id VARCHAR(255) NOT NULL,
+    document_version_id VARCHAR(255) NOT NULL,
+    pdf_sha256 VARCHAR(64) NULL,
+    pdf_pages INT NULL,
+    sent_to_provider BOOLEAN NOT NULL DEFAULT FALSE,
+    status VARCHAR(20) NOT NULL,
+    risk_level VARCHAR(20) NOT NULL,
+    summary TEXT NULL,
+    checks_json TEXT NULL,
+    findings_json TEXT NULL,
+    recommendation TEXT NULL,
+    limitations TEXT NULL,
+    CONSTRAINT fk_ai_result_report FOREIGN KEY (report_id) REFERENCES ai_moderation_reports(id),
+    CONSTRAINT fk_ai_result_document_version FOREIGN KEY (document_version_id) REFERENCES document_versions(id),
+    INDEX idx_ai_result_report (report_id)
+);

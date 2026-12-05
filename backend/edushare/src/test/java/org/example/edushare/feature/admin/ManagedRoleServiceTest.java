@@ -76,6 +76,7 @@ class ManagedRoleServiceTest {
     @Test void seedsExistingModeratorPermissionOnceAndKeepsLaterChanges() {
         // Initializer is idempotent: removed grants must not be restored on startup.
         Role moderator = role("MODERATOR");
+        initializer.run(null);
         service.configure(moderator.getId(), Set.of("USER_VIEW"));
         initializer.run(null);
         assertThat(service.detail(moderator.getId()).permissions()).containsExactly("USER_VIEW");

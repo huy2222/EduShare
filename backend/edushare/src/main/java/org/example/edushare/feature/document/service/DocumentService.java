@@ -180,8 +180,9 @@ public class DocumentService {
         long ratingSum = ratings.stream().mapToLong(row -> (long) row.getStars() * row.getTotal()).sum();
         var related = (document.getStatus() == DocumentStatus.PUBLISHED || document.getPublishedVersion() != null)
                 && document.getScanStatus() == ScanStatus.CLEAN
-                ? documentRepository.findTop3BySubjectIdAndIdNotAndStatusAndScanStatusOrderByCreatedAtDescIdDesc(
-                        document.getSubject().getId(), documentId, DocumentStatus.PUBLISHED, ScanStatus.CLEAN)
+                ? documentRepository.findRelatedPublishedDocuments(
+                        document.getSubject().getId(), documentId, DocumentStatus.PUBLISHED, ScanStatus.CLEAN,
+                        PageRequest.of(0, 3))
                 .stream().map(MyDocumentResponse::from).toList()
                 : List.<MyDocumentResponse>of();
         List<MyDocumentHistoryResponse> history = new ArrayList<>();

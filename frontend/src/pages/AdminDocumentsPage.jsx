@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AiModerationPanel from "../components/AiModerationPanel";
 import {
   AdminIcon,
   LoadingOverlay,
@@ -675,6 +676,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                 </div>
               </main>
               <aside className="moderation-info-column">
+                <AiModerationPanel kind="document" targetId={detail.id} canRetry={isModeration && detail.status === "PENDING"} previewUrl={previewUrl} />
                 <section className="moderation-info-card">
                   <h3>▣ &nbsp;Thông tin tệp</h3>
                   <dl>

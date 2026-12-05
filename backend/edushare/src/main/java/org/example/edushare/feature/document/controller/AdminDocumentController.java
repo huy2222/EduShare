@@ -13,6 +13,7 @@ import org.example.edushare.infrastructure.storage.R2StorageService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -111,7 +112,7 @@ public class AdminDocumentController {
                 .contentType(mediaType)
                 .contentLength(object.asByteArray().length)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"" + document.getFileName().replace("\"", "") + "\"")
+                        inlineDisposition(document.getFileName()))
                 .body(object.asByteArray());
     }
 
@@ -130,8 +131,12 @@ public class AdminDocumentController {
                 .contentType(MediaType.APPLICATION_PDF)
                 .contentLength(object.asByteArray().length)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "inline; filename=\"preview-" + document.getFileName().replace("\"", "") + ".pdf\"")
+                        inlineDisposition("preview-" + document.getFileName() + ".pdf"))
                 .body(object.asByteArray());
+    }
+
+    static String inlineDisposition(String filename) {
+        return ContentDisposition.inline().filename(filename, StandardCharsets.UTF_8).build().toString();
     }
 
     @PostMapping("/{id}/moderate")
