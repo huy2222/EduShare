@@ -18,6 +18,10 @@ vi.mock('../services/adminApi', () => ({
   getModerationDocuments: vi.fn(),
   getModerationStats: vi.fn(),
   getModerationDocument: vi.fn(),
+  getDocumentAiModeration: vi.fn(),
+  reanalyzeDocumentWithAi: vi.fn(),
+  getPostAiModeration: vi.fn(),
+  reanalyzePostWithAi: vi.fn(),
   getModerationDocumentPreview: vi.fn(),
   exportModerationDocuments: vi.fn(),
   moderateDocument: vi.fn(),
@@ -40,6 +44,8 @@ function open(path) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.getDocumentAiModeration.mockResolvedValue({ result: null })
+  api.getPostAiModeration.mockResolvedValue({ result: null })
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }

@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": {"type": "string"},
+    "checks": {
+      "type": "object",
+      "properties": {
+        "educationalRelevance": {"type": "string", "enum": ["PASS", "WARNING", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]},
+        "spam": {"type": "string", "enum": ["PASS", "WARNING", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]},
+        "inappropriateContent": {"type": "string", "enum": ["PASS", "WARNING", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]},
+        "titleConsistency": {"type": "string", "enum": ["PASS", "WARNING", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]},
+        "descriptionConsistency": {"type": "string", "enum": ["PASS", "WARNING", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]},
+        "subjectConsistency": {"type": "string", "enum": ["PASS", "WARNING", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]},
+        "documentTypeConsistency": {"type": "string", "enum": ["PASS", "WARNING", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]},
+        "personalInformation": {"type": "string", "enum": ["PASS", "WARNING", "FAIL", "UNKNOWN", "NOT_APPLICABLE"]}
+      },
+      "required": ["educationalRelevance", "spam", "inappropriateContent", "titleConsistency", "descriptionConsistency", "subjectConsistency", "documentTypeConsistency", "personalInformation"]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "category": {"type": "string"},
+          "severity": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH"]},
+          "source": {"type": "string", "enum": ["POST", "DOCUMENT"]},
+          "pageNumber": {"type": "integer", "minimum": 1},
+          "description": {"type": "string"},
+          "evidence": {"type": "string"}
+        },
+        "required": ["category", "severity", "source", "description", "evidence"]
+      }
+    },
+    "recommendation": {"type": "string"}
+  },
+  "required": ["summary", "checks", "findings", "recommendation"]
+}

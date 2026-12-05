@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import org.springframework.transaction.annotation.Transactional;
 
 public interface DocumentVersionRepository extends JpaRepository<DocumentVersion, String> {
+    List<DocumentVersion> findAllByStatusAndScanStatus(DocumentVersionStatus status, ScanStatus scanStatus);
 
     @EntityGraph(attributePaths = {"document", "subject", "subject.faculty"})
     List<DocumentVersion> findAllByDocumentIdOrderByVersionNumberDesc(String documentId);

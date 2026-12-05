@@ -1,0 +1,3 @@
+Kiểm tra educationalRelevance, spam, inappropriateContent, titleConsistency, descriptionConsistency, subjectConsistency, documentTypeConsistency, personalInformation.
+PASS khi có bằng chứng phù hợp; WARNING khi cần admin kiểm tra; FAIL khi có dấu hiệu rõ; UNKNOWN khi không đủ dữ liệu; NOT_APPLICABLE khi tiêu chí không áp dụng.
+Tóm tắt tài liệu và nêu vấn đề cùng trang tham khảo nếu có thể. Đưa ra khuyến nghị hỗ trợ admin, không đưa ra quyết định cuối cùng.

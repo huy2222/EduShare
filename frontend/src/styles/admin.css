@@ -2062,3 +2062,24 @@
   .admin-post-review-state { margin-left: auto; }
   .admin-post-review-aside { grid-template-columns: 1fr; }
 }
+.ai-moderation-panel { background: #fff; border: 1px solid #dbe3ee; border-radius: 14px; padding: 18px; margin-bottom: 18px; color: #243247; overflow-wrap: anywhere; }
+.ai-moderation-panel header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.ai-moderation-panel h3, .ai-moderation-panel h4 { margin: 0 0 7px; }
+.ai-moderation-panel header small, .ai-moderation-document small { display: block; color: #637083; }
+.ai-moderation-panel button { border: 1px solid #9db6d4; background: #f3f8ff; color: #174b80; border-radius: 8px; padding: 8px 11px; cursor: pointer; white-space: nowrap; }
+.ai-moderation-panel button:disabled { opacity: .55; cursor: default; }
+.ai-moderation-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ai-moderation-meta span { background: #f1f5f9; border-radius: 6px; padding: 5px 8px; font-size: .85rem; }
+.ai-moderation-checks { margin: 0 0 12px; }
+.ai-moderation-checks div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #edf1f5; }
+.ai-moderation-checks dd { margin: 0; font-weight: 600; }
+.ai-risk-high, .ai-check-fail { color: #a52121; }
+.ai-risk-medium, .ai-check-warning, .ai-check-unknown { color: #95620a; }
+.ai-risk-low, .ai-check-pass { color: #176c3c; }
+.ai-moderation-document { border-top: 1px solid #e5ebf1; padding: 12px 0; }
+.ai-moderation-findings { padding-left: 20px; }
+.ai-moderation-findings li { margin-bottom: 10px; }
+.ai-moderation-findings p { margin: 4px 0; }
+.ai-moderation-findings small { display: block; }
+.ai-moderation-findings a { display: inline-block; margin-top: 4px; }
+.ai-moderation-limit, .ai-moderation-error { color: #8d4a10; background: #fff8ed; padding: 8px; border-radius: 7px; }

@@ -32,6 +32,7 @@ public class PostModerationDetailResponse {
     public record Image(String id, String imageUrl, Integer displayOrder) {}
     public record Document(
             String id,
+            String documentVersionId,
             String title,
             Integer displayOrder,
             String fileName,
@@ -74,6 +75,7 @@ public class PostModerationDetailResponse {
                             var previewStatus = document.getPreviewStatus();
                             return new Document(
                                     document.getId(),
+                                    document.getLatestVersion() == null ? null : document.getLatestVersion().getId(),
                                     document.getTitle(),
                                     link.getDisplayOrder(),
                                     document.getFileName(),
