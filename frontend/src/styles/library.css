@@ -44,6 +44,7 @@
 .document-card__type--EXAM { background: #ffe0dd; color: #b42620; }
 .document-card__type--PROJECT { background: #e2ecfc; color: #294e80; }
 .document-card__type--TEXTBOOK { background: #edf0f3; color: #394454; }
+.document-card__type--COURSE_OUTLINE { background: #e8e5fb; color: #5342a0; }
 .library-page .document-card__rating { font-size: .8rem; }
 .library-page .document-card__author { gap: 6px; font-size: .77rem; padding: 20px 0; }
 .library-page .document-card__author > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

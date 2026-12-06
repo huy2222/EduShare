@@ -106,7 +106,13 @@ class LibrarySubjectControllerTest {
     @Test
     void documentFiltersCombineCorrectlyAndSupportSortingAndPaginationWithoutLeakingUnpublishedFiles() throws Exception {
         Document exam = document("Java đề thi", java, DocumentType.EXAM, 50, 4);
-        document("Java bài giảng", java, DocumentType.LECTURE_NOTE, 5, 5);
+        exam.getPublishedVersion().setSemester(Semester.FIRST);
+        exam.getPublishedVersion().setAcademicYear("2026-2027");
+        documentVersions.saveAndFlush(exam.getPublishedVersion());
+        Document lecture = document("Java bài giảng", java, DocumentType.LECTURE_NOTE, 5, 5);
+        lecture.getPublishedVersion().setSemester(Semester.SECOND);
+        lecture.getPublishedVersion().setAcademicYear("2025-2026");
+        documentVersions.saveAndFlush(lecture.getPublishedVersion());
         document("Java SQL", sql, DocumentType.EXAM, 100, 5);
         Document pending = document("Java bí mật", java, DocumentType.EXAM, 1000, 5);
         pending.setStatus(DocumentStatus.UNPUBLISHED);
@@ -114,11 +120,21 @@ class LibrarySubjectControllerTest {
 
         mvc.perform(get(ROOT + "/documents").param("query", "Java").param("subjectId", java.getId())
                         .param("facultyId", faculty.getId()).param("majorId", major.getId())
-                        .param("documentType", "EXAM").param("fileType", "PDF"))
+                        .param("documentType", "EXAM").param("fileType", "PDF")
+                        .param("semester", "FIRST").param("academicYear", "2026-2027"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.result.total").value(1))
                 .andExpect(jsonPath("$.result.items[0].id").value(exam.getId().toString()))
                 .andExpect(jsonPath("$.result.items[0].subjectId").value(java.getId()))
+                .andExpect(jsonPath("$.result.items[0].semester").value("FIRST"))
+                .andExpect(jsonPath("$.result.items[0].academicYear").value("2026-2027"))
                 .andExpect(jsonPath("$.result.items[0].objectKey").doesNotExist());
+        mvc.perform(get(ROOT + "/documents").param("subjectId", java.getId())
+                        .param("semester", "SECOND").param("academicYear", "2025-2026"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.result.total").value(1))
+                .andExpect(jsonPath("$.result.items[0].id").value(lecture.getId()));
+        mvc.perform(get(ROOT + "/documents").param("subjectId", java.getId())
+                        .param("semester", "FIRST").param("academicYear", "2025-2026"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.result.total").value(0));
         mvc.perform(get(ROOT + "/documents").param("subjectId", java.getId()).param("sort", "popular").param("size", "1"))
                 .andExpect(jsonPath("$.result.total").value(2)).andExpect(jsonPath("$.result.hasNext").value(true))
                 .andExpect(jsonPath("$.result.items[0].id").value(exam.getId().toString()));

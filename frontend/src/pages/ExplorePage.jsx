@@ -8,11 +8,11 @@ import useBrowseParams from '../hooks/useBrowseParams'
 import useLibraryData from '../hooks/useLibraryData'
 import { getAcademicCatalog } from '../services/academicApi'
 import { getPublishedDocuments } from '../services/libraryApi'
-import { documentTypes, formatDocumentNumber } from '../services/documentDisplay'
+import { documentTypes, formatDocumentNumber, getAcademicYearOptions, semesterLabels } from '../services/documentDisplay'
 
 export default function ExplorePage(props) {
   const { params, page, update } = useBrowseParams()
-  const filters = { query: params.get('query') || '', facultyId: params.get('facultyId') || '', majorId: params.get('majorId') || '', documentType: params.get('documentType') || '', fileType: params.get('fileType') || '', subjectId: params.get('subjectId') || '' }
+  const filters = { query: params.get('query') || '', facultyId: params.get('facultyId') || '', majorId: params.get('majorId') || '', documentType: params.get('documentType') || '', fileType: params.get('fileType') || '', subjectId: params.get('subjectId') || '', semester: params.get('semester') || '', academicYear: params.get('academicYear') || '' }
   const sort = params.get('sort') || 'newest'
   const filterKey = JSON.stringify(filters)
   const [draft, setDraft] = useState(filters)
@@ -50,6 +50,20 @@ export default function ExplorePage(props) {
           <select aria-label="Định dạng" value={draft.fileType} onChange={(event) => setDraft({ ...draft, fileType: event.target.value })}>
             <option value="">Tất cả định dạng</option>
             {['PDF', 'DOC', 'DOCX', 'PPT', 'PPTX', 'XLS', 'XLSX'].map((type) => <option key={type}>{type}</option>)}
+          </select>
+        </label>
+        <label className="library-select">
+          <span className="sr-only">Học kỳ</span>
+          <select aria-label="Học kỳ" value={draft.semester} onChange={(event) => setDraft({ ...draft, semester: event.target.value })}>
+            <option value="">Tất cả học kỳ</option>
+            {Object.entries(semesterLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label className="library-select">
+          <span className="sr-only">Năm học</span>
+          <select aria-label="Năm học" value={draft.academicYear} onChange={(event) => setDraft({ ...draft, academicYear: event.target.value })}>
+            <option value="">Tất cả năm học</option>
+            {getAcademicYearOptions().map((year) => <option key={year} value={year}>{year.replace('-', '–')}</option>)}
           </select>
         </label>
         <button className="library-button library-button--primary" type="submit"><LibraryIcon name="filter" />Lọc kết quả</button>

@@ -3,16 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import { getAcademicCatalog } from '../services/academicApi'
 import { getMyDocumentDetail, submitMyDocumentForReview, updateMyDocument } from '../services/documentApi'
-import { documentTypes, formatDocumentSize } from '../services/documentDisplay'
+import { documentTypeOptions, getAcademicYearOptions, formatDocumentSize } from '../services/documentDisplay'
 import '../styles/upload.css'
 import '../styles/edit-document.css'
-
-const documentTypeOptions = [
-  ['LECTURE_NOTE', 'Bài giảng / Slide'],
-  ['EXAM', 'Đề thi / Kiểm tra'],
-  ['SUMMARY', 'Tóm tắt / Ghi chép'],
-  ['TEXTBOOK', 'Giáo trình / Đề cương'],
-]
 
 function EditIcon({ name, size = 20 }) {
   const paths = {
@@ -45,6 +38,8 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [documentType, setDocumentType] = useState('LECTURE_NOTE')
+  const [semester, setSemester] = useState('')
+  const [academicYear, setAcademicYear] = useState('')
   const [facultyId, setFacultyId] = useState('')
   const [majorId, setMajorId] = useState('')
   const [subjectId, setSubjectId] = useState('')
@@ -66,6 +61,8 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
         setTitle(currentDocument.title || '')
         setDescription(currentDocument.description || '')
         setDocumentType(currentDocument.documentType || 'LECTURE_NOTE')
+        setSemester(currentDocument.semester || '')
+        setAcademicYear(currentDocument.academicYear || '')
         setFacultyId(selection ? String(selection.faculty.id) : '')
         setMajorId(selection ? String(selection.major.id) : '')
         setSubjectId(selection ? String(selection.subject.id) : '')
@@ -87,6 +84,8 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
       || title !== document?.title
       || description !== (document?.description || '')
       || documentType !== document?.documentType
+      || semester !== (document?.semester || '')
+      || academicYear !== (document?.academicYear || '')
       || selectedSubject?.code !== document?.subjectCode,
   )
   const canSave = useMemo(() => Boolean(title.trim() && facultyId && majorId && subjectId && (selectedFile ? selectedFile.size <= 25 * 1024 * 1024 : true)), [title, facultyId, majorId, subjectId, selectedFile])
@@ -110,6 +109,7 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
 
   const metadata = {
     title: title.trim(), description: description.trim() || null, documentType,
+    semester: semester || null, academicYear: academicYear || null,
     facultyId, majorId, subjectId,
   }
 
@@ -145,7 +145,7 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
         {!loading && !error && document && <form className="upload-layout edit-document-layout" onSubmit={handleSubmit}>
           <div className="upload-layout__main">
             <section className="upload-card upload-file-card edit-current-file-card"><div className="upload-card__topline"><div className="upload-card-heading"><span className="upload-card-heading__icon upload-card-heading__icon--blue"><EditIcon name="file" size={22} /></span><div><h2>Tệp tài liệu</h2><p>Đang sử dụng tệp hiện tại hoặc chọn tệp mới để thay thế</p></div></div><span className="upload-required-pill edit-document-optional-pill">Không bắt buộc</span></div><div className="edit-current-file"><span className="edit-current-file__type">{document.fileType || 'FILE'}</span><div><strong>{document.fileName}</strong><small>{formatDocumentSize(document.fileSize)} · Tệp hiện tại</small></div><span className="edit-current-file__state"><EditIcon name="check" size={16} /> Đang sử dụng</span></div><label className="edit-replace-file" htmlFor="edit-document-file"><input accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" className="upload-file-input" id="edit-document-file" onChange={(event) => setSelectedFile(event.target.files?.[0] || null)} type="file" /><span className="edit-replace-file__icon"><EditIcon name="upload" size={24} /></span><span><strong>{selectedFile ? selectedFile.name : 'Chọn tệp mới để thay thế'}</strong><small>{selectedFile ? `${formatDocumentSize(selectedFile.size)} · Tệp mới đã chọn` : 'Tối đa 25MB · PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT'}</small></span></label>{selectedFile && <button className="edit-clear-file" onClick={() => setSelectedFile(null)} type="button"><EditIcon name="close" size={14} /> Bỏ tệp mới</button>}</section>
-            <section className="upload-card upload-details-card"><div className="upload-card-heading"><span className="upload-card-heading__icon upload-card-heading__icon--violet"><EditIcon name="file" size={22} /></span><div><h2>Thông tin chi tiết</h2><p>Các trường hiện tại đã được điền sẵn để bạn cập nhật.</p></div></div><div className="upload-fields"><label className="upload-field"><span>Tiêu đề tài liệu <b>*</b></span><input value={title} onChange={(event) => setTitle(event.target.value)} required type="text" /></label><label className="upload-field"><span className="upload-field__label-row"><span>Mô tả tài liệu</span><small>Không bắt buộc</small></span><textarea rows="4" value={description} onChange={(event) => setDescription(event.target.value)} /></label><div className="upload-select-grid"><label className="upload-field"><span>Khoa <b>*</b></span><select onChange={handleFacultyChange} value={facultyId}><option value="">Chọn khoa</option>{catalog.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}</select></label><label className="upload-field"><span>Ngành <b>*</b></span><select disabled={!facultyId} onChange={handleMajorChange} value={majorId}><option value="">Chọn ngành</option>{availableMajors.map((major) => <option key={major.id} value={major.id}>{major.name}</option>)}</select></label><label className="upload-field"><span>Môn học <b>*</b></span><select disabled={!majorId} onChange={(event) => setSubjectId(event.target.value)} value={subjectId}><option value="">Chọn môn học</option>{availableSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} - {subject.name}</option>)}</select></label></div><fieldset className="upload-document-types"><legend>Loại tài liệu <b>*</b></legend><div className="upload-document-types__grid">{documentTypeOptions.map(([value, label]) => <label className={`upload-document-type${documentType === value ? ' upload-document-type--active' : ''}`} key={value}><input checked={documentType === value} name="documentType" onChange={() => setDocumentType(value)} type="radio" value={value} /><EditIcon name="file" size={18} /><span>{label}</span></label>)}</div></fieldset><section className="edit-change-warning"><span><EditIcon name="alert" size={19} /></span><p><strong>{selectedFile ? 'Tệp mới sẽ được quét virus lại' : 'Lưu ý khi chỉnh sửa'}</strong><br />{selectedFile ? 'Sau khi thay file, tài liệu sẽ quay lại trạng thái chờ quét và kiểm duyệt.' : 'Thay đổi nội dung có thể cần được ban kiểm duyệt xem xét lại.'}</p></section></div></section>
+            <section className="upload-card upload-details-card"><div className="upload-card-heading"><span className="upload-card-heading__icon upload-card-heading__icon--violet"><EditIcon name="file" size={22} /></span><div><h2>Thông tin chi tiết</h2><p>Các trường hiện tại đã được điền sẵn để bạn cập nhật.</p></div></div><div className="upload-fields"><label className="upload-field"><span>Tiêu đề tài liệu <b>*</b></span><input value={title} onChange={(event) => setTitle(event.target.value)} required type="text" /></label><label className="upload-field"><span className="upload-field__label-row"><span>Mô tả tài liệu</span><small>Không bắt buộc</small></span><textarea rows="4" value={description} onChange={(event) => setDescription(event.target.value)} /></label><div className="upload-select-grid"><label className="upload-field"><span>Khoa <b>*</b></span><select onChange={handleFacultyChange} value={facultyId}><option value="">Chọn khoa</option>{catalog.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}</select></label><label className="upload-field"><span>Ngành <b>*</b></span><select disabled={!facultyId} onChange={handleMajorChange} value={majorId}><option value="">Chọn ngành</option>{availableMajors.map((major) => <option key={major.id} value={major.id}>{major.name}</option>)}</select></label><label className="upload-field"><span>Môn học <b>*</b></span><select disabled={!majorId} onChange={(event) => setSubjectId(event.target.value)} value={subjectId}><option value="">Chọn môn học</option>{availableSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} - {subject.name}</option>)}</select></label></div><fieldset className="upload-document-types"><legend>Loại tài liệu <b>*</b></legend><div className="upload-document-types__grid">{documentTypeOptions.map(({ value, label }) => <label className={`upload-document-type${documentType === value ? ' upload-document-type--active' : ''}`} key={value}><input checked={documentType === value} name="documentType" onChange={() => setDocumentType(value)} type="radio" value={value} /><EditIcon name="file" size={18} /><span>{label}</span></label>)}</div></fieldset><div className="upload-semester-grid"><label className="upload-field"><span>Học kỳ</span><select value={semester} onChange={(event) => setSemester(event.target.value)}><option value="">Không chọn</option><option value="FIRST">Học kỳ 1</option><option value="SECOND">Học kỳ 2</option><option value="SUMMER">Học kỳ hè</option></select></label><label className="upload-field"><span>Năm học</span><select value={academicYear} onChange={(event) => setAcademicYear(event.target.value)}><option value="">Không chọn</option>{getAcademicYearOptions().map((year) => <option key={year} value={year}>{year.replace('-', '–')}</option>)}</select></label></div><section className="edit-change-warning"><span><EditIcon name="alert" size={19} /></span><p><strong>{selectedFile ? 'Tệp mới sẽ được quét virus lại' : 'Lưu ý khi chỉnh sửa'}</strong><br />{selectedFile ? 'Sau khi thay file, tài liệu sẽ quay lại trạng thái chờ quét và kiểm duyệt.' : 'Thay đổi nội dung có thể cần được ban kiểm duyệt xem xét lại.'}</p></section></div></section>
             <div className="edit-form-actions"><Link className="edit-cancel-button" to={`/my-documents/${id}`}>Hủy bỏ</Link><button className="edit-save-draft-button" disabled={!canSave || !hasChanges} onClick={() => saveChanges(false)} type="button">Lưu bản nháp</button><button className="upload-button upload-button--submit" disabled={!canSave || !hasChanges} type="submit"><EditIcon name="check" size={19} /> Lưu &amp; gửi duyệt</button></div>
             {message && <p className="edit-document-message" role="status">{message}</p>}
           </div>

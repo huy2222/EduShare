@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import UploadPage from './UploadPage'
 import { getAcademicCatalog, getDocumentScanStatus, uploadDocument } from '../services/documentApi'
+import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
 
 vi.mock('../services/documentApi', () => ({
   getAcademicCatalog: vi.fn(),
@@ -51,6 +52,12 @@ describe('UploadPage', () => {
     await screen.findByRole('option', { name: 'Khoa Công nghệ Thông tin' })
     const submitButton = screen.getByRole('button', { name: 'Gửi tài liệu' })
     expect(submitButton).toBeDisabled()
+    expect(screen.getAllByRole('radio')).toHaveLength(documentTypeOptions.length)
+    expect(screen.getByRole('radio', { name: 'Giáo trình' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Đề cương' }))
+    const yearSelect = screen.getByLabelText('Năm học')
+    expect(yearSelect.tagName).toBe('SELECT')
+    fireEvent.change(yearSelect, { target: { value: getAcademicYearOptions()[1] } })
 
     fireEvent.change(screen.getByLabelText(/Tiêu đề tài liệu/), {
       target: { value: 'Slide Cấu trúc dữ liệu' },
@@ -70,9 +77,9 @@ describe('UploadPage', () => {
       {
         title: 'Slide Cấu trúc dữ liệu',
         description: null,
-        documentType: 'LECTURE_NOTE',
+        documentType: 'COURSE_OUTLINE',
         semester: 'FIRST',
-        academicYear: '2024-2025',
+        academicYear: getAcademicYearOptions()[1],
         facultyId: 'faculty-id',
         majorId: 'major-id',
         subjectId: 'subject-id',

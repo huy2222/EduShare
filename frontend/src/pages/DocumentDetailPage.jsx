@@ -4,7 +4,7 @@ import DocumentComments from '../components/DocumentComments'
 import DocumentPreview from '../components/DocumentPreview'
 import DocumentSidebar from '../components/DocumentSidebar'
 import Toast, { useToast } from '../components/Toast'
-import { formatDocumentDate, formatDocumentNumber, formatDocumentSize } from '../services/documentDisplay'
+import { formatDocumentDate, formatDocumentNumber, formatDocumentSize, semesterLabels } from '../services/documentDisplay'
 import {
   downloadPublishedDocument,
   getDocumentViewer,
@@ -154,7 +154,10 @@ function DocumentDetail({ id, authenticated, currentUser, onLogout }) {
               <div>
                 <div className="reader-tags">
                   <Link to={document.subjectId ? `/subjects/${document.subjectId}` : `/explore?${new URLSearchParams({ query: document.subjectCode })}`}>{document.subjectName} ({document.subjectCode})</Link>
-                  <span>{document.fileType}</span><span className="reader-approved">✓ Đã duyệt</span>
+                  <span>{document.fileType}</span>
+                  {document.semester && <span>{semesterLabels[document.semester] || document.semester}</span>}
+                  {document.academicYear && <span>{document.academicYear}</span>}
+                  <span className="reader-approved">✓ Đã duyệt</span>
                 </div>
                 <h1>{document.title}</h1>
                 <p className="reader-byline">

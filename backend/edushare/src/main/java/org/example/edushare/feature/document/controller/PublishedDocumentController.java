@@ -14,6 +14,7 @@ import org.example.edushare.feature.document.service.PublishedDocumentService;
 import org.example.edushare.feature.academic.service.LibraryBrowseService;
 import org.example.edushare.feature.document.entity.DocumentType;
 import org.example.edushare.feature.document.entity.FileType;
+import org.example.edushare.feature.document.entity.Semester;
 import org.example.edushare.feature.document.service.PublishedDocumentService.*;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
@@ -52,8 +53,10 @@ public class PublishedDocumentController {
             @RequestParam(defaultValue = "12") int size, @RequestParam(defaultValue = "newest") String sort,
             @RequestParam(required = false) String facultyId, @RequestParam(required = false) String majorId,
             @RequestParam(required = false) String subjectId, @RequestParam(required = false) DocumentType documentType,
-            @RequestParam(required = false) FileType fileType) {
-        return response(browseService.documents(query, facultyId, majorId, subjectId, documentType, fileType, sort, page, size));
+            @RequestParam(required = false) FileType fileType,
+            @RequestParam(required = false) Semester semester, @RequestParam(required = false) String academicYear) {
+        return response(browseService.documents(query, facultyId, majorId, subjectId, documentType, fileType,
+                semester, academicYear, sort, page, size));
     }
 
     @GetMapping("/documents/{id}")
