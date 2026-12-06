@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
+import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.DocumentVersion;
@@ -182,7 +183,7 @@ public class PostService {
             PostImageUpload upload = uploadedImages.get(index);
             imageRepository.save(PostVersionImage.builder()
                     .postVersion(version)
-                    .imageUrl("/api/posts/images/" + upload.getId() + "/preview")
+                    .imageUrl(PostImageUrls.forUpload(upload.getId()))
                     .displayOrder(images.get(index).getDisplayOrder())
                     .build());
             upload.setStatus(PostImageUploadStatus.CONSUMED);
@@ -285,11 +286,11 @@ public class PostService {
             for (int index = 0; index < images.size(); index++) {
                 PostImageRequest imageRequest = images.get(index);
                 String imageUrl = StringUtils.hasText(imageRequest.getExistingImageId())
-                        ? existingImages.get(imageRequest.getExistingImageId()).getImageUrl()
-                        : "/api/posts/images/" + uploadedImages.stream()
+                        ? PostImageUrls.normalize(existingImages.get(imageRequest.getExistingImageId()).getImageUrl())
+                        : PostImageUrls.forUpload(uploadedImages.stream()
                                 .filter(upload -> upload.getId().equals(imageRequest.getUploadReference()))
                                 .findFirst()
-                                .orElseThrow(() -> new AppException(ErrorCode.POST_IMAGE_UPLOAD_INVALID)).getId() + "/preview";
+                                .orElseThrow(() -> new AppException(ErrorCode.POST_IMAGE_UPLOAD_INVALID)).getId());
                 PostVersionImage link = imageRepository.save(PostVersionImage.builder()
                         .postVersion(saved)
                         .imageUrl(imageUrl)
@@ -307,7 +308,7 @@ public class PostService {
             for (PostVersionImage image : currentImages) {
                 PostVersionImage link = imageRepository.save(PostVersionImage.builder()
                         .postVersion(saved)
-                        .imageUrl(image.getImageUrl())
+                        .imageUrl(PostImageUrls.normalize(image.getImageUrl()))
                         .displayOrder(image.getDisplayOrder())
                         .build());
                 saved.getImages().add(link);

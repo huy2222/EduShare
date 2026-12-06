@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.post.entity.PostImageUpload;
 import org.example.edushare.feature.post.entity.PostImageUploadStatus;
 
@@ -19,7 +20,7 @@ public class PostImageUploadResponse {
     public static PostImageUploadResponse from(PostImageUpload upload) {
         return PostImageUploadResponse.builder()
                 .uploadReference(upload.getId())
-                .previewUrl("/api/posts/images/" + upload.getId() + "/preview")
+                .previewUrl(PostImageUrls.forUpload(upload.getId()))
                 .uploadStatus(upload.getStatus())
                 .build();
     }

@@ -94,6 +94,7 @@ export function HomeHeader({
   searchInput,
   onSearchChange,
   onSearchSubmit,
+  loginReturnTo,
 }) {
   return (
     <header className="home-header">
@@ -178,7 +179,7 @@ export function HomeHeader({
             </div>
           ) : (
             <div className="home-auth-actions">
-              <Link className="home-auth-actions__login" to="/login">
+              <Link className="home-auth-actions__login" to="/login" state={loginReturnTo ? { returnTo: loginReturnTo } : undefined}>
                 Đăng nhập
               </Link>
               <Link className="home-auth-actions__register" to="/register">

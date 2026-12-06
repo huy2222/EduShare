@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_API_PROXY_TARGET || 'http://localhost:8080',
           changeOrigin: true,
           ws: true,
-          rewrite: (path) => path.replace(/^\/api/, '/edushare/api/v1'),
+          rewrite: (path) => path.replace(/^\/api(?:\/v1)?(?=\/|$)/, '/edushare/api/v1'),
         },
       },
     },

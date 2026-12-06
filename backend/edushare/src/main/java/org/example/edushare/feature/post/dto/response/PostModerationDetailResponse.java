@@ -2,6 +2,7 @@ package org.example.edushare.feature.post.dto.response;
 
 import lombok.Builder;
 import lombok.Data;
+import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostModeration;
 import org.example.edushare.feature.post.entity.PostVersion;
@@ -67,7 +68,7 @@ public class PostModerationDetailResponse {
                 .createdAt(post.getCreatedAt())
                 .reviewSubmittedAt(version == null ? null : version.getReviewSubmittedAt())
                 .images(version == null ? List.of() : version.getImages().stream()
-                        .map(image -> new Image(image.getId(), image.getImageUrl(), image.getDisplayOrder())).toList())
+                        .map(image -> new Image(image.getId(), PostImageUrls.normalize(image.getImageUrl()), image.getDisplayOrder())).toList())
                 .documents(version == null ? List.of() : version.getDocuments().stream()
                         .map(link -> {
                             var document = link.getDocument();
