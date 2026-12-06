@@ -1,6 +1,7 @@
 package org.example.edushare.feature.post.dto.response;
 
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostVersion;
 import org.springframework.util.StringUtils;
@@ -66,7 +67,7 @@ public record PostFeedItemResponse(
                 subjectId, subject,
                 version == null ? List.of() : version.getImages().stream()
                         .sorted((left, right) -> Integer.compare(left.getDisplayOrder(), right.getDisplayOrder()))
-                        .map(image -> new Image(image.getId(), image.getImageUrl(), image.getDisplayOrder())).toList(),
+                        .map(image -> new Image(image.getId(), PostImageUrls.normalize(image.getImageUrl()), image.getDisplayOrder())).toList(),
                 documents);
     }
 

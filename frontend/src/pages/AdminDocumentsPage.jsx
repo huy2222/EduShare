@@ -26,6 +26,7 @@ const moderationStatusLabels = {
 const moderationDocumentTypeLabels = {
   LECTURE_NOTE: "Bài giảng",
   TEXTBOOK: "Giáo trình",
+  COURSE_OUTLINE: "Đề cương",
   REFERENCE: "Tham khảo",
   EXAM: "Đề thi",
   SOLUTION: "Đáp án",

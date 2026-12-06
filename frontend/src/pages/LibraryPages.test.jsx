@@ -115,9 +115,11 @@ it('explores documents using combined filters and preserves them when changing s
   await screen.findByText(document.title)
   fireEvent.change(screen.getByLabelText('Loại tài liệu'), { target: { value: 'EXAM' } })
   fireEvent.change(screen.getByLabelText('Định dạng'), { target: { value: 'PDF' } })
+  fireEvent.change(screen.getByLabelText('Học kỳ'), { target: { value: 'FIRST' } })
+  fireEvent.change(screen.getByLabelText('Năm học'), { target: { value: '2026-2027' } })
   fireEvent.click(screen.getByRole('button', { name: 'Lọc kết quả' }))
   fireEvent.change(screen.getByLabelText('Sắp xếp tài liệu'), { target: { value: 'rating' } })
-  await waitFor(() => expect(getPublishedDocuments).toHaveBeenLastCalledWith('java', 0, expect.objectContaining({ documentType: 'EXAM', fileType: 'PDF', sort: 'rating', size: 6 })))
+  await waitFor(() => expect(getPublishedDocuments).toHaveBeenLastCalledWith('java', 0, expect.objectContaining({ documentType: 'EXAM', fileType: 'PDF', semester: 'FIRST', academicYear: '2026-2027', sort: 'rating', size: 6 })))
   expect(screen.getByRole('link', { name: 'Khám phá tài liệu', exact: true, current: 'page' })).toBeInTheDocument()
 })
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import { getAcademicCatalog, getDocumentScanStatus, uploadDocument } from '../services/documentApi'
+import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
 import '../styles/upload.css'
 
 const reviewRules = [
@@ -19,12 +20,9 @@ const reviewRules = [
   },
 ]
 
-const documentTypes = [
-  { value: 'LECTURE_NOTE', label: 'Bài giảng / Slide', icon: 'play' },
-  { value: 'EXAM', label: 'Đề thi / Kiểm tra', icon: 'quiz' },
-  { value: 'SUMMARY', label: 'Tóm tắt / Ghi chép', icon: 'notes' },
-  { value: 'TEXTBOOK', label: 'Giáo trình / Đề cương', icon: 'book' },
-]
+const documentTypeIcons = {
+  LECTURE_NOTE: 'play', EXAM: 'quiz', SUMMARY: 'notes', TEXTBOOK: 'book',
+}
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024
 const PENDING_SCAN_STORAGE_KEY = 'edushare.pending-virus-scan'
@@ -441,7 +439,7 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
                 <fieldset className="upload-document-types">
                   <legend>Loại tài liệu <b>*</b></legend>
                   <div className="upload-document-types__grid">
-                    {documentTypes.map((type) => (
+                    {documentTypeOptions.map((type) => (
                       <label
                         className={`upload-document-type${documentType === type.value ? ' upload-document-type--active' : ''}`}
                         key={type.value}
@@ -453,7 +451,7 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
                           type="radio"
                           value={type.value}
                         />
-                        <UploadIcon name={type.icon} size={20} />
+                          <UploadIcon name={documentTypeIcons[type.value] || 'fileText'} size={20} />
                         <span>{type.label}</span>
                       </label>
                     ))}
@@ -489,10 +487,8 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
                       </label>
                       <label className="upload-field">
                         <span>Năm học</span>
-                        <select defaultValue="2024-2025" name="academicYear">
-                          <option value="2024-2025">2024–2025</option>
-                          <option value="2025-2026">2025–2026</option>
-                          <option value="2026-2027">2026–2027</option>
+                        <select defaultValue={getAcademicYearOptions()[0]} name="academicYear">
+                          {getAcademicYearOptions().map((year) => <option key={year} value={year}>{year.replace('-', '–')}</option>)}
                         </select>
                       </label>
                     </div>

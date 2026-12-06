@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 import { getCurrentUser, login, logout } from './services/authApi'
+import { getFeedPosts, getMyFeedPosts } from './services/postApi'
+import { getAcademicCatalog } from './services/academicApi'
 
 vi.mock('@react-oauth/google', () => ({
   GoogleLogin: () => <button type="button">Continue with Google</button>,
@@ -18,6 +20,16 @@ vi.mock('./services/authApi', async () => {
   }
 })
 
+vi.mock('./services/postApi', async () => {
+  const actual = await vi.importActual('./services/postApi')
+  return { ...actual, getFeedPosts: vi.fn(), getMyFeedPosts: vi.fn() }
+})
+
+vi.mock('./services/academicApi', async () => {
+  const actual = await vi.importActual('./services/academicApi')
+  return { ...actual, getAcademicCatalog: vi.fn() }
+})
+
 describe('App authentication navigation', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -25,6 +37,9 @@ describe('App authentication navigation', () => {
     vi.clearAllMocks()
     getCurrentUser.mockRejectedValue(new Error('No active session'))
     logout.mockResolvedValue({ code: 1000 })
+    getFeedPosts.mockResolvedValue({ result: { items: [] } })
+    getMyFeedPosts.mockResolvedValue({ result: { items: [] } })
+    getAcademicCatalog.mockResolvedValue({ result: [] })
   })
 
   it('opens the home page first and exposes login and registration actions', () => {
@@ -86,4 +101,46 @@ describe('App authentication navigation', () => {
       ).not.toBeInTheDocument()
     },
   )
+
+  it.each([
+    ['/feed', 'Đăng nhập để xem Bảng tin'],
+    ['/feed?view=mine', 'Đăng nhập để xem Bảng tin'],
+    ['/upload', 'Đăng nhập để tải tài liệu lên'],
+  ])('asks guests to sign in before opening %s', async (path, title) => {
+    render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+
+    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
+    expect(screen.getByRole('main').querySelector('a[href="/login"]')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gửi tài liệu' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Đăng bài' })).not.toBeInTheDocument()
+    expect(getFeedPosts).not.toHaveBeenCalled()
+    expect(getMyFeedPosts).not.toHaveBeenCalled()
+    expect(getAcademicCatalog).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['/feed', 'region', 'Bảng tin học tập'],
+    ['/feed?view=mine', 'region', 'Bài viết của tôi'],
+    ['/upload', 'button', 'Gửi tài liệu'],
+  ])('returns to %s after a guest signs in', async (path, role, name) => {
+    getCurrentUser.mockRejectedValueOnce(new Error('No active session'))
+      .mockResolvedValueOnce({ result: { email: 'student@university.edu.vn', roles: ['USER'] } })
+    login.mockResolvedValue({ code: 1000, result: { authenticated: true } })
+    render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)
+
+    await screen.findByRole('heading', { name: /Đăng nhập để/ })
+    fireEvent.click((path === '/feed'
+      ? screen.getByRole('banner')
+      : screen.getByRole('main')).querySelector('a[href="/login"]'))
+    await screen.findByRole('heading', { name: 'Chào mừng bạn quay lại!' })
+    fireEvent.change(screen.getByLabelText('Email hoặc tài khoản'), {
+      target: { value: 'student@university.edu.vn' },
+    })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), {
+      target: { value: 'Password123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    expect(await screen.findByRole(role, { name })).toBeInTheDocument()
+  })
 })

@@ -12,6 +12,7 @@ import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.DocumentType;
 import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.entity.ScanStatus;
+import org.example.edushare.feature.document.entity.Semester;
 import org.example.edushare.feature.document.entity.PreviewStatus;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.DocumentVersionStatus;
@@ -88,12 +89,16 @@ class PublishedDocumentControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.total").value(1))
                 .andExpect(jsonPath("$.result.items[0].id").value(visible.getId().toString()))
+                .andExpect(jsonPath("$.result.items[0].semester").value("FIRST"))
+                .andExpect(jsonPath("$.result.items[0].academicYear").value("2026-2027"))
                 .andExpect(jsonPath("$.result.items[0].objectKey").doesNotExist())
                 .andExpect(jsonPath("$.result.items[0].uploaderEmail").doesNotExist());
         mvc.perform(get(visiblePath))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.previewAvailable").value(true))
                 .andExpect(jsonPath("$.result.document.views").value(1))
+                .andExpect(jsonPath("$.result.document.semester").value("FIRST"))
+                .andExpect(jsonPath("$.result.document.academicYear").value("2026-2027"))
                 .andExpect(jsonPath("$.result.uploader.name").value("Thành viên EduShare"))
                 .andExpect(jsonPath("$.result.uploader.publishedDocuments").value(1))
                 .andExpect(jsonPath("$.result.relatedDocuments").isEmpty());
@@ -316,6 +321,7 @@ class PublishedDocumentControllerTest {
         DocumentVersion version = documentVersions.saveAndFlush(DocumentVersion.builder().document(document)
                 .versionNumber(1).title("Ôn tập Java").fileName("java.pdf").fileUrl("documents/java.pdf")
                 .fileType(FileType.PDF).fileSize(3L).documentType(DocumentType.EXAM).subject(subject)
+                .semester(Semester.FIRST).academicYear("2026-2027")
                 .status(status == DocumentStatus.PUBLISHED
                         ? DocumentVersionStatus.APPROVED : DocumentVersionStatus.PENDING)
                 .scanStatus(scanStatus).previewStatus(PreviewStatus.NOT_REQUIRED).build());

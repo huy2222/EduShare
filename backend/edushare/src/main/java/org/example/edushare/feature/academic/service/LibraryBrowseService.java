@@ -61,7 +61,8 @@ public class LibraryBrowseService {
     }
 
     public Results<PublishedDocumentResponse> documents(String query, String facultyId, String majorId, String subjectId,
-                                                        DocumentType type, FileType fileType, String sort, int page, int size) {
+                                                        DocumentType type, FileType fileType, Semester semester,
+                                                        String academicYear, String sort, int page, int size) {
         Sort order = switch (sort) {
             case "newest" -> Sort.by(Sort.Direction.DESC, "createdAt", "id");
             case "popular" -> Sort.by(Sort.Direction.DESC, "downloadCount", "viewCount", "createdAt", "id");
@@ -69,7 +70,8 @@ public class LibraryBrowseService {
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cách sắp xếp không hợp lệ.");
         };
         var rows = documents.browsePublished(search(query), blankToNull(subjectId), blankToNull(facultyId), blankToNull(majorId),
-                type, fileType, DocumentStatus.PUBLISHED, ScanStatus.CLEAN, page(page, size).withSort(order));
+                type, fileType, semester, blankToNull(academicYear),
+                DocumentStatus.PUBLISHED, ScanStatus.CLEAN, page(page, size).withSort(order));
         return new Results<>(rows.getContent().stream().map(PublishedDocumentResponse::from).toList(), rows.getTotalElements(), rows.hasNext());
     }
 

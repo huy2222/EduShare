@@ -20,6 +20,8 @@ public class MyDocumentResponse {
     String fileType;
     Long fileSize;
     String documentType;
+    String semester;
+    String academicYear;
     String status;
     boolean published;
     String scanStatus;
@@ -48,6 +50,9 @@ public class MyDocumentResponse {
                 .fileSize(version == null ? document.getFileSize() : version.getFileSize())
                 .documentType((version == null ? document.getDocumentType() : version.getDocumentType()) == null ? null
                         : (version == null ? document.getDocumentType() : version.getDocumentType()).name())
+                .semester((version == null ? document.getSemester() : version.getSemester()) == null ? null
+                        : (version == null ? document.getSemester() : version.getSemester()).name())
+                .academicYear(version == null ? document.getAcademicYear() : version.getAcademicYear())
                 .status(version == null || version.getStatus() == null ? document.getStatus().name() : version.getStatus().name())
                 .published(document.getStatus() == org.example.edushare.feature.document.entity.DocumentStatus.PUBLISHED
                         && (document.getPublishedVersion() != null || version == null))
@@ -69,6 +74,7 @@ public class MyDocumentResponse {
                 .id(base.getId()).code(base.getCode()).title(base.getTitle()).description(base.getDescription())
                 .subjectCode(base.getSubjectCode()).subjectName(base.getSubjectName()).fileName(base.getFileName())
                 .fileType(base.getFileType()).fileSize(base.getFileSize()).documentType(base.getDocumentType())
+                .semester(base.getSemester()).academicYear(base.getAcademicYear())
                 .status(base.getStatus()).scanStatus(base.getScanStatus()).moderationReason(base.getModerationReason())
                 .published(base.isPublished())
                 .downloadCount(base.getDownloadCount()).viewCount(base.getViewCount()).averageRating(base.getAverageRating())

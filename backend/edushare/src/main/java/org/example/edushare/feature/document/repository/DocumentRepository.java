@@ -7,6 +7,7 @@ import org.example.edushare.feature.document.entity.DocumentType;
 import org.example.edushare.feature.document.entity.DocumentVersionStatus;
 import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.entity.ScanStatus;
+import org.example.edushare.feature.document.entity.Semester;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -200,6 +201,8 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
                     select m.id from Major m join m.subjects ms where ms.id = s.id and m.id = :majorId))
               and (:documentType is null or v.documentType = :documentType)
               and (:fileType is null or v.fileType = :fileType)
+              and (:semester is null or v.semester = :semester)
+              and (:academicYear is null or v.academicYear = :academicYear)
             """)
     Page<Document> browsePublished(@Param("search") String search,
                                    @Param("subjectId") String subjectId,
@@ -207,6 +210,8 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
                                    @Param("majorId") String majorId,
                                    @Param("documentType") DocumentType documentType,
                                    @Param("fileType") FileType fileType,
+                                   @Param("semester") Semester semester,
+                                   @Param("academicYear") String academicYear,
                                    @Param("status") DocumentStatus status,
                                    @Param("scanStatus") ScanStatus scanStatus,
                                    Pageable pageable);

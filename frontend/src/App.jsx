@@ -10,6 +10,7 @@ import ExplorePage from './pages/ExplorePage'
 import SubjectsPage from './pages/SubjectsPage'
 import SubjectDetailPage from './pages/SubjectDetailPage'
 import LoginPage from './pages/LoginPage'
+import LoginRequiredPage from './pages/LoginRequiredPage'
 import RegisterPage from './pages/RegisterPage'
 import UploadPage from './pages/UploadPage'
 import {
@@ -32,10 +33,12 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const navigate = useNavigate()
-  const { state } = useLocation()
+  const location = useLocation()
+  const { state } = location
   const requestedPath = state?.returnTo
   const returnTo = typeof requestedPath === 'string'
-    && (requestedPath === '/favorites' || /^\/documents\/[\da-f-]{36}$/i.test(requestedPath)
+    && (requestedPath === '/favorites' || requestedPath === '/feed' || requestedPath === '/feed?view=mine'
+      || requestedPath === '/upload' || /^\/documents\/[\da-f-]{36}$/i.test(requestedPath)
       || /^\/subjects(?:\/[\da-f-]{36})?(?:\?[^#\r\n]*)?$/i.test(requestedPath))
     ? requestedPath
     : null
@@ -87,6 +90,9 @@ export default function App() {
   }
 
   const sharedProps = { authenticated, currentUser, onLogout: handleLogout }
+  const protectedPage = (element, title, description, path) => authLoading
+    ? null
+    : authenticated ? element : <LoginRequiredPage title={title} description={description} returnTo={path} />
   const authenticatedLandingPage = canEnterAdmin(currentUser) ? '/admin' : '/'
   const loginElement = authLoading
     ? null
@@ -123,7 +129,12 @@ export default function App() {
         }
       />
       <Route path="/" element={<HomePage {...sharedProps} />} />
-      <Route path="/feed" element={<FeedPage {...sharedProps} />} />
+      <Route path="/feed" element={protectedPage(
+        <FeedPage {...sharedProps} />,
+        'Đăng nhập để xem Bảng tin',
+        'Đăng nhập để xem bài viết, thảo luận và chia sẻ tài liệu với cộng đồng.',
+        location.search === '?view=mine' ? '/feed?view=mine' : '/feed',
+      )} />
       <Route path="/feed/profile/:slug" element={<PublicProfilePage {...sharedProps} />} />
       <Route path="/explore" element={<ExplorePage {...sharedProps} />} />
       <Route path="/documents/:id" element={<DocumentDetailPage {...sharedProps} />} />
@@ -149,7 +160,12 @@ export default function App() {
         path="/reset-password"
         element={<ResetPasswordPage {...sharedProps} />}
       />
-      <Route path="/upload" element={<UploadPage {...sharedProps} />} />
+      <Route path="/upload" element={protectedPage(
+        <UploadPage {...sharedProps} />,
+        'Đăng nhập để tải tài liệu lên',
+        'Đăng nhập để chia sẻ tài liệu học tập với cộng đồng.',
+        '/upload',
+      )} />
       <Route path="/profile" element={<ProfilePage {...sharedProps} />} />
       <Route path="/my-posts" element={<MyPostsPage {...sharedProps} />} />
       <Route path="/my-posts/:id" element={<MyPostDetailPage {...sharedProps} />} />
