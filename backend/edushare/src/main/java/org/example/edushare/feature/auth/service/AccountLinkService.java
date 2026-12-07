@@ -10,6 +10,7 @@ import org.example.edushare.feature.auth.entity.UserAuthProvider;
 import org.example.edushare.feature.auth.repository.UserAuthProviderRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.entity.UserStatus;
+import org.example.edushare.feature.user.mapper.UserMapper;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +25,7 @@ public class AccountLinkService {
     private final UserAuthProviderRepository userAuthProviderRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final UserMapper userMapper;
 
     @Transactional
     public AuthenticationResponse linkGoogle(GoogleLinkRequest request) {
@@ -64,6 +66,6 @@ public class AccountLinkService {
         if (user.getStatus() == UserStatus.PENDING_VERIFICATION) {
             user.setStatus(UserStatus.ACTIVE);
         }
-        return AuthenticationResponse.authenticated(jwtService.generateToken(user));
+        return AuthenticationResponse.authenticated(jwtService.generateToken(user), userMapper.toAuthenticationUser(user));
     }
 }

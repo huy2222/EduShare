@@ -48,7 +48,7 @@ function CommentForm({ documentId, parentId, onPosted, onCancel, notify }) {
       onPosted()
       notify(parentId ? 'Đã gửi trả lời.' : 'Đã gửi bình luận.')
     } catch (err) {
-      notify(err.message, true)
+      if (!err.sessionExpired) notify(err.message, true)
     } finally {
       setPosting(false)
     }
@@ -83,7 +83,7 @@ function CommentItem({ documentId, comment, authenticated, loginLink, onReply, n
       const { result } = await setDocumentCommentLike(documentId, comment.id, !liked)
       setLikes(result)
     } catch (err) {
-      notify(err.message, true)
+      if (!err.sessionExpired) notify(err.message, true)
     } finally {
       setPending(false)
     }

@@ -52,6 +52,8 @@ class EmailVerificationServiceTest {
     OtpHasher otpHasher;
     @Mock
     PasswordEncoder passwordEncoder;
+    @Mock
+    RefreshTokenService refreshTokenService;
 
     EmailVerificationService service;
     OtpProperties properties;
@@ -71,7 +73,8 @@ class EmailVerificationServiceTest {
                 emailService,
                 otpHasher,
                 properties,
-                passwordEncoder);
+                passwordEncoder,
+                refreshTokenService);
     }
 
     @Test

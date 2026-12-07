@@ -3,9 +3,11 @@ package org.example.edushare.feature.user.mapper;
 import org.example.edushare.feature.auth.dto.request.RegisterRequest;
 import org.example.edushare.feature.auth.dto.response.RegisterResponse;
 import org.example.edushare.feature.user.entity.User;
+import org.example.edushare.feature.user.dto.response.UserResponse;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Runtime mapper for authentication responses.
@@ -33,6 +35,18 @@ public class UserMapper {
                 .email(user.getEmail())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
+                .build();
+    }
+
+    public UserResponse toAuthenticationUser(User user) {
+        if (user == null) return null;
+        return UserResponse.builder()
+                .id(user.getId())
+                .email(user.getEmail())
+                .fullName(user.getProfile() == null ? null : user.getProfile().getFullName())
+                .status(user.getStatus())
+                .roles(user.getRoles() == null ? java.util.Set.of() : user.getRoles().stream()
+                        .filter(role -> role.isActive()).map(role -> role.getName()).collect(Collectors.toSet()))
                 .build();
     }
 

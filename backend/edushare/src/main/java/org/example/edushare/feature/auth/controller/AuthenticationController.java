@@ -20,24 +20,31 @@ import org.example.edushare.feature.auth.dto.response.AuthenticationResponse;
 import org.example.edushare.feature.auth.dto.response.CsrfTokenResponse;
 import org.example.edushare.feature.auth.dto.response.LoginResponse;
 import org.example.edushare.feature.auth.dto.response.RegisterResponse;
+import org.example.edushare.feature.auth.dto.response.SessionResponse;
 import org.example.edushare.feature.auth.service.AccountLinkService;
 import org.example.edushare.feature.auth.service.AuthenticationService;
 import org.example.edushare.feature.auth.service.EmailVerificationService;
 import org.example.edushare.feature.auth.service.GoogleAuthenticationService;
 import org.example.edushare.feature.auth.service.JwtCookieService;
+import org.example.edushare.feature.auth.service.RefreshTokenCookieService;
+import org.example.edushare.feature.auth.service.RefreshTokenService;
 import org.example.edushare.feature.auth.service.TokenRevocationService;
-import org.example.edushare.config.CookieBearerTokenResolver;
+import org.example.edushare.config.AccessBearerTokenResolver;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.Authentication;
+import java.util.List;
 
 @RestController
-@RequestMapping({"/auth", "/api/v1/auth"})
+@RequestMapping({"/auth", "/api/auth", "/api/v1/auth"})
 @RequiredArgsConstructor
 @FieldDefaults(level = lombok.AccessLevel.PRIVATE, makeFinal = true)
 public class AuthenticationController {
@@ -47,16 +54,19 @@ public class AuthenticationController {
     GoogleAuthenticationService googleAuthenticationService;
     AccountLinkService accountLinkService;
     JwtCookieService jwtCookieService;
+    RefreshTokenCookieService refreshTokenCookieService;
+    RefreshTokenService refreshTokenService;
     TokenRevocationService tokenRevocationService;
-    CookieBearerTokenResolver bearerTokenResolver;
+    AccessBearerTokenResolver bearerTokenResolver;
 
 
     @PostMapping("/token")
     ApiResponse<LoginResponse> authenticate(
             @Valid @RequestBody LoginRequest request,
-            HttpServletResponse response) {
+            HttpServletRequest servletRequest, HttpServletResponse response) {
         var result = authenticationService.authenticate(request);
-        jwtCookieService.addAccessTokenCookie(response, result.getToken());
+        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
+        jwtCookieService.set(response, result.getToken());
         return ApiResponse.<LoginResponse>builder().result(result).build();
     }
 
@@ -114,7 +124,7 @@ public class AuthenticationController {
     @PostMapping("/google")
     public ApiResponse<AuthenticationResponse> authenticateWithGoogle(
             @Valid @RequestBody GoogleLoginRequest request,
-            HttpServletResponse response) {
+            HttpServletRequest servletRequest, HttpServletResponse response) {
         AuthenticationResponse result = googleAuthenticationService.authenticate(request.idToken());
         if (result.isAccountLinkRequired()) {
             return ApiResponse.<AuthenticationResponse>builder()
@@ -123,16 +133,18 @@ public class AuthenticationController {
                     .result(result)
                     .build();
         }
-        jwtCookieService.addAccessTokenCookie(response, result.getToken());
+        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
+        jwtCookieService.set(response, result.getToken());
         return ApiResponse.<AuthenticationResponse>builder().result(result).build();
     }
 
     @PostMapping("/google/link")
     public ApiResponse<AuthenticationResponse> linkGoogleAccount(
             @Valid @RequestBody GoogleLinkRequest request,
-            HttpServletResponse response) {
+            HttpServletRequest servletRequest, HttpServletResponse response) {
         AuthenticationResponse result = accountLinkService.linkGoogle(request);
-        jwtCookieService.addAccessTokenCookie(response, result.getToken());
+        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
+        jwtCookieService.set(response, result.getToken());
         return ApiResponse.<AuthenticationResponse>builder()
                 .result(result)
                 .build();
@@ -147,6 +159,7 @@ public class AuthenticationController {
 
     @PostMapping("/logout")
     public ApiResponse<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+        refreshTokenCookieService.read(request).ifPresent(refreshTokenService::revokeCurrent);
         try {
             String token = bearerTokenResolver.resolveForLogout(request);
             if (StringUtils.hasText(token)) {
@@ -157,33 +170,39 @@ public class AuthenticationController {
             // cookie is still removed below, but no blacklist entry is created from an
             // unverified token. Persistence failures are not swallowed.
         }
-        jwtCookieService.clearAccessTokenCookie(response);
+        refreshTokenCookieService.clear(response);
+        jwtCookieService.clear(response);
         return ApiResponse.<Void>builder().message("Logged out successfully").build();
     }
 
-//    @PostMapping("/token")
-//    ApiResponse<AuthenticationResponse> authenticate(@RequestBody AuthenticationRequest request) {
-//        var result = authenticationService.authenticate(request);
-//        return ApiResponse.<AuthenticationResponse>builder().result(result).build();
-//    }
-//
-//    @PostMapping("/introspect")
-//    ApiResponse<IntrospectResponse> authenticate(@RequestBody IntrospectRequest request)
-//            throws ParseException, JOSEException {
-//        var result = authenticationService.introspect(request);
-//        return ApiResponse.<IntrospectResponse>builder().result(result).build();
-//    }
-//
-//    @PostMapping("/logout")
-//    ApiResponse<IntrospectResponse> logout(@RequestBody LogoutRequest request) throws ParseException, JOSEException {
-//        authenticationService.logout(request);
-//        return ApiResponse.<IntrospectResponse>builder().build();
-//    }
-//
-//    @PostMapping("/refresh")
-//    ApiResponse<AuthenticationResponse> authenticate(@RequestBody RefreshRequest request)
-//            throws ParseException, JOSEException {
-//        var result = authenticationService.refreshToken(request);
-//        return ApiResponse.<AuthenticationResponse>builder().result(result).build();
-//    }
+    @PostMapping("/refresh")
+    public ApiResponse<LoginResponse> refresh(HttpServletRequest request, HttpServletResponse response) {
+        String raw = refreshTokenCookieService.read(request)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
+        String accessToken = refreshTokenService.refresh(raw);
+        jwtCookieService.set(response, accessToken);
+        return ApiResponse.<LoginResponse>builder().result(LoginResponse.builder()
+                .token(accessToken).authenticated(true).build()).build();
+    }
+
+    @PostMapping("/logout-all")
+    public ApiResponse<Void> logoutAll(Authentication authentication, HttpServletResponse response) {
+        refreshTokenService.revokeAllForEmail(authentication.getName());
+        refreshTokenCookieService.clear(response);
+        jwtCookieService.clear(response);
+        return ApiResponse.<Void>builder().message("Logged out on all devices").build();
+    }
+
+    @GetMapping("/sessions")
+    public ApiResponse<List<SessionResponse>> sessions(Authentication authentication) {
+        return ApiResponse.<List<SessionResponse>>builder()
+                .result(refreshTokenService.sessions(authentication.getName())).build();
+    }
+
+    @DeleteMapping("/sessions/{sessionId}")
+    public ApiResponse<Void> revokeSession(@PathVariable Long sessionId, Authentication authentication) {
+        refreshTokenService.revokeSession(authentication.getName(), sessionId);
+        return ApiResponse.<Void>builder().message("Session revoked").build();
+    }
+
 }

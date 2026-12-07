@@ -41,6 +41,8 @@ class AccountLinkServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private JwtService jwtService;
+    @Mock
+    private org.example.edushare.feature.user.mapper.UserMapper userMapper;
 
     private AccountLinkService service;
     private GoogleLinkRequest request;
@@ -52,7 +54,8 @@ class AccountLinkServiceTest {
                 userRepository,
                 providerRepository,
                 passwordEncoder,
-                jwtService);
+                jwtService,
+                userMapper);
         request = new GoogleLinkRequest("link-token", "Password123");
         when(linkTokenService.verify("link-token"))
                 .thenReturn(new GoogleLinkContext("user-1", "google-sub-1", "student@example.com"));

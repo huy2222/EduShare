@@ -38,6 +38,7 @@ public class EmailVerificationService {
     OtpHasher otpHasher;
     OtpProperties otpProperties;
     PasswordEncoder passwordEncoder;
+    RefreshTokenService refreshTokenService;
 
     @Transactional
     public void createAndSendOtp(User user) {
@@ -250,6 +251,7 @@ public class EmailVerificationService {
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        refreshTokenService.revokeAllForUser(user.getId());
         // A verified OTP is consumed after the password has been changed.
         verification.setStatus(VerificationStatus.EXPIRED);
     }

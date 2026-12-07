@@ -17,6 +17,7 @@ const sidebarItems = [
   { icon: 'bookmark', label: 'Tài liệu yêu thích', href: '/favorites', key: 'favorites' },
   { icon: 'download', label: 'Lịch sử tải xuống', href: '/downloads', key: 'downloads' },
   { icon: 'bell', label: 'Thông báo', href: '/notifications', key: 'notifications' },
+  { icon: 'lock', label: 'Phiên đăng nhập', href: '/sessions', key: 'sessions' },
 ]
 
 const EMPTY_PROFILE = {

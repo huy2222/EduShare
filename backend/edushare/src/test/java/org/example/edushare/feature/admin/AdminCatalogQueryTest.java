@@ -18,6 +18,8 @@ import static org.assertj.core.api.Assertions.*;
 @Import({org.example.edushare.feature.admin.service.AdminAuthorization.class, AdminCatalogRepository.class, AdminCatalogQueryService.class, AdminService.class, AdminServiceTest.Security.class})
 @WithMockUser(username = "admin", roles = "ADMIN")
 class AdminCatalogQueryTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    org.example.edushare.feature.auth.service.RefreshTokenService refreshTokenService;
     @Autowired AdminCatalogQueryService queries;
     @Autowired AdminService service;
     @Autowired FacultyRepository faculties;

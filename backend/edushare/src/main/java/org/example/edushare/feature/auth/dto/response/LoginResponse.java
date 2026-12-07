@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 import lombok.experimental.FieldDefaults;
+import org.example.edushare.feature.user.dto.response.UserResponse;
 
 @Data
 @NoArgsConstructor
@@ -18,4 +19,5 @@ public class LoginResponse {
     @ToString.Exclude
     String token;
     boolean authenticated;
+    UserResponse user;
 }

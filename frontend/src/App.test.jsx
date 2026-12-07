@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import App from './App'
 import { getCurrentUser, login, logout } from './services/authApi'
 import { getFeedPosts, getMyFeedPosts } from './services/postApi'
@@ -29,6 +29,11 @@ vi.mock('./services/academicApi', async () => {
   const actual = await vi.importActual('./services/academicApi')
   return { ...actual, getAcademicCatalog: vi.fn() }
 })
+
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="location">{location.pathname + location.search + location.hash}</output>
+}
 
 describe('App authentication navigation', () => {
   beforeEach(() => {
@@ -59,6 +64,7 @@ describe('App authentication navigation', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Đăng nhập' }))
     await screen.findByRole('heading', { name: 'Chào mừng bạn quay lại!' })
+    getCurrentUser.mockResolvedValue({ result: { email: 'student@university.edu.vn', roles: ['USER'] } })
     fireEvent.change(screen.getByLabelText('Email hoặc tài khoản'), {
       target: { value: 'student@university.edu.vn' },
     })
@@ -142,5 +148,54 @@ describe('App authentication navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
 
     expect(await screen.findByRole(role, { name })).toBeInTheDocument()
+  })
+
+  it('shows a central expiry dialog and returns to the exact page after login', async () => {
+    const user = { email: 'student@university.edu.vn', roles: ['USER'] }
+    getCurrentUser.mockResolvedValue({ result: user })
+    login.mockResolvedValue({ code: 1000, result: { authenticated: true } })
+    render(
+      <MemoryRouter initialEntries={['/upload?draft=42#review']}>
+        <App />
+        <LocationProbe />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('button', { name: 'Gửi tài liệu' })).toBeInTheDocument()
+    fireEvent(window, new Event('edushare:session-expired'))
+    expect(await screen.findByRole('alertdialog', { name: 'Phiên đăng nhập của bạn đã hết hạn' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập lại' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/login')
+
+    await screen.findByRole('heading', { name: 'Chào mừng bạn quay lại!' })
+    fireEvent.change(screen.getByLabelText('Email hoặc tài khoản'), {
+      target: { value: user.email },
+    })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), {
+      target: { value: 'Password123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/upload?draft=42#review'))
+    expect(screen.getByRole('button', { name: 'Gửi tài liệu' })).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('does not show an expiry dialog to a guest without a previous session', async () => {
+    render(<MemoryRouter><App /></MemoryRouter>)
+    await screen.findByRole('link', { name: 'Đăng nhập' })
+    fireEvent(window, new Event('edushare:session-expired'))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('shows the expiry dialog after a reload of a previously signed-in browser', async () => {
+    localStorage.setItem('edushare.sessionPresent', '1')
+    render(<MemoryRouter initialEntries={['/my-documents']}><App /></MemoryRouter>)
+    await screen.findByRole('link', { name: 'Đăng nhập' })
+
+    fireEvent(window, new Event('edushare:session-expired'))
+    expect(screen.getByRole('alertdialog', { name: 'Phiên đăng nhập của bạn đã hết hạn' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập lại' }))
+    expect(await screen.findByRole('heading', { name: 'Chào mừng bạn quay lại!' })).toBeInTheDocument()
   })
 })

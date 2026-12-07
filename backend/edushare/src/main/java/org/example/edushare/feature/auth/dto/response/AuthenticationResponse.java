@@ -1,11 +1,12 @@
 package org.example.edushare.feature.auth.dto.response;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.example.edushare.feature.user.dto.response.UserResponse;
 
 @Getter
 @Builder
@@ -15,13 +16,19 @@ import lombok.NoArgsConstructor;
 public class AuthenticationResponse {
     @JsonIgnore
     private String token;
+    private UserResponse user;
     private boolean authenticated;
     private boolean accountLinkRequired;
     private String linkToken;
 
     public static AuthenticationResponse authenticated(String token) {
+        return authenticated(token, null);
+    }
+
+    public static AuthenticationResponse authenticated(String token, UserResponse user) {
         return AuthenticationResponse.builder()
                 .token(token)
+                .user(user)
                 .authenticated(true)
                 .accountLinkRequired(false)
                 .build();

@@ -39,7 +39,7 @@ export default function useSubjectFollows({ authenticated, currentUser, notify }
       notify(result.followed ? 'Đã theo dõi môn học.' : 'Đã bỏ theo dõi môn học.')
       return result
     } catch (error) {
-      if (activeAccount.current === account) notify(error.message, true)
+      if (activeAccount.current === account && !error.sessionExpired) notify(error.message, true)
     } finally {
       saving.current = false
       setPending('')

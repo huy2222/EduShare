@@ -6,6 +6,7 @@ import org.example.edushare.feature.academic.entity.*;
 import org.example.edushare.feature.academic.repository.*;
 import org.example.edushare.feature.auth.entity.Role;
 import org.example.edushare.feature.auth.repository.RoleRepository;
+import org.example.edushare.feature.auth.service.RefreshTokenService;
 import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.user.entity.*;
 import org.example.edushare.feature.user.dto.response.UserResponse;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminService {
     private final UserRepository users;
+    private final RefreshTokenService refreshTokenService;
     private final RoleRepository roles;
     private final FacultyRepository faculties;
     private final SubjectRepository subjects;
@@ -100,6 +102,7 @@ public class AdminService {
             throw conflict("Không thể gán vai trò đã ngừng hoạt động.");
         user.setRoles(selected);
         user.setStatus(request.status());
+        if (request.status() != UserStatus.ACTIVE) refreshTokenService.revokeAllForUser(user.getId());
         log.info("Authorization change: action=ASSIGN_USER_ACCESS, actor={}, userId={}, roles={}, status={}",
                 auth.getName(), user.getId(), request.roles(), request.status());
         return userResponse(user);

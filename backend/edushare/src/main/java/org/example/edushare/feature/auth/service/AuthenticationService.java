@@ -97,6 +97,7 @@ public class AuthenticationService {
         return LoginResponse.builder()
                 .token(jwtService.generateToken(user))
                 .authenticated(true)
+                .user(userMapper.toAuthenticationUser(user))
                 .build();
     }
 
