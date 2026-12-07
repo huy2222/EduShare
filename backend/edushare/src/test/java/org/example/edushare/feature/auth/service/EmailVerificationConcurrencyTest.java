@@ -38,6 +38,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Import({EmailVerificationService.class, EmailVerificationConcurrencyTest.OtpTestConfiguration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class EmailVerificationConcurrencyTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    RefreshTokenService refreshTokenService;
 
     @Autowired
     EmailVerificationService service;

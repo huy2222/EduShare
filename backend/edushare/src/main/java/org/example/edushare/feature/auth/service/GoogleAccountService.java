@@ -12,6 +12,7 @@ import org.example.edushare.feature.auth.repository.UserAuthProviderRepository;
 import org.example.edushare.feature.user.entity.Profile;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.entity.UserStatus;
+import org.example.edushare.feature.user.mapper.UserMapper;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,7 @@ public class GoogleAccountService {
     private final DefaultRoleService defaultRoleService;
     private final LinkTokenService linkTokenService;
     private final JwtService jwtService;
+    private final UserMapper userMapper;
 
     @Transactional
     public AuthenticationResponse authenticateVerified(GoogleUserInfo googleUser) {
@@ -90,7 +92,7 @@ public class GoogleAccountService {
 
     private AuthenticationResponse login(User user) {
         validateActive(user);
-        return AuthenticationResponse.authenticated(jwtService.generateToken(user));
+        return AuthenticationResponse.authenticated(jwtService.generateToken(user), userMapper.toAuthenticationUser(user));
     }
 
     private void validateActive(User user) {

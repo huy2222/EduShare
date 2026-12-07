@@ -104,7 +104,7 @@ function DocumentDetail({ id, authenticated, currentUser, onLogout }) {
       await operation()
       if (message) notify(message)
     } catch (err) {
-      notify(err.message, true)
+      if (!err.sessionExpired) notify(err.message, true)
     } finally {
       setPending('')
     }

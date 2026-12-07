@@ -2,3 +2,5 @@ app:
   security:
     cookie:
       secure: false
+    refresh-token:
+      secure: false

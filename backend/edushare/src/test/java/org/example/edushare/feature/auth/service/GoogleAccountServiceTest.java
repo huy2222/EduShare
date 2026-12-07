@@ -40,6 +40,8 @@ class GoogleAccountServiceTest {
     private LinkTokenService linkTokenService;
     @Mock
     private JwtService jwtService;
+    @Mock
+    private org.example.edushare.feature.user.mapper.UserMapper userMapper;
 
     private GoogleAccountService service;
 
@@ -50,7 +52,8 @@ class GoogleAccountServiceTest {
                 providerRepository,
                 defaultRoleService,
                 linkTokenService,
-                jwtService);
+                jwtService,
+                userMapper);
     }
 
     @Test

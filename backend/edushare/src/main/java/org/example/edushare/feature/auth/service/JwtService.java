@@ -73,6 +73,15 @@ public class JwtService {
         return verify(rawToken, true);
     }
 
+    public String subject(String rawToken) {
+        verifyAndRead(rawToken);
+        try {
+            return SignedJWT.parse(rawToken).getJWTClaimsSet().getSubject();
+        } catch (java.text.ParseException exception) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+    }
+
     public VerifiedToken verifyForRevocation(String rawToken) {
         return verify(rawToken, false);
     }

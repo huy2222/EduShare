@@ -7,6 +7,8 @@ import org.example.edushare.feature.academic.repository.*;
 import org.example.edushare.feature.auth.entity.Role;
 import org.example.edushare.feature.auth.repository.RoleRepository;
 import org.example.edushare.feature.auth.service.CurrentAccountService;
+import org.example.edushare.feature.auth.service.RefreshTokenService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.example.edushare.feature.user.entity.*;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import static org.assertj.core.api.Assertions.*;
 @Import({org.example.edushare.feature.admin.service.AdminAuthorization.class, AdminService.class, CurrentAccountService.class, AdminServiceTest.Security.class})
 @WithMockUser(username = "admin", roles = "ADMIN")
 class AdminServiceTest {
+    @MockitoBean RefreshTokenService refreshTokenService;
     @TestConfiguration
     @EnableMethodSecurity
     static class Security {}

@@ -22,6 +22,8 @@ import static org.assertj.core.api.Assertions.*;
 @Import({org.example.edushare.feature.admin.service.AdminAuthorization.class, ManagedRoleService.class, AdminService.class, CurrentAccountService.class, ManagedPermissionInitializer.class, AdminServiceTest.Security.class})
 @WithMockUser(username = "admin", roles = "ADMIN")
 class ManagedRoleServiceTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    org.example.edushare.feature.auth.service.RefreshTokenService refreshTokenService;
     @Autowired ManagedRoleService service;
     @Autowired ManagedPermissionInitializer initializer;
     @Autowired RoleRepository roles;

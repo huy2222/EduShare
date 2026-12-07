@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.example.edushare.feature.auth.config.AuthCookieProperties;
 import org.example.edushare.feature.auth.config.CorsProperties;
+import org.example.edushare.feature.auth.config.RefreshTokenProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,7 +27,7 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@EnableConfigurationProperties({AuthCookieProperties.class, CorsProperties.class})
+@EnableConfigurationProperties({AuthCookieProperties.class, CorsProperties.class, RefreshTokenProperties.class})
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -38,17 +39,21 @@ public class SecurityConfig {
         "/api/v1/auth/token", "/api/v1/auth/introspect", "/api/v1/auth/logout",
         "/api/v1/auth/refresh", "/api/v1/auth/google", "/api/v1/auth/google/link",
         "/api/v1/auth/forgot-password", "/api/v1/auth/verify-password-reset-otp",
-        "/api/v1/auth/reset-password"
+        "/api/v1/auth/reset-password",
+        "/api/auth/register", "/api/auth/verify-email", "/api/auth/resend-otp",
+        "/api/auth/token", "/api/auth/logout", "/api/auth/refresh",
+        "/api/auth/google", "/api/auth/google/link", "/api/auth/forgot-password",
+        "/api/auth/verify-password-reset-otp", "/api/auth/reset-password"
     };
     private final CustomJwtDecoder customJwtDecoder;
-    private final CookieBearerTokenResolver cookieBearerTokenResolver;
+    private final AccessBearerTokenResolver accessBearerTokenResolver;
     private final AuthCookieProperties cookieProperties;
     private final CorsProperties corsProperties;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.authorizeHttpRequests(request -> request
-                .requestMatchers(HttpMethod.GET, "/auth/csrf", "/api/v1/auth/csrf")
+                .requestMatchers(HttpMethod.GET, "/auth/csrf", "/api/auth/csrf", "/api/v1/auth/csrf")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/academic/**")
                 .permitAll()
@@ -67,7 +72,7 @@ public class SecurityConfig {
         httpSecurity.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwtConfigurer -> jwtConfigurer
                         .decoder(customJwtDecoder)
                         .jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                .bearerTokenResolver(cookieBearerTokenResolver)
+                .bearerTokenResolver(accessBearerTokenResolver)
                 .authenticationEntryPoint(new JwtAuthenticationEntryPoint()));
 
         CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();

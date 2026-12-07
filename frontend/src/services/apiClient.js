@@ -10,6 +10,72 @@ export class ApiError extends Error {
 }
 
 let csrf = null
+let refreshRequest = null
+let authVersion = 0
+
+export function markAuthChanged() {
+  authVersion += 1
+}
+
+const isAuthRequest = (path) => /^\/auth\/(?:token|refresh|logout|register|verify-email|resend-otp|forgot-password|verify-password-reset-otp|reset-password|google(?:\/link)?)$/.test(path)
+
+async function refreshAccessCookie() {
+  const version = authVersion
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const token = await getCsrfToken()
+    let response
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST', credentials: 'include', headers: { [token.headerName]: token.token },
+      })
+    } catch {
+      throw new ApiError('Không thể kết nối tới máy chủ. Vui lòng thử lại.', undefined, 0)
+    }
+    if (response.status === 403 && attempt === 0) {
+      csrf = null
+      continue
+    }
+    const payload = await parseResponse(response)
+    if (!payload.result?.authenticated) throw new ApiError('Phiên đăng nhập không hợp lệ.', 1006, 401)
+    if (version !== authVersion) throw new ApiError('Phiên đăng nhập đã thay đổi.', undefined, 409)
+    return payload
+  }
+  throw new ApiError('Không thể làm mới phiên đăng nhập.', undefined, 403)
+}
+
+export function refreshSession() {
+  if (!refreshRequest) {
+    const version = authVersion
+    refreshRequest = refreshAccessCookie()
+      .catch((error) => {
+        if (error.status === 401 && version === authVersion) {
+          error.sessionExpired = true
+          window.dispatchEvent(new Event('edushare:session-expired'))
+        }
+        throw error
+      })
+      .finally(() => { refreshRequest = null })
+  }
+  return refreshRequest
+}
+
+async function fetchWithAuth(path, options = {}) {
+  const version = authVersion
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, options)
+  } catch {
+    throw new ApiError('Không thể kết nối tới máy chủ. Vui lòng thử lại.', undefined, 0)
+  }
+  if (response.status !== 401 || isAuthRequest(path) || options.credentials === 'omit'
+      || version !== authVersion) return response
+  await refreshSession()
+  try {
+    return await fetch(`${API_BASE_URL}${path}`, options)
+  } catch {
+    throw new ApiError('Không thể kết nối tới máy chủ. Vui lòng thử lại.', undefined, 0)
+  }
+}
 
 async function parseResponse(response) {
   const payload = await response.json().catch(() => ({}))
@@ -41,14 +107,7 @@ async function requestWithCsrf(path, buildOptions) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const csrfToken = await getCsrfToken()
     let response
-    try {
-      response = await fetch(`${API_BASE_URL}${path}`, buildOptions(csrfToken))
-    } catch (error) {
-      if (import.meta.env.DEV) {
-        console.error(`Không thể gọi API ${API_BASE_URL}${path}`, error)
-      }
-      throw new ApiError('Không thể kết nối tới máy chủ. Vui lòng thử lại.', undefined, 0)
-    }
+    response = await fetchWithAuth(path, buildOptions(csrfToken))
 
     if (response.status === 403 && attempt === 0) {
       csrf = null
@@ -61,22 +120,12 @@ async function requestWithCsrf(path, buildOptions) {
 }
 
 export async function apiGet(path, { credentials = 'include' } = {}) {
-  let response
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, { credentials })
-  } catch {
-    throw new ApiError('Không thể kết nối tới máy chủ. Vui lòng thử lại.', undefined, 0)
-  }
+  const response = await fetchWithAuth(path, { credentials })
   return parseResponse(response)
 }
 
 export async function apiGetBlob(path, { credentials = 'include' } = {}) {
-  let response
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, { credentials })
-  } catch {
-    throw new ApiError('Không thể kết nối tới máy chủ. Vui lòng thử lại.', undefined, 0)
-  }
+  const response = await fetchWithAuth(path, { credentials })
   if (!response.ok) {
     await parseResponse(response)
   }

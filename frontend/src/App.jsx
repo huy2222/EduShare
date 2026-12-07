@@ -1,5 +1,5 @@
 import { canEnterAdmin } from './services/adminAccess'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import HomePage from './pages/HomePage'
 import FeedPage from './pages/FeedPage'
@@ -11,6 +11,7 @@ import SubjectsPage from './pages/SubjectsPage'
 import SubjectDetailPage from './pages/SubjectDetailPage'
 import LoginPage from './pages/LoginPage'
 import LoginRequiredPage from './pages/LoginRequiredPage'
+import SessionsPage from './pages/SessionsPage'
 import RegisterPage from './pages/RegisterPage'
 import UploadPage from './pages/UploadPage'
 import {
@@ -25,55 +26,95 @@ import EditMyDocumentPage from './pages/EditMyDocumentPage'
 import {
   FavoriteDocumentsPage,
 } from './pages/SettingsFavoritesPages'
-import { getCurrentUser, logout } from './services/authApi'
+import { clearCurrentUserCache, getCurrentUser, logout } from './services/authApi'
 import { NotificationProvider } from './components/NotificationProvider'
+import SessionExpiredDialog from './components/SessionExpiredDialog'
+
+const SESSION_PRESENT_KEY = 'edushare.sessionPresent'
+const safeReturnTo = (path) => typeof path === 'string'
+  && path.startsWith('/') && !path.startsWith('//')
+  && !/[\r\n\\]/.test(path)
+  && !/^\/(?:login|register)(?:[/?#]|$)/.test(path)
+  ? path : null
 
 export default function App() {
   const [authenticated, setAuthenticated] = useState(false)
   const [currentUser, setCurrentUser] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
+  const [authError, setAuthError] = useState(false)
+  const [expiredReturnTo, setExpiredReturnTo] = useState(null)
   const navigate = useNavigate()
   const location = useLocation()
+  const currentPath = useRef('/')
+  const activeSession = useRef(false)
+  currentPath.current = location.pathname + location.search + location.hash
   const { state } = location
-  const requestedPath = state?.returnTo
-  const returnTo = typeof requestedPath === 'string'
-    && (requestedPath === '/favorites' || requestedPath === '/feed' || requestedPath === '/feed?view=mine'
-      || requestedPath === '/upload' || /^\/documents\/[\da-f-]{36}$/i.test(requestedPath)
-      || /^\/subjects(?:\/[\da-f-]{36})?(?:\?[^#\r\n]*)?$/i.test(requestedPath))
-    ? requestedPath
-    : null
+  const returnTo = safeReturnTo(state?.returnTo)
 
   useEffect(() => {
     let active = true
+    const sessionExpired = () => {
+      if (!active) return
+      const wasSignedIn = activeSession.current || localStorage.getItem(SESSION_PRESENT_KEY) === '1'
+      if (wasSignedIn && safeReturnTo(currentPath.current)) {
+        setExpiredReturnTo(currentPath.current)
+      }
+      activeSession.current = false
+      clearCurrentUserCache()
+      setAuthError(false)
+      setAuthenticated(false)
+      setCurrentUser(null)
+    }
+    window.addEventListener('edushare:session-expired', sessionExpired)
     getCurrentUser()
       .then((response) => {
         if (active) {
+          activeSession.current = true
+          localStorage.setItem(SESSION_PRESENT_KEY, '1')
+          setAuthError(false)
           setAuthenticated(true)
           setCurrentUser(response.result)
         }
       })
-      .catch(() => {
-        if (active) setAuthenticated(false)
+      .catch((error) => {
+        if (active && (error.status === 0 || error.status >= 500)) {
+          setAuthError(true)
+        } else if (active) {
+          setAuthenticated(false)
+        }
       })
       .finally(() => {
         if (active) setAuthLoading(false)
       })
     return () => {
       active = false
+      window.removeEventListener('edushare:session-expired', sessionExpired)
     }
   }, [])
 
   const handleAuthenticated = async () => {
     setAuthenticated(true)
+    setAuthError(false)
     try {
       const response = await getCurrentUser({ force: true })
+      activeSession.current = true
+      localStorage.setItem(SESSION_PRESENT_KEY, '1')
       setCurrentUser(response.result)
       navigate(returnTo || (canEnterAdmin(response.result) ? '/admin' : '/'), {
         replace: true,
       })
     } catch {
-      navigate('/', { replace: true })
+      setAuthenticated(false)
+      setCurrentUser(null)
+      setAuthError(false)
     }
+  }
+
+  const handleLoginAgain = () => {
+    const destination = expiredReturnTo
+    setExpiredReturnTo(null)
+    localStorage.removeItem(SESSION_PRESENT_KEY)
+    navigate('/login', { state: { returnTo: destination } })
   }
 
   const handleLogout = async () => {
@@ -83,15 +124,28 @@ export default function App() {
       // The local UI is cleared even if the network is unavailable. The
       // server-side logout endpoint remains idempotent on the next attempt.
     } finally {
+      activeSession.current = false
+      localStorage.removeItem(SESSION_PRESENT_KEY)
       setAuthenticated(false)
       setCurrentUser(null)
+      setAuthError(false)
       navigate('/', { replace: true })
     }
+  }
+
+  const handleAllSessionsRevoked = () => {
+    activeSession.current = false
+    localStorage.removeItem(SESSION_PRESENT_KEY)
+    setAuthenticated(false)
+    setCurrentUser(null)
+    setAuthError(false)
+    navigate('/login', { replace: true, state: { returnTo: '/sessions' } })
   }
 
   const sharedProps = { authenticated, currentUser, onLogout: handleLogout }
   const protectedPage = (element, title, description, path) => authLoading
     ? null
+    : authError ? <main role="alert">Không thể kiểm tra phiên đăng nhập. Vui lòng tải lại trang để thử lại.</main>
     : authenticated ? element : <LoginRequiredPage title={title} description={description} returnTo={path} />
   const authenticatedLandingPage = canEnterAdmin(currentUser) ? '/admin' : '/'
   const loginElement = authLoading
@@ -167,6 +221,12 @@ export default function App() {
         '/upload',
       )} />
       <Route path="/profile" element={<ProfilePage {...sharedProps} />} />
+      <Route path="/sessions" element={protectedPage(
+        <SessionsPage {...sharedProps} onAllSessionsRevoked={handleAllSessionsRevoked} />,
+        'Đăng nhập để xem phiên đăng nhập',
+        'Đăng nhập để xem và quản lý các thiết bị đang sử dụng tài khoản.',
+        '/sessions',
+      )} />
       <Route path="/my-posts" element={<MyPostsPage {...sharedProps} />} />
       <Route path="/my-posts/:id" element={<MyPostDetailPage {...sharedProps} />} />
       <Route
@@ -203,6 +263,7 @@ export default function App() {
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    {expiredReturnTo && <SessionExpiredDialog onLoginAgain={handleLoginAgain} />}
     </NotificationProvider>
   )
 }

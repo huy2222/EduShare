@@ -282,10 +282,12 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
       })
     } catch (error) {
       setConfirmationOpen(false)
-      setToast({
-        type: 'error',
-        message: error.message || 'Không thể tải tài liệu lên. Vui lòng thử lại.',
-      })
+      if (!error.sessionExpired) {
+        setToast({
+          type: 'error',
+          message: error.message || 'Không thể tải tài liệu lên. Vui lòng thử lại.',
+        })
+      }
     } finally {
       setSubmitting(false)
     }
