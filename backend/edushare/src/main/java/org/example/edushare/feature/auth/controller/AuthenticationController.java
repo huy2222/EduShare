@@ -26,6 +26,7 @@ import org.example.edushare.feature.auth.service.AuthenticationService;
 import org.example.edushare.feature.auth.service.EmailVerificationService;
 import org.example.edushare.feature.auth.service.GoogleAuthenticationService;
 import org.example.edushare.feature.auth.service.JwtCookieService;
+import org.example.edushare.feature.auth.service.JwtService;
 import org.example.edushare.feature.auth.service.RefreshTokenCookieService;
 import org.example.edushare.feature.auth.service.RefreshTokenService;
 import org.example.edushare.feature.auth.service.TokenRevocationService;
@@ -54,6 +55,7 @@ public class AuthenticationController {
     GoogleAuthenticationService googleAuthenticationService;
     AccountLinkService accountLinkService;
     JwtCookieService jwtCookieService;
+    JwtService jwtService;
     RefreshTokenCookieService refreshTokenCookieService;
     RefreshTokenService refreshTokenService;
     TokenRevocationService tokenRevocationService;
@@ -65,6 +67,7 @@ public class AuthenticationController {
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest servletRequest, HttpServletResponse response) {
         var result = authenticationService.authenticate(request);
+        result.setAccessExpiresAt(jwtService.verifyAndRead(result.getToken()).expiresAt());
         refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
         jwtCookieService.set(response, result.getToken());
         return ApiResponse.<LoginResponse>builder().result(result).build();
@@ -135,6 +138,7 @@ public class AuthenticationController {
         }
         refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
         jwtCookieService.set(response, result.getToken());
+        result.setAccessExpiresAt(jwtService.verifyAndRead(result.getToken()).expiresAt());
         return ApiResponse.<AuthenticationResponse>builder().result(result).build();
     }
 
@@ -145,6 +149,7 @@ public class AuthenticationController {
         AuthenticationResponse result = accountLinkService.linkGoogle(request);
         refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
         jwtCookieService.set(response, result.getToken());
+        result.setAccessExpiresAt(jwtService.verifyAndRead(result.getToken()).expiresAt());
         return ApiResponse.<AuthenticationResponse>builder()
                 .result(result)
                 .build();
@@ -182,7 +187,8 @@ public class AuthenticationController {
         String accessToken = refreshTokenService.refresh(raw);
         jwtCookieService.set(response, accessToken);
         return ApiResponse.<LoginResponse>builder().result(LoginResponse.builder()
-                .token(accessToken).authenticated(true).build()).build();
+                .token(accessToken).authenticated(true)
+                .accessExpiresAt(jwtService.verifyAndRead(accessToken).expiresAt()).build()).build();
     }
 
     @PostMapping("/logout-all")

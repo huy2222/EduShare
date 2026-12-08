@@ -29,6 +29,7 @@ public class AiModerationReport {
     @Column(name = "dedupe_key", nullable = false, length = 64, unique = true) private String dedupeKey;
     @Column(nullable = false, length = 40) private String provider;
     @Column(nullable = false, length = 100) private String model;
+    @Column(name = "model_used", length = 100) private String modelUsed;
     @Column(name = "prompt_version", nullable = false, length = 40) private String promptVersion;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private Status status = Status.PENDING;
     @Enumerated(EnumType.STRING) @Column(name = "risk_level", nullable = false, length = 20) private Risk riskLevel = Risk.UNKNOWN;

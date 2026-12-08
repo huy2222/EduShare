@@ -19,6 +19,8 @@ import java.time.LocalDateTime;
 import org.springframework.transaction.annotation.Transactional;
 
 public interface DocumentVersionRepository extends JpaRepository<DocumentVersion, String> {
+    List<DocumentVersion> findAllByAutoModerationPendingTrueAndStatusAndScanStatus(
+            DocumentVersionStatus status, ScanStatus scanStatus);
     List<DocumentVersion> findAllByStatusAndScanStatus(DocumentVersionStatus status, ScanStatus scanStatus);
 
     @EntityGraph(attributePaths = {"document", "subject", "subject.faculty"})

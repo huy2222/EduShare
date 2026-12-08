@@ -30,6 +30,7 @@ public class GeminiModerationProvider implements AiModerationProvider {
     private final ModerationSettings settings;
     private final ModerationPromptService prompts;
     private final ModerationJsonValidator validator;
+    private final GeminiModelFallback fallback;
     @Value("${ai.providers.gemini.api-key:}")
     private String apiKey;
     private Client client;
@@ -39,12 +40,21 @@ public class GeminiModerationProvider implements AiModerationProvider {
         this.settings = settings;
         this.prompts = prompts;
         this.validator = validator;
+        this.fallback = new GeminiModelFallback(settings);
     }
 
     @PostConstruct
     void initialize() {
         if (!settings.isEnabled() || !"gemini".equals(settings.getProvider())) return;
         if (apiKey == null || apiKey.isBlank()) throw new IllegalStateException("AI_API_KEY (or GEMINI_API_KEY) is required when Gemini moderation is enabled");
+        if (settings.getMaxModelsPerAnalysis() < 1 || settings.getMaxModelsPerAnalysis() > 3) {
+            throw new IllegalStateException("AI_MAX_MODELS_PER_ANALYSIS must be between 1 and 3");
+        }
+        for (String model : fallback.models(settings.getModel())) {
+            if (capabilities(model).supported().isEmpty()) {
+                throw new IllegalStateException("Unsupported Gemini moderation model: " + model);
+            }
+        }
         client = Client.builder().apiKey(apiKey)
                 .httpOptions(HttpOptions.builder().timeout((int) settings.getTimeout().toMillis()).build())
                 .build();
@@ -55,7 +65,15 @@ public class GeminiModerationProvider implements AiModerationProvider {
     @Override
     public ProviderCapabilities capabilities(String model) {
         // This allowlist records models whose PDF and structured-output support was verified.
-        if (Set.of("gemini-3.8-flash", "gemini-4-hydrogen").contains(model)) {
+        if (Set.of(
+                "gemini-4-hydrogen",
+                "gemini-3.8-flash",
+                "gemini-3.6-flash",
+                "gemini-3.5-flash-lite",
+                "gemini-3.1-flash-lite",
+                "gemini-3-flash-preview",
+                "gemini-2.5-flash-lite"
+        ).contains(model)) {
             return new ProviderCapabilities(Set.of(Capability.TEXT_INPUT, Capability.PDF_INPUT,
                     Capability.IMAGE_INPUT, Capability.FILE_UPLOAD, Capability.STRUCTURED_OUTPUT),
                     50L * 1024 * 1024, 1000, 1_048_576, 65_536, Set.of("application/pdf"));
@@ -65,7 +83,8 @@ public class GeminiModerationProvider implements AiModerationProvider {
 
     @Override
     public ModerationResult analyzeText(String model, String systemPrompt, String userPrompt) {
-        return generate(model, systemPrompt, Content.fromParts(Part.fromText(userPrompt)));
+        Content content = Content.fromParts(Part.fromText(userPrompt));
+        return fallback.run(model, candidate -> generateOnce(candidate, systemPrompt, content));
     }
 
     @Override
@@ -79,8 +98,9 @@ public class GeminiModerationProvider implements AiModerationProvider {
                     UploadFileConfig.builder().mimeType("application/pdf").build());
             uploadedName = uploaded.name().orElseThrow();
             String uri = awaitActive(uploadedName, uploaded).uri().orElseThrow();
-            return generate(model, systemPrompt, Content.fromParts(
-                    Part.fromText(userPrompt), Part.fromUri(uri, "application/pdf")));
+            Content content = Content.fromParts(
+                    Part.fromText(userPrompt), Part.fromUri(uri, "application/pdf"));
+            return fallback.run(model, candidate -> generateOnce(candidate, systemPrompt, content));
         } catch (IOException exception) {
             throw new ProviderFailure(true, exception);
         } catch (RuntimeException exception) {
@@ -116,24 +136,22 @@ public class GeminiModerationProvider implements AiModerationProvider {
         throw new ProviderFailure(true, new IllegalStateException("Uploaded PDF processing timed out"));
     }
 
-    private ModerationResult generate(String model, String systemPrompt, Content content) {
+    private ModerationResult generateOnce(String model, String systemPrompt, Content content) {
+        var config = GenerateContentConfig.builder()
+                .systemInstruction(Content.fromParts(Part.fromText(systemPrompt)))
+                .responseMimeType("application/json")
+                .responseJsonSchema(prompts.schema())
+                .candidateCount(1)
+                .maxOutputTokens(Math.min(settings.getMaxOutputTokens(), capabilities(model).maxOutputTokens()))
+                .build();
+        GenerateContentResponse response = client.models.generateContent(model, content, config);
+        response.checkFinishReason();
+        Integer input = response.usageMetadata().flatMap(value -> value.promptTokenCount()).orElse(null);
+        Integer output = response.usageMetadata().flatMap(value -> value.candidatesTokenCount()).orElse(null);
         try {
-            var config = GenerateContentConfig.builder()
-                    .systemInstruction(Content.fromParts(Part.fromText(systemPrompt)))
-                    .responseMimeType("application/json")
-                    .responseJsonSchema(prompts.schema())
-                    .candidateCount(1)
-                    .maxOutputTokens(Math.min(settings.getMaxOutputTokens(), capabilities(model).maxOutputTokens()))
-                    .build();
-            GenerateContentResponse response = client.models.generateContent(model, content, config);
-            response.checkFinishReason();
-            Integer input = response.usageMetadata().flatMap(value -> value.promptTokenCount()).orElse(null);
-            Integer output = response.usageMetadata().flatMap(value -> value.candidatesTokenCount()).orElse(null);
             return validator.parse(response.text(), input, output);
-        } catch (IllegalArgumentException exception) {
-            throw exception;
-        } catch (RuntimeException exception) {
-            throw providerFailure(exception);
+        } catch (IllegalArgumentException invalid) {
+            throw new GeminiModelFallback.InvalidOutput(invalid);
         }
     }
 

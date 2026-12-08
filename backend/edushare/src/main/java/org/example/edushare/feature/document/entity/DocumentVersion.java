@@ -40,7 +40,9 @@ import java.time.LocalDateTime;
         ), indexes = {
         @Index(name = "idx_document_version_subject", columnList = "subject_id"),
         @Index(name = "idx_document_version_status_submitted", columnList = "status, review_submitted_at"),
-        @Index(name = "idx_document_version_scan", columnList = "scan_status")
+        @Index(name = "idx_document_version_scan", columnList = "scan_status"),
+        @Index(name = "idx_document_version_auto_moderation",
+                columnList = "auto_moderation_pending, status, scan_status")
 })
 @Getter
 @Setter
@@ -120,6 +122,10 @@ public class DocumentVersion {
 
     @Column(length = 1000)
     private String previewError;
+
+    @Column(name = "auto_moderation_pending", nullable = false)
+    @Builder.Default
+    private boolean autoModerationPending = false;
 
     @Column(length = 1000)
     private String rejectionReason;

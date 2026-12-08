@@ -6,7 +6,10 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.example.edushare.feature.user.dto.response.UserResponse;
+
+import java.time.Instant;
 
 @Getter
 @Builder
@@ -20,6 +23,8 @@ public class AuthenticationResponse {
     private boolean authenticated;
     private boolean accountLinkRequired;
     private String linkToken;
+    @Setter
+    private Instant accessExpiresAt;
 
     public static AuthenticationResponse authenticated(String token) {
         return authenticated(token, null);

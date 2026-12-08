@@ -9,6 +9,8 @@ import lombok.ToString;
 import lombok.experimental.FieldDefaults;
 import org.example.edushare.feature.user.dto.response.UserResponse;
 
+import java.time.Instant;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -20,4 +22,5 @@ public class LoginResponse {
     String token;
     boolean authenticated;
     UserResponse user;
+    Instant accessExpiresAt;
 }

@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
+import org.example.edushare.feature.aimoderation.config.ModerationSettings;
 import org.example.edushare.feature.academic.entity.Subject;
 import org.example.edushare.feature.academic.repository.FacultyRepository;
 import org.example.edushare.feature.academic.repository.MajorRepository;
@@ -69,6 +70,7 @@ public class DocumentService {
     private final DocumentInteractionRepository interactionRepository;
     private final DocumentCommentRepository commentRepository;
     private final DocumentVersionRepository versionRepository;
+    private final ModerationSettings moderationSettings;
 
     @Transactional
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_UPLOAD')")
@@ -104,6 +106,7 @@ public class DocumentService {
                     .fileType(fileType)
                     .status(DocumentVersionStatus.PENDING)
                     .scanStatus(ScanStatus.PENDING)
+                    .autoModerationPending(moderationSettings.isEnabled())
                     .previewStatus(requiresPdfPreview(fileType)
                             ? PreviewStatus.PENDING : PreviewStatus.NOT_REQUIRED)
                     .reviewSubmittedAt(LocalDateTime.now())
@@ -295,6 +298,7 @@ public class DocumentService {
             version.setFileSize(file.getSize());
             version.setFileType(fileType);
             version.setScanStatus(ScanStatus.PENDING);
+            version.setAutoModerationPending(moderationSettings.isEnabled());
             version.setScanCompletedAt(null);
             version.setReviewSubmittedAt(null);
             version.setPreviewStatus(requiresPdfPreview(fileType)

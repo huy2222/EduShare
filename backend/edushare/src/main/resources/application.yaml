@@ -105,6 +105,8 @@ ai:
     external-transfer-allowed: ${AI_EXTERNAL_TRANSFER_ALLOWED:false}
     provider: ${AI_PROVIDER:openai}
     model: ${AI_MODEL:gpt-5.4-mini}
+    fallback-models: ${AI_FALLBACK_MODELS:gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash}
+    max-models-per-analysis: ${AI_MAX_MODELS_PER_ANALYSIS:2}
     timeout: ${AI_TIMEOUT:120s}
     max-retries: ${AI_MAX_RETRIES:2}
     max-file-size-mb: ${AI_MAX_FILE_SIZE_MB:20}
