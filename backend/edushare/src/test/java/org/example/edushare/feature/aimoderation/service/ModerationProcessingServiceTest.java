@@ -67,7 +67,8 @@ class ModerationProcessingServiceTest {
         when(pdfs.prepare(eq(first), any())).thenReturn(new PreparedPdf(new byte[]{1}, "a", 1));
         when(pdfs.prepare(eq(second), any())).thenReturn(new PreparedPdf(new byte[]{2}, "b", 1));
         when(provider.analyzePdf(any(), any(), any(), any()))
-                .thenReturn(result(Check.PASS), result(Check.FAIL));
+                .thenReturn(result(Check.PASS).withModel("gemini-3.5-flash-lite"),
+                        result(Check.FAIL).withModel("gemini-3.1-flash-lite"));
         processor.process("r", 1);
         ArgumentCaptor<ModerationProcessingService.Outcome> captured =
                 ArgumentCaptor.forClass(ModerationProcessingService.Outcome.class);
@@ -75,6 +76,11 @@ class ModerationProcessingServiceTest {
         assertEquals(Risk.HIGH, captured.getValue().risk());
         assertEquals(Check.FAIL, captured.getValue().checks().get("spam"));
         assertEquals(2, captured.getValue().documents().size());
+        assertEquals(null, captured.getValue().modelUsed());
+        assertEquals("gemini-3.5-flash-lite",
+                captured.getValue().documents().get(0).result().modelUsed());
+        assertEquals("gemini-3.1-flash-lite",
+                captured.getValue().documents().get(1).result().modelUsed());
     }
 
     @Test void discardsAnalysisIfVersionChangedDuringCall() {
@@ -84,7 +90,8 @@ class ModerationProcessingServiceTest {
         when(provider.capabilities(any())).thenReturn(capability);
         when(prompts.system()).thenReturn("system");
         when(prompts.user(any())).thenReturn("user");
-        when(provider.analyzeText(any(), any(), any())).thenReturn(result(Check.PASS));
+        when(provider.analyzeText(any(), any(), any()))
+                .thenReturn(result(Check.PASS).withModel("gemini-3.5-flash-lite"));
         processor.process("r", 1);
         ArgumentCaptor<ModerationProcessingService.Outcome> captured =
                 ArgumentCaptor.forClass(ModerationProcessingService.Outcome.class);
@@ -113,13 +120,15 @@ class ModerationProcessingServiceTest {
         when(provider.capabilities(any())).thenReturn(capability);
         when(prompts.system()).thenReturn("system");
         when(prompts.user(any())).thenReturn("user");
-        when(provider.analyzeText(any(), any(), any())).thenReturn(result(Check.PASS));
+        when(provider.analyzeText(any(), any(), any()))
+                .thenReturn(result(Check.PASS).withModel("gemini-3.5-flash-lite"));
         processor.process("r", 1);
         ArgumentCaptor<ModerationProcessingService.Outcome> captured =
                 ArgumentCaptor.forClass(ModerationProcessingService.Outcome.class);
         verify(store).finish(eq("r"), eq(1), captured.capture(), anyLong());
         assertEquals(Status.PARTIAL, captured.getValue().status());
         assertEquals(Risk.MEDIUM, captured.getValue().risk());
+        assertEquals("gemini-3.5-flash-lite", captured.getValue().modelUsed());
     }
 
     @Test void retriesTemporaryPdfStorageFailure() {

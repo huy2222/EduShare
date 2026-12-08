@@ -28,7 +28,15 @@ public class ModerationProcessingService {
     public record Outcome(Status status, Risk risk, String summary, Map<String, Check> checks,
                           List<ModerationResult.Finding> findings, String recommendation,
                           String limitation, Integer inputTokens, Integer outputTokens,
-                          List<DocumentOutcome> documents) {}
+                          List<DocumentOutcome> documents, String modelUsed) {
+        public Outcome(Status status, Risk risk, String summary, Map<String, Check> checks,
+                       List<ModerationResult.Finding> findings, String recommendation,
+                       String limitation, Integer inputTokens, Integer outputTokens,
+                       List<DocumentOutcome> documents) {
+            this(status, risk, summary, checks, findings, recommendation, limitation,
+                    inputTokens, outputTokens, documents, null);
+        }
+    }
 
     private final ModerationSettings settings;
     private final ProviderRegistry registry;
@@ -153,11 +161,14 @@ public class ModerationProcessingService {
             if (result.inputTokens() != null) { inputTokens += result.inputTokens(); hasInput = true; }
             if (result.outputTokens() != null) { outputTokens += result.outputTokens(); hasOutput = true; }
         }
+        List<String> usedModels = valid.stream().map(ModerationResult::modelUsed)
+                .filter(model -> model != null && !model.isBlank()).distinct().toList();
         return new Outcome(incomplete ? Status.PARTIAL : Status.COMPLETED,
                 risks.evaluate(valid, incomplete), String.join("\n", summaries), checks,
                 findings, String.join("\n", recommendations),
                 String.join("; ", limitations), hasInput ? inputTokens : null,
-                hasOutput ? outputTokens : null, documentOutcomes);
+                hasOutput ? outputTokens : null, documentOutcomes,
+                usedModels.size() == 1 ? usedModels.get(0) : null);
     }
 
     private static int rank(Check check) {

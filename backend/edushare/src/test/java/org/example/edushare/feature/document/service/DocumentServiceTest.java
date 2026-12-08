@@ -1,5 +1,6 @@
 package org.example.edushare.feature.document.service;
 
+import org.example.edushare.feature.aimoderation.config.ModerationSettings;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.academic.entity.Major;
@@ -76,6 +77,8 @@ class DocumentServiceTest {
 
     @BeforeEach
     void setUp() {
+        ModerationSettings moderationSettings = new ModerationSettings();
+        moderationSettings.setEnabled(true);
         documentService = new DocumentService(
                 documentRepository,
                 userRepository,
@@ -86,7 +89,8 @@ class DocumentServiceTest {
                 moderationRepository,
                 interactionRepository,
                 commentRepository,
-                versionRepository
+                versionRepository,
+                moderationSettings
         );
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("student@example.com", "", List.of())
@@ -139,6 +143,7 @@ class DocumentServiceTest {
         assertEquals(DocumentType.LECTURE_NOTE, result.getDocumentType());
         assertEquals(uploader, result.getUploader());
         assertEquals(subject, result.getSubject());
+        assertEquals(true, result.getLatestVersion().isAutoModerationPending());
     }
 
     @ParameterizedTest
@@ -254,5 +259,6 @@ class DocumentServiceTest {
         assertEquals(published.getId(), document.getPublishedVersion().getId());
         assertEquals(2, document.getLatestVersion().getVersionNumber());
         assertEquals("documents/v1.pdf", document.getPublishedVersion().getFileUrl());
+        assertEquals(false, document.getLatestVersion().isAutoModerationPending());
     }
 }

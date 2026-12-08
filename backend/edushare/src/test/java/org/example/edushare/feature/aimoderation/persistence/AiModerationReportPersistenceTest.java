@@ -22,11 +22,13 @@ class AiModerationReportPersistenceTest {
         report.setDedupeKey("b".repeat(64));
         report.setProvider("gemini");
         report.setModel("gemini-3.8-flash");
+        report.setModelUsed("gemini-3.5-flash-lite");
         report.setPromptVersion("v1");
         report = reports.saveAndFlush(report);
         assertNotNull(report.getId());
         assertEquals(1, reports.claim(report.getId(), Status.PENDING, Status.PROCESSING, LocalDateTime.now()));
         assertEquals(0, reports.claim(report.getId(), Status.PENDING, Status.PROCESSING, LocalDateTime.now()));
         assertEquals(1, reports.findById(report.getId()).orElseThrow().getAttempts());
+        assertEquals("gemini-3.5-flash-lite", reports.findById(report.getId()).orElseThrow().getModelUsed());
     }
 }

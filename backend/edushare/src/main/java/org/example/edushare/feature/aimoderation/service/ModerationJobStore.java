@@ -60,6 +60,7 @@ public class ModerationJobStore {
         report.setLimitations(outcome.limitation());
         report.setInputTokens(outcome.inputTokens());
         report.setOutputTokens(outcome.outputTokens());
+        report.setModelUsed(outcome.modelUsed());
         report.setProcessingMillis(millis);
         report.setClaimedAt(null);
         report.setErrorMessage(null);
@@ -77,6 +78,7 @@ public class ModerationJobStore {
             row.setSentToProvider(item.sent());
             row.setStatus(item.status());
             row.setRiskLevel(item.risk());
+            row.setModelUsed(item.result() == null ? null : item.result().modelUsed());
             row.setSummary(item.result() == null ? null : item.result().summary());
             row.setChecksJson(item.result() == null ? null : mapper.writeValueAsString(item.result().checks()));
             row.setFindingsJson(item.result() == null ? null : mapper.writeValueAsString(item.result().findings()));

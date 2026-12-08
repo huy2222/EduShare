@@ -5,6 +5,7 @@ import {
   apiPostJson,
   clearCsrfToken,
   markAuthChanged,
+  scheduleAccessRefresh,
 } from './apiClient'
 import { clearSubjectsCache } from './subjectApi'
 
@@ -25,6 +26,7 @@ function storeLogin(response) {
     localStorage.setItem(SESSION_PRESENT_KEY, '1')
     clearCurrentUserCache()
     markAuthChanged()
+    scheduleAccessRefresh(response.result.accessExpiresAt)
   }
   return response
 }

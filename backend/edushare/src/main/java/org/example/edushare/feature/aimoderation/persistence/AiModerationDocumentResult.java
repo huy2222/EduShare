@@ -20,6 +20,7 @@ public class AiModerationDocumentResult {
     @Id private String id;
     @Column(name = "report_id", nullable = false) private String reportId;
     @Column(name = "document_version_id", nullable = false) private String documentVersionId;
+    @Column(name = "model_used", length = 100) private String modelUsed;
     @Column(name = "pdf_sha256", length = 64) private String pdfSha256;
     @Column(name = "pdf_pages") private Integer pdfPages;
     @Column(name = "sent_to_provider", nullable = false) private boolean sentToProvider;

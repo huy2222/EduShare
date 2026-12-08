@@ -10,6 +10,8 @@ import org.example.edushare.feature.aimoderation.persistence.AiModerationReportR
 import org.example.edushare.feature.aimoderation.prompt.ModerationPromptService;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.DocumentVersionStatus;
+import org.example.edushare.feature.document.entity.FileType;
+import org.example.edushare.feature.document.entity.PreviewStatus;
 import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.document.repository.DocumentVersionRepository;
 import org.example.edushare.feature.post.entity.PostVersion;
@@ -39,9 +41,17 @@ public class ModerationQueueService {
     @Transactional
     public void discover() {
         if (!settings.isEnabled()) return;
-        posts.findAllByStatus(PostVersionStatus.PENDING).forEach(version -> enqueuePost(version, false));
-        documents.findAllByStatusAndScanStatus(DocumentVersionStatus.PENDING, ScanStatus.CLEAN)
-                .forEach(version -> enqueueDocument(version, false));
+        documents.findAllByAutoModerationPendingTrueAndStatusAndScanStatus(
+                DocumentVersionStatus.PENDING, ScanStatus.CLEAN).stream()
+                .filter(version -> version.getFileType() == FileType.PDF
+                        || version.getFileType() == FileType.TXT
+                        || version.getPreviewStatus() == PreviewStatus.AVAILABLE)
+                .forEach(version -> {
+                    if (enqueueDocument(version, false) != null) {
+                        version.setAutoModerationPending(false);
+                        documents.save(version);
+                    }
+                });
     }
 
     @Transactional

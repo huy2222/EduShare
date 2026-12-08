@@ -12,9 +12,24 @@ export class ApiError extends Error {
 let csrf = null
 let refreshRequest = null
 let authVersion = 0
+let refreshTimer = null
 
 export function markAuthChanged() {
   authVersion += 1
+  clearTimeout(refreshTimer)
+  refreshTimer = null
+}
+
+export function scheduleAccessRefresh(expiresAt) {
+  clearTimeout(refreshTimer)
+  refreshTimer = null
+  const remaining = Date.parse(expiresAt) - Date.now()
+  if (!Number.isFinite(remaining) || remaining <= 0) return
+  const delay = remaining > 60_000 ? remaining - 60_000 : Math.max(1_000, remaining * 0.8)
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null
+    refreshSession().catch(() => {})
+  }, Math.min(delay, 2_147_483_647))
 }
 
 const isAuthRequest = (path) => /^\/auth\/(?:token|refresh|logout|register|verify-email|resend-otp|forgot-password|verify-password-reset-otp|reset-password|google(?:\/link)?)$/.test(path)
@@ -38,6 +53,7 @@ async function refreshAccessCookie() {
     const payload = await parseResponse(response)
     if (!payload.result?.authenticated) throw new ApiError('Phiên đăng nhập không hợp lệ.', 1006, 401)
     if (version !== authVersion) throw new ApiError('Phiên đăng nhập đã thay đổi.', undefined, 409)
+    scheduleAccessRefresh(payload.result.accessExpiresAt)
     return payload
   }
   throw new ApiError('Không thể làm mới phiên đăng nhập.', undefined, 403)
@@ -49,6 +65,8 @@ export function refreshSession() {
     refreshRequest = refreshAccessCookie()
       .catch((error) => {
         if (error.status === 401 && version === authVersion) {
+          clearTimeout(refreshTimer)
+          refreshTimer = null
           error.sessionExpired = true
           window.dispatchEvent(new Event('edushare:session-expired'))
         }

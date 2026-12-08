@@ -85,12 +85,13 @@ public class ModerationAdminService {
     private ModerationReportResponse toResponse(AiModerationReport report) {
         var items = results.findByReportId(report.getId()).stream().map(item ->
                 new ModerationReportResponse.DocumentResult(item.getDocumentVersionId(),
+                        item.getModelUsed(),
                         item.getPdfSha256(), item.getPdfPages(), item.isSentToProvider(),
                         item.getStatus(), item.getRiskLevel(), item.getSummary(),
                         parse(item.getChecksJson()), parse(item.getFindingsJson()),
                         item.getRecommendation(), item.getLimitations())).toList();
         return new ModerationReportResponse(report.getId(), report.getTargetType().name(),
-                report.getProvider(), report.getModel(), report.getPromptVersion(),
+                report.getProvider(), report.getModel(), report.getModelUsed(), report.getPromptVersion(),
                 report.getStatus(), report.getRiskLevel(), report.getSummary(),
                 parse(report.getChecksJson()), parse(report.getFindingsJson()),
                 report.getRecommendation(), parse(report.getScopeJson()), report.getLimitations(),
