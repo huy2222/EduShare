@@ -1,9 +1,35 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { login, register } from './authApi'
+import { clearCsrfToken, markAuthChanged } from './apiClient'
 
 describe('authApi development URLs', () => {
+  beforeEach(() => clearCsrfToken())
   afterEach(() => {
+    markAuthChanged()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
+  })
+
+  it('starts automatic renewal after a successful login', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(async (url) => {
+      if (url === '/api/auth/csrf') return {
+        ok: true, status: 200,
+        json: async () => ({ result: { token: 'csrf', headerName: 'X-XSRF-TOKEN' } }),
+      }
+      return {
+        ok: true, status: 200,
+        json: async () => ({ result: {
+          authenticated: true,
+          accessExpiresAt: new Date(Date.now() + 61_000).toISOString(),
+        } }),
+      }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await login('student@example.com', 'Password123')
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(1)
   })
 
   it('uses the same-origin Vite proxy for login and registration', async () => {

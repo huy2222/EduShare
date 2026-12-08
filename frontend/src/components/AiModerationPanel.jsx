@@ -65,7 +65,7 @@ export default function AiModerationPanel({ kind, targetId, canRetry = false, pr
     {loading ? <p>Đang tải báo cáo…</p> : !report ? <p>Chưa có báo cáo cho nội dung hiện tại. Có thể AI đang tắt hoặc tài liệu đang chờ quét.</p> : <>
       <div className="ai-moderation-meta"><span>Trạng thái: <b>{statuses[report.status] || report.status}</b></span>
         <span>Rủi ro: <b className={`ai-risk-${String(report.riskLevel).toLowerCase()}`}>{risks[report.riskLevel] || report.riskLevel}</b></span>
-        <span>{report.provider} · {report.model}</span>
+        <span>{report.provider} · {report.modelUsed || report.model}</span>
         {report.processingMillis != null && <span>{(report.processingMillis / 1000).toFixed(1)} giây</span>}</div>
       {report.summary && <div><h4>Tóm tắt</h4><p>{report.summary}</p></div>}
       {report.checks && Object.keys(report.checks).length > 0 && <div><h4>Tiêu chí</h4><dl className="ai-moderation-checks">{Object.entries(report.checks).map(([key, value]) => <div key={key}><dt>{checks[key] || key}</dt><dd className={`ai-check-${value.toLowerCase()}`}>{checkLabels[value] || value}</dd></div>)}</dl></div>}
@@ -77,6 +77,7 @@ export default function AiModerationPanel({ kind, targetId, canRetry = false, pr
         return <div className="ai-moderation-document" key={document.documentVersionId}>
           <b>{attachment?.title || 'Tài liệu'} · {statuses[document.status] || document.status}</b>
           <small>{document.sentToProvider ? `Đã gửi toàn bộ PDF${document.pdfPages ? ` (${document.pdfPages} trang)` : ''}` : 'Chưa gửi PDF đến AI'}</small>
+          {document.modelUsed && <small>Model phân tích: {document.modelUsed}</small>}
           {document.summary && <p>{document.summary}</p>}
           {document.limitations && <p className="ai-moderation-limit">{document.limitations}</p>}
           <Findings items={document.findings || []} previewUrl={url} />
