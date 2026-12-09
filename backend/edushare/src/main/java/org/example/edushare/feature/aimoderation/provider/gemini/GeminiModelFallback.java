@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
-import org.example.edushare.feature.aimoderation.domain.ModerationResult;
+import org.example.edushare.feature.aimoderation.dto.ModerationResult;
 import org.example.edushare.feature.aimoderation.provider.ProviderFailure;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

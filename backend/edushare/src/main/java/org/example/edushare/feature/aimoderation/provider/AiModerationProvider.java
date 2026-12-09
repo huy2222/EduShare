@@ -1,6 +1,6 @@
 package org.example.edushare.feature.aimoderation.provider;
 
-import org.example.edushare.feature.aimoderation.domain.ModerationResult;
+import org.example.edushare.feature.aimoderation.dto.ModerationResult;
 
 public interface AiModerationProvider {
     String providerId();

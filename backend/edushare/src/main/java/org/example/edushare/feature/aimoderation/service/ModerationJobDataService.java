@@ -5,10 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Target;
-import org.example.edushare.feature.aimoderation.persistence.AiModerationReport;
-import org.example.edushare.feature.aimoderation.persistence.AiModerationReportRepository;
-import org.example.edushare.feature.aimoderation.prompt.ModerationPromptService;
+import org.example.edushare.feature.aimoderation.entity.ModerationTarget;
+import org.example.edushare.feature.aimoderation.entity.AiModerationReport;
+import org.example.edushare.feature.aimoderation.repository.AiModerationReportRepository;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.repository.DocumentVersionRepository;
 import org.example.edushare.feature.post.repository.PostVersionRepository;
@@ -34,16 +33,22 @@ public class ModerationJobDataService {
     }
 
     public record DocumentInput(DocumentVersion version, Map<String, Object> metadata) {}
-    public record JobInput(String reportId, Target target, String snapshot, String postContent,
-                           List<DocumentInput> documents, int missingDocuments) {}
+    public record JobInput(String reportId, ModerationTarget target, String snapshot, String postContent,
+                           List<DocumentInput> documents, int missingDocuments, String promptVersion) {
+        public JobInput(String reportId, ModerationTarget target, String snapshot, String postContent,
+                        List<DocumentInput> documents, int missingDocuments) {
+            this(reportId, target, snapshot, postContent, documents, missingDocuments,
+                    ModerationPromptService.VERSION);
+        }
+    }
 
     @Transactional(readOnly = true)
     public JobInput load(String reportId) {
         AiModerationReport report = reports.findById(reportId).orElseThrow();
         if (!report.getProvider().equals(settings.getProvider())
                 || !report.getModel().equals(settings.getModel())
-                || !report.getPromptVersion().equals(ModerationPromptService.VERSION)) return null;
-        if (report.getTargetType() == Target.POST) {
+                || !ModerationPromptService.supports(report.getPromptVersion())) return null;
+        if (report.getTargetType() == ModerationTarget.POST) {
             var post = posts.findById(report.getPostVersionId()).orElseThrow();
             if (post.getPost().getLatestVersion() == null
                     || !post.getPost().getLatestVersion().getId().equals(post.getId())) return null;
@@ -55,16 +60,16 @@ public class ModerationJobDataService {
                 DocumentVersion version = link.getDocument().getLatestVersion();
                 if (version != null) inputs.add(new DocumentInput(version, metadata(version)));
             });
-            return new JobInput(reportId, Target.POST, snapshot, post.getContent(), inputs,
-                    linkedDocuments - inputs.size());
+            return new JobInput(reportId, ModerationTarget.POST, snapshot, post.getContent(), inputs,
+                    linkedDocuments - inputs.size(), report.getPromptVersion());
         }
         DocumentVersion version = documents.findById(report.getDocumentVersionId()).orElseThrow();
         if (version.getDocument().getLatestVersion() == null
                 || !version.getDocument().getLatestVersion().getId().equals(version.getId())) return null;
         String snapshot = snapshots.document(version);
         if (!snapshot.equals(report.getSnapshotHash())) return null;
-        return new JobInput(reportId, Target.DOCUMENT, snapshot, null,
-                List.of(new DocumentInput(version, metadata(version))), 0);
+        return new JobInput(reportId, ModerationTarget.DOCUMENT, snapshot, null,
+                List.of(new DocumentInput(version, metadata(version))), 0, report.getPromptVersion());
     }
 
     @Transactional(readOnly = true)

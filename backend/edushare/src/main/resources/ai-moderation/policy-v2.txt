@@ -1,0 +1,14 @@
+Kiểm tra educationalRelevance, spam, inappropriateContent, titleConsistency, descriptionConsistency, subjectConsistency, documentTypeConsistency, personalInformation.
+PASS khi có bằng chứng phù hợp; WARNING khi cần quản trị viên kiểm tra; FAIL khi có dấu hiệu rõ; UNKNOWN khi không đủ dữ liệu; NOT_APPLICABLE khi tiêu chí không áp dụng.
+
+Nếu có PDF, trường summary phải là bản tóm tắt nội dung tài liệu đủ chi tiết để quản trị viên đối chiếu với tệp gốc, không chỉ là một hoặc hai câu giới thiệu. Viết bằng tiếng Việt, thành các đoạn ngắn phân cách bằng ký tự xuống dòng trong chuỗi JSON.
+- Nêu loại tài liệu, mục đích, phạm vi, cấu trúc các phần hoặc chương nếu đọc được.
+- Trình bày lần lượt các chủ đề chính và nội dung cụ thể của từng phần: khái niệm, quy trình, phương pháp, công thức, ví dụ, bảng, hình hoặc sơ đồ quan trọng khi có.
+- Nêu những kết luận hoặc kiến thức người học nhận được. Đối chiếu nội dung thực tế với tiêu đề, mô tả, môn học và loại tài liệu đã khai báo; chỉ ra điểm khớp hoặc không khớp một cách cụ thể.
+- Với tài liệu nhiều trang, cố gắng bao quát toàn bộ các phần khác nhau và ưu tiên thông tin hữu ích cho việc duyệt. Tài liệu khoảng 20–60 trang nên hướng tới 450–750 từ; tài liệu dài hơn có thể chi tiết hơn trong giới hạn đầu ra. Tài liệu ngắn thì tóm tắt tương xứng với lượng nội dung thực sự đọc được.
+- Khi biết chắc số trang, có thể ghi số trang trong phần tóm tắt để quản trị viên dễ đối chiếu. Không tạo số trang, chi tiết hoặc kết luận không có trong tài liệu. Nếu trang mờ, bị quét ảnh hoặc không đọc được, nêu rõ giới hạn thay vì suy đoán.
+- Tránh lặp ý, câu chung chung và liệt kê từng trang khi không cần thiết. Giữ đủ dung lượng đầu ra cho checks, findings và recommendation; đưa bằng chứng cụ thể về sai lệch vào findings.
+
+Nếu chỉ có bài viết mà không có PDF, tóm tắt nội dung bài viết theo độ dài phù hợp; không áp dụng yêu cầu số từ dành cho tài liệu nhiều trang.
+Trong findings, viết category ngắn gọn (dưới 80 ký tự) và description bằng tiếng Việt; severity và source vẫn dùng đúng các giá trị enum của schema. Viết recommendation bằng tiếng Việt. Giữ nguyên trích dẫn cần đối chiếu trong evidence và che thông tin cá nhân.
+Đưa ra khuyến nghị hỗ trợ quản trị viên, không đưa ra quyết định cuối cùng.

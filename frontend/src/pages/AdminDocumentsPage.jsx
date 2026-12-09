@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AiModerationPanel from "../components/AiModerationPanel";
 import {
   AdminIcon,
@@ -45,6 +45,14 @@ const moderationFileTypeLabels = {
   ppt: "PowerPoint",
   pptx: "PowerPoint",
   txt: "TXT",
+};
+
+const moderationScanStatusLabels = {
+  CLEAN: "An toàn",
+  PENDING: "Đang chờ quét",
+  SCANNING: "Đang quét",
+  INFECTED: "Phát hiện mã độc",
+  FAILED: "Quét thất bại",
 };
 
 const MODERATION_REFRESH_INTERVAL_MS = 5000;
@@ -106,6 +114,12 @@ export default function AdminDocumentsPage({ mode = "management" }) {
   const [selected, setSelected] = useState([]);
   const [notice, setNotice] = useState("");
   const [detail, setDetail] = useState(null);
+  const [reviewTab, setReviewTab] = useState("ai");
+  const [reviewSurface, setReviewSurface] = useState("preview");
+  const [reviewWidth, setReviewWidth] = useState(38);
+  const [resizingReview, setResizingReview] = useState(false);
+  const detailBodyRef = useRef(null);
+  const resizePointerRef = useRef(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [rejectRequest, setRejectRequest] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -340,12 +354,77 @@ export default function AdminDocumentsPage({ mode = "management" }) {
     );
     try {
       const response = await getModerationDocument(document.id);
+      setReviewTab("ai");
+      setReviewSurface("preview");
       setDetail(normalizeModerationDocument(response.result));
     } catch (requestError) {
       setError(requestError.message);
     } finally {
       setBusyAction("");
     }
+  };
+
+  const resizeBounds = () => {
+    const body = detailBodyRef.current;
+    if (!body) return null;
+    const rect = body.getBoundingClientRect();
+    const styles = window.getComputedStyle(body);
+    const rightPadding = Number.parseFloat(styles.paddingRight) || 0;
+    const leftPadding = Number.parseFloat(styles.paddingLeft) || 0;
+    const width = rect.width - leftPadding - rightPadding;
+    if (width <= 880) return null;
+    return {
+      right: rect.right - rightPadding,
+      width,
+      min: 360 / width * 100,
+      max: Math.min(760, width - 520) / width * 100,
+    };
+  };
+
+  const setReviewWidthFromPointer = (clientX) => {
+    const bounds = resizeBounds();
+    if (!bounds) return;
+    const percent = (bounds.right - clientX - 7) / bounds.width * 100;
+    setReviewWidth(Math.max(bounds.min, Math.min(bounds.max, percent)));
+  };
+
+  const startReviewResize = (event) => {
+    if (event.button !== 0) return;
+    resizePointerRef.current = event.pointerId;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setResizingReview(true);
+    setReviewWidthFromPointer(event.clientX);
+    event.preventDefault();
+  };
+
+  const moveReviewResize = (event) => {
+    if (resizePointerRef.current !== event.pointerId) return;
+    setReviewWidthFromPointer(event.clientX);
+  };
+
+  const stopReviewResize = (event) => {
+    if (resizePointerRef.current !== event.pointerId) return;
+    resizePointerRef.current = null;
+    setResizingReview(false);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const keyReviewResize = (event) => {
+    const bounds = resizeBounds();
+    if (!bounds) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const delta = event.key === "ArrowLeft" ? 3 : -3;
+      setReviewWidth((current) => Math.max(bounds.min, Math.min(bounds.max, current + delta)));
+    } else if (event.key === "Home") {
+      setReviewWidth(bounds.min);
+    } else if (event.key === "End") {
+      setReviewWidth(bounds.max);
+    } else {
+      return;
+    }
+    event.preventDefault();
   };
 
   return (
@@ -627,7 +706,18 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                 ×
               </button>
             </header>
-            <div className="moderation-detail-body">
+            <div className="moderation-surface-tabs" role="tablist" aria-label="Khu vực duyệt tài liệu">
+              <button type="button" role="tab" aria-selected={reviewSurface === "preview"}
+                className={reviewSurface === "preview" ? "is-active" : ""}
+                onClick={() => setReviewSurface("preview")}>Xem tài liệu</button>
+              <button type="button" role="tab" aria-selected={reviewSurface === "review"}
+                className={reviewSurface === "review" ? "is-active" : ""}
+                onClick={() => setReviewSurface("review")}>Khu vực xem xét</button>
+            </div>
+            <div ref={detailBodyRef}
+              className={`moderation-detail-body${resizingReview ? " is-resizing" : ""}`}
+              data-surface={reviewSurface}
+              style={{ "--moderation-review-width": `${reviewWidth}%` }}>
               <main className="moderation-document-viewer">
                 <div className="moderation-viewer-canvas">
                   {detail.type === "pdf" ||
@@ -642,7 +732,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                         <span>…</span>
                         <b>Đang tải bản xem trước…</b>
                         <small>
-                          Đang lấy bản PDF an toàn từ Cloudflare R2.
+                          Đang lấy bản xem trước an toàn.
                         </small>
                       </div>
                     )
@@ -652,7 +742,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                       <span>…</span>
                       <b>Đang tạo bản xem trước PDF</b>
                       <small>
-                        LibreOffice đang chuyển đổi tài liệu sau khi quét virus.
+                        Đang chuyển đổi tài liệu sau khi quét mã độc.
                       </small>
                     </div>
                   ) : detail.previewStatus === "FAILED" ? (
@@ -676,65 +766,77 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                   )}
                 </div>
               </main>
-              <aside className="moderation-info-column">
-                <AiModerationPanel kind="document" targetId={detail.id} canRetry={isModeration && detail.status === "PENDING"} previewUrl={previewUrl} />
-                <section className="moderation-info-card">
-                  <h3>▣ &nbsp;Thông tin tệp</h3>
-                  <dl>
-                    <dt>Tên tệp</dt>
-                    <dd>{detail.fileName}</dd>
-                    <dt>Định dạng</dt>
-                    <dd>
-                      <span className="moderation-file-type">
-                        ▤ {detail.type.toUpperCase()}
-                      </span>
-                    </dd>
-                    <dt>Dung lượng</dt>
-                    <dd>{detail.size}</dd>
-                    <dt>Môn học</dt>
-                    <dd>
-                      {detail.raw?.subjectCode} · {detail.raw?.subjectName}
-                    </dd>
-                    <dt>Ngày tải</dt>
-                    <dd>{detail.time}</dd>
-                  </dl>
-                </section>
-                <section className="moderation-info-card">
-                  <h3>♙ &nbsp;Người tải lên</h3>
-                  <dl>
-                    <dt>Họ và tên</dt>
-                    <dd>{detail.uploader}</dd>
-                    <dt>Email</dt>
-                    <dd>{detail.email}</dd>
-                    <dt>Khoa / lớp</dt>
-                    <dd>{detail.raw?.facultyName || "—"}</dd>
-                  </dl>
-                </section>
-                {isModeration && <section className="moderation-info-actions" aria-label="Thao tác kiểm duyệt">
-                  <button
-                    type="button"
-                    className="moderation-reject-button"
-                    onClick={() => openRejectDialog([detail.id], detail.title)}
-                    disabled={detail.status !== "PENDING" || moderating}
-                  >
-                    Từ chối
-                  </button>
-                  {detail.status === "APPROVED" && (
-                    <button type="button" className="moderation-reject-button" onClick={() => openRejectDialog([detail.id], detail.title, "HIDDEN")} disabled={moderating}>Ẩn tài liệu</button>
+              <div className="moderation-resize-handle" role="separator" tabIndex={0}
+                aria-label="Điều chỉnh độ rộng bản xem trước và khu vực phân tích"
+                aria-orientation="vertical" aria-valuemin={0} aria-valuemax={100}
+                aria-valuenow={Math.round(reviewWidth)}
+                aria-valuetext={`Khu vực phân tích chiếm ${Math.round(reviewWidth)} phần trăm chiều rộng`}
+                title="Kéo để đổi độ rộng; dùng phím mũi tên để điều chỉnh, nhấn đúp để đặt lại"
+                onPointerDown={startReviewResize} onPointerMove={moveReviewResize}
+                onPointerUp={stopReviewResize} onPointerCancel={stopReviewResize}
+                onLostPointerCapture={stopReviewResize}
+                onKeyDown={keyReviewResize} onDoubleClick={() => setReviewWidth(38)} />
+              <aside className="moderation-info-column" aria-label="Khu vực xem xét">
+                <div className="moderation-review-tabs" role="tablist" aria-label="Nội dung xem xét">
+                  <button type="button" role="tab" id="moderation-ai-tab"
+                    aria-controls="moderation-review-panel" aria-selected={reviewTab === "ai"}
+                    className={reviewTab === "ai" ? "is-active" : ""}
+                    onClick={() => setReviewTab("ai")}>AI phân tích</button>
+                  <button type="button" role="tab" id="moderation-info-tab"
+                    aria-controls="moderation-review-panel" aria-selected={reviewTab === "info"}
+                    className={reviewTab === "info" ? "is-active" : ""}
+                    onClick={() => setReviewTab("info")}>Thông tin tài liệu</button>
+                </div>
+                <div className="moderation-review-scroll" role="tabpanel"
+                  id="moderation-review-panel"
+                  aria-labelledby={reviewTab === "ai" ? "moderation-ai-tab" : "moderation-info-tab"}>
+                  {reviewTab === "ai" ? (
+                    <AiModerationPanel kind="document" targetId={detail.id} canRetry={isModeration && detail.status === "PENDING"} previewUrl={previewUrl} />
+                  ) : (
+                    <div className="moderation-review-info">
+                      <section className="moderation-info-card">
+                        <h3>Thông tin tài liệu</h3>
+                        <dl>
+                          <dt>Tiêu đề</dt><dd>{detail.title}</dd>
+                          {detail.raw?.description && <><dt>Mô tả</dt><dd>{detail.raw.description}</dd></>}
+                          <dt>Loại tài liệu</dt><dd>{moderationDocumentTypeLabels[detail.documentType] || detail.documentType}</dd>
+                          <dt>Môn học</dt><dd>{[detail.subjectCode, detail.subject].filter(Boolean).join(" · ") || "—"}</dd>
+                          <dt>Tên tệp</dt><dd>{detail.fileName}</dd>
+                          <dt>Định dạng</dt><dd><span className="moderation-file-type">▤ {detail.type.toUpperCase()}</span></dd>
+                          <dt>Dung lượng</dt><dd>{detail.size}</dd>
+                          <dt>Trạng thái quét</dt><dd>{moderationScanStatusLabels[detail.scan] || "Chưa rõ"}</dd>
+                          <dt>Ngày tải</dt><dd>{detail.time}</dd>
+                        </dl>
+                      </section>
+                      <section className="moderation-info-card">
+                        <h3>Người tải lên</h3>
+                        <dl>
+                          <dt>Họ và tên</dt><dd>{detail.uploader}</dd>
+                          <dt>Thư điện tử</dt><dd>{detail.email}</dd>
+                          <dt>Khoa</dt><dd>{detail.faculty}</dd>
+                          <dt>Ngành</dt><dd>{detail.major}</dd>
+                        </dl>
+                      </section>
+                    </div>
                   )}
-                  <button
-                    type="button"
-                    className="admin-primary moderation-approve-button"
-                    onClick={() => updateStatus([detail.id], "APPROVED")}
-                    disabled={
-                      detail.status !== "PENDING" ||
-                      detail.scan !== "CLEAN" ||
-                      moderating
-                    }
-                  >
-                    Phê duyệt
-                  </button>
-                </section>}
+                </div>
+                {isModeration && detail.status === "PENDING" && (
+                  <section className="moderation-info-actions" aria-label="Thao tác kiểm duyệt">
+                    <button type="button" className="moderation-reject-button"
+                      onClick={() => openRejectDialog([detail.id], detail.title)}
+                      disabled={moderating}>Từ chối</button>
+                    <button type="button" className="admin-primary moderation-approve-button"
+                      onClick={() => updateStatus([detail.id], "APPROVED")}
+                      disabled={detail.scan !== "CLEAN" || moderating}>Phê duyệt</button>
+                  </section>
+                )}
+                {isModeration && detail.status === "APPROVED" && (
+                  <section className="moderation-info-actions is-single" aria-label="Thao tác kiểm duyệt">
+                    <button type="button" className="moderation-reject-button"
+                      onClick={() => openRejectDialog([detail.id], detail.title, "HIDDEN")}
+                      disabled={moderating}>Ẩn tài liệu</button>
+                  </section>
+                )}
               </aside>
             </div>
           </section>

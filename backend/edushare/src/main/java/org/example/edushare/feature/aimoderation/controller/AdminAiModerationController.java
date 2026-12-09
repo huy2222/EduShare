@@ -2,7 +2,7 @@ package org.example.edushare.feature.aimoderation.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.response.ApiResponse;
-import org.example.edushare.feature.aimoderation.dto.ModerationReportResponse;
+import org.example.edushare.feature.aimoderation.dto.response.ModerationReportResponse;
 import org.example.edushare.feature.aimoderation.service.ModerationAdminService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
