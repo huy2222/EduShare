@@ -2,7 +2,6 @@ package org.example.edushare.feature.aimoderation.service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
-import org.example.edushare.feature.aimoderation.document.PdfPreparationService;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.post.entity.PostVersion;
 import org.springframework.stereotype.Component;

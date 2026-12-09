@@ -111,7 +111,7 @@ ai:
     max-retries: ${AI_MAX_RETRIES:2}
     max-file-size-mb: ${AI_MAX_FILE_SIZE_MB:20}
     max-pdf-pages: ${AI_MAX_PDF_PAGES:200}
-    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:4096}
+    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:8192}
     max-concurrent-jobs: ${AI_MAX_CONCURRENT_JOBS:2}
     poll-delay-milliseconds: ${AI_POLL_DELAY_MILLISECONDS:5000}
   providers:

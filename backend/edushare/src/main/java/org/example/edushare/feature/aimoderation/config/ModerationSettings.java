@@ -17,7 +17,7 @@ public class ModerationSettings {
     private int maxRetries = 2;
     private int maxFileSizeMb = 20;
     private int maxPdfPages = 200;
-    private int maxOutputTokens = 4096;
+    private int maxOutputTokens = 8192;
     private int maxConcurrentJobs = 2;
 
     public boolean isEnabled() { return enabled; }

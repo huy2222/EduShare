@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
-import org.example.edushare.feature.aimoderation.domain.ModerationResult;
+import org.example.edushare.feature.aimoderation.dto.ModerationResult;
 import org.example.edushare.feature.aimoderation.provider.ProviderFailure;
 import org.junit.jupiter.api.Test;
 
