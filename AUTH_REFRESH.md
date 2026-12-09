@@ -65,7 +65,7 @@ For HTTPS production, use the HTTPS URL so a Secure cookie can be stored. Do not
 4. Trigger several protected calls after access expiry; verify only one refresh is sent per tab. A 403 must not refresh.
 5. Log out and reload. Both auth cookies should be removed and the UI should show a signed-out state.
 
-If both tokens are no longer usable after a previous sign-in, the frontend shows a centered session-expired dialog instead of an authentication-error toast. Its sign-in action retains the current local route, query, and hash; after successful sign-in the app returns to that location. A non-secret `edushare.sessionPresent` browser flag distinguishes this case from a first-time guest visit.
+If both tokens are no longer usable after a previous sign-in, the frontend shows a centered session-expired dialog instead of an authentication-error toast. A failed background renewal alone does not end the session; a protected request confirms a rejected refresh with fresh CSRF before showing the dialog. Its sign-in action retains the current local route, query, and hash; after successful sign-in the app returns to that location. A non-secret `edushare.sessionPresent` browser flag distinguishes this case from a first-time guest visit.
 
 The existing frontend uses a central `fetch` client and has no Axios or TanStack React Query dependency. Its shared request wrapper performs the requested interceptor behavior without introducing another HTTP or cache library.
 
