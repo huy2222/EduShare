@@ -31,7 +31,7 @@ Configure `JWT_SECRET_KEY` (at least 64 bytes), `GOOGLE_LINK_TOKEN_SECRET`, and 
 
 The controller supports `/auth`, `/api/auth`, and `/api/v1/auth` beneath the configured `/edushare` servlet context. The Vite proxy maps frontend `/api/auth` calls to `/edushare/api/v1/auth`.
 
-All JSON responses use `{ "code": 1000, "result": ... }`. Unsafe requests require the `X-XSRF-TOKEN` header from `GET /api/auth/csrf`. The browser sends both cookies automatically with `credentials: include`. Access JWTs are never returned in JSON. The access cookie is HttpOnly, Secure in production, SameSite=Lax, and limited to the access JWT lifetime. The refresh cookie is separate and lasts for the configured refresh lifetime.
+All JSON responses use `{ "code": 1000, "result": ... }`. Unsafe requests require the `X-XSRF-TOKEN` header from `GET /api/auth/csrf`. The browser sends both cookies automatically with `credentials: include`. Access JWTs are never returned in JSON. Successful login and refresh responses include `accessExpiresAt` so the browser can renew the access cookie before it expires. The access cookie is HttpOnly, Secure in production, SameSite=Lax, and limited to the access JWT lifetime. The refresh cookie is separate and lasts for the configured refresh lifetime.
 
 | Method and path | Authentication | Result |
 | --- | --- | --- |
@@ -61,11 +61,11 @@ For HTTPS production, use the HTTPS URL so a Secure cookie can be stored. Do not
 
 1. Start backend with MySQL migrated through V17, then run the frontend Vite server.
 2. Sign in and inspect Network: login JSON has no access JWT. The browser stores separate HttpOnly `access_token` and `refresh_token` cookies. Local and session storage should contain no auth token.
-3. Reload the page. If the access cookie is still valid, `/users/me` succeeds immediately. If it expired, `/users/me` returns 401, `/auth/refresh` sets a new access cookie, and `/users/me` retries with cookies.
+3. After login, the browser schedules `/auth/refresh` shortly before the access cookie expires. Reload the page. If the access cookie is still valid, `/users/me` succeeds immediately. If it expired, `/users/me` returns 401, `/auth/refresh` sets a new access cookie, and `/users/me` retries with cookies.
 4. Trigger several protected calls after access expiry; verify only one refresh is sent per tab. A 403 must not refresh.
 5. Log out and reload. Both auth cookies should be removed and the UI should show a signed-out state.
 
-If both tokens are no longer usable after a previous sign-in, the frontend shows a centered session-expired dialog instead of an authentication-error toast. Its sign-in action retains the current local route, query, and hash; after successful sign-in the app returns to that location. A non-secret `edushare.sessionPresent` browser flag distinguishes this case from a first-time guest visit.
+If both tokens are no longer usable after a previous sign-in, the frontend shows a centered session-expired dialog instead of an authentication-error toast. A failed background renewal alone does not end the session; a protected request confirms a rejected refresh with fresh CSRF before showing the dialog. Its sign-in action retains the current local route, query, and hash; after successful sign-in the app returns to that location. A non-secret `edushare.sessionPresent` browser flag distinguishes this case from a first-time guest visit.
 
 The existing frontend uses a central `fetch` client and has no Axios or TanStack React Query dependency. Its shared request wrapper performs the requested interceptor behavior without introducing another HTTP or cache library.
 

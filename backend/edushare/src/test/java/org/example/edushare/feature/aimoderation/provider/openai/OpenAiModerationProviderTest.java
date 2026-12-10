@@ -18,8 +18,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Check;
-import org.example.edushare.feature.aimoderation.prompt.ModerationPromptService;
+import org.example.edushare.feature.aimoderation.entity.ModerationCheck;
+import org.example.edushare.feature.aimoderation.service.ModerationPromptService;
 import org.example.edushare.feature.aimoderation.provider.ProviderCapabilities.Capability;
 import org.example.edushare.feature.aimoderation.provider.ProviderFailure;
 import org.example.edushare.feature.aimoderation.service.ModerationJsonValidator;
@@ -62,7 +62,7 @@ class OpenAiModerationProviderTest {
 
     @Test void parsesCompletedResponseAndApiUsage() {
         var result = provider.parseResponse(completedResponse());
-        assertEquals(Check.PASS, result.checks().get("spam"));
+        assertEquals(ModerationCheck.PASS, result.checks().get("spam"));
         assertEquals(123, result.inputTokens());
         assertEquals(45, result.outputTokens());
     }

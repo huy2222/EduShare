@@ -62,6 +62,7 @@ export default function App() {
         setExpiredReturnTo(currentPath.current)
       }
       activeSession.current = false
+      localStorage.removeItem(SESSION_PRESENT_KEY)
       clearCurrentUserCache()
       setAuthError(false)
       setAuthenticated(false)

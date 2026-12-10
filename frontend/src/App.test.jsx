@@ -195,6 +195,7 @@ describe('App authentication navigation', () => {
 
     fireEvent(window, new Event('edushare:session-expired'))
     expect(screen.getByRole('alertdialog', { name: 'Phiên đăng nhập của bạn đã hết hạn' })).toBeInTheDocument()
+    expect(localStorage.getItem('edushare.sessionPresent')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập lại' }))
     expect(await screen.findByRole('heading', { name: 'Đăng nhập EduShare' })).toBeInTheDocument()
   })

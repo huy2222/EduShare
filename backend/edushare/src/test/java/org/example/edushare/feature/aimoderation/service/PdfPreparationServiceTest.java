@@ -1,4 +1,4 @@
-package org.example.edushare.feature.aimoderation.document;
+package org.example.edushare.feature.aimoderation.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,6 +12,7 @@ import java.util.Set;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
+import org.example.edushare.feature.aimoderation.dto.PreparedPdf;
 import org.example.edushare.feature.aimoderation.provider.ProviderCapabilities;
 import org.example.edushare.feature.aimoderation.provider.ProviderCapabilities.Capability;
 import org.example.edushare.feature.document.entity.DocumentVersion;

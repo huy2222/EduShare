@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiGet, apiPostJson, clearCsrfToken, markAuthChanged } from './apiClient'
+import { apiGet, apiPostJson, clearCsrfToken, markAuthChanged, scheduleAccessRefresh } from './apiClient'
 
 const reply = (status, result = {}) => ({
   ok: status >= 200 && status < 300,
@@ -12,7 +12,82 @@ describe('HttpOnly cookie session refresh', () => {
     clearCsrfToken()
     markAuthChanged()
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    markAuthChanged()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('renews the access cookie before expiry without showing the expiry dialog', async () => {
+    vi.useFakeTimers()
+    const expired = vi.fn()
+    window.addEventListener('edushare:session-expired', expired)
+    const fetchMock = vi.fn(async (url) => {
+      if (url === '/api/auth/csrf') return reply(200, { token: 'csrf', headerName: 'X-XSRF-TOKEN' })
+      if (url === '/api/auth/refresh') return reply(200, {
+        authenticated: true,
+        accessExpiresAt: new Date(Date.now() + 61_000).toISOString(),
+      })
+      return reply(401)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(apiGet('/users/me')).rejects.toMatchObject({ status: 401 })
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(2)
+    expect(expired).not.toHaveBeenCalled()
+    window.removeEventListener('edushare:session-expired', expired)
+  })
+
+  it('keeps the session when a background refresh fails but the next request can renew it', async () => {
+    vi.useFakeTimers()
+    const expired = vi.fn()
+    window.addEventListener('edushare:session-expired', expired)
+    let refreshCalls = 0
+    let userCalls = 0
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url === '/api/auth/csrf') return reply(200, { token: 'csrf', headerName: 'X-XSRF-TOKEN' })
+      if (url === '/api/auth/refresh') {
+        refreshCalls += 1
+        return refreshCalls <= 2 ? reply(401) : reply(200, { authenticated: true })
+      }
+      userCalls += 1
+      return userCalls === 1 ? reply(401) : reply(200, { email: 'student@example.com' })
+    }))
+
+    scheduleAccessRefresh(new Date(Date.now() + 61_000).toISOString())
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(refreshCalls).toBe(2)
+    expect(expired).not.toHaveBeenCalled()
+    expect((await apiGet('/users/me')).result.email).toBe('student@example.com')
+    expect(refreshCalls).toBe(3)
+    expect(expired).not.toHaveBeenCalled()
+    window.removeEventListener('edushare:session-expired', expired)
+  })
+
+  it('checks a 401 refresh again with fresh CSRF before expiring the session', async () => {
+    const expired = vi.fn()
+    window.addEventListener('edushare:session-expired', expired)
+    let refreshCalls = 0
+    let userCalls = 0
+    const fetchMock = vi.fn(async (url) => {
+      if (url === '/api/auth/csrf') return reply(200, { token: 'csrf', headerName: 'X-XSRF-TOKEN' })
+      if (url === '/api/auth/refresh') {
+        refreshCalls += 1
+        return refreshCalls === 1 ? reply(401) : reply(200, { authenticated: true })
+      }
+      userCalls += 1
+      return userCalls === 1 ? reply(401) : reply(200, { email: 'student@example.com' })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect((await apiGet('/users/me')).result.email).toBe('student@example.com')
+    expect(refreshCalls).toBe(2)
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/csrf')).toHaveLength(2)
+    expect(expired).not.toHaveBeenCalled()
+    window.removeEventListener('edushare:session-expired', expired)
+  })
 
   it('shares one refresh for concurrent 401 responses and retries requests once', async () => {
     let userCalls = 0
@@ -53,11 +128,25 @@ describe('HttpOnly cookie session refresh', () => {
   it('marks the session expired only when refresh returns unauthorized', async () => {
     const expired = vi.fn()
     window.addEventListener('edushare:session-expired', expired)
-    vi.stubGlobal('fetch', vi.fn(async (url) => url === '/api/auth/csrf'
-      ? reply(200, { token: 'csrf', headerName: 'X-XSRF-TOKEN' }) : reply(401)))
+    const fetchMock = vi.fn(async (url) => url === '/api/auth/csrf'
+      ? reply(200, { token: 'csrf', headerName: 'X-XSRF-TOKEN' }) : reply(401))
+    vi.stubGlobal('fetch', fetchMock)
 
     await expect(apiGet('/users/me')).rejects.toMatchObject({ status: 401, sessionExpired: true })
     expect(expired).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(2)
+    window.removeEventListener('edushare:session-expired', expired)
+  })
+
+  it('does not expire the session when CSRF retrieval fails before refresh', async () => {
+    const expired = vi.fn()
+    window.addEventListener('edushare:session-expired', expired)
+    const fetchMock = vi.fn(async (url) => url === '/api/auth/csrf' ? reply(401) : reply(401))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(apiGet('/users/me')).rejects.toMatchObject({ status: 401 })
+    expect(fetchMock.mock.calls.some(([url]) => url === '/api/auth/refresh')).toBe(false)
+    expect(expired).not.toHaveBeenCalled()
     window.removeEventListener('edushare:session-expired', expired)
   })
 

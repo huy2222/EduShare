@@ -5,10 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.example.edushare.feature.aimoderation.domain.ModerationResult;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Check;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Severity;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Source;
+import org.example.edushare.feature.aimoderation.dto.ModerationResult;
+import org.example.edushare.feature.aimoderation.entity.ModerationCheck;
+import org.example.edushare.feature.aimoderation.entity.ModerationSeverity;
+import org.example.edushare.feature.aimoderation.entity.ModerationSource;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -27,12 +27,12 @@ public class ModerationJsonValidator {
         try {
             JsonNode root = mapper.readTree(json);
             if (!root.isObject() || !fields(root).equals(Set.of("summary", "checks", "findings", "recommendation"))) throw invalid();
-            String summary = text(root, "summary", 4000);
+            String summary = text(root, "summary", 12000);
             String recommendation = text(root, "recommendation", 4000);
             JsonNode checksNode = root.get("checks");
             if (!checksNode.isObject() || !fields(checksNode).equals(CHECKS)) throw invalid();
-            Map<String, Check> checks = new LinkedHashMap<>();
-            for (String key : CHECKS) checks.put(key, Check.valueOf(text(checksNode, key, 20)));
+            Map<String, ModerationCheck> checks = new LinkedHashMap<>();
+            for (String key : CHECKS) checks.put(key, ModerationCheck.valueOf(text(checksNode, key, 20)));
             JsonNode findingsNode = root.get("findings");
             if (!findingsNode.isArray() || findingsNode.size() > 100) throw invalid();
             List<ModerationResult.Finding> findings = new ArrayList<>();
@@ -47,8 +47,8 @@ public class ModerationJsonValidator {
                     page = pageNode.intValue();
                 }
                 findings.add(new ModerationResult.Finding(text(item, "category", 80),
-                        Severity.valueOf(text(item, "severity", 20)),
-                        Source.valueOf(text(item, "source", 20)), page,
+                        ModerationSeverity.valueOf(text(item, "severity", 20)),
+                        ModerationSource.valueOf(text(item, "source", 20)), page,
                         redact(text(item, "description", 2000)), redact(text(item, "evidence", 2000))));
             }
             return new ModerationResult(redact(summary), checks, findings,

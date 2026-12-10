@@ -3,13 +3,13 @@ package org.example.edushare.feature.aimoderation.service;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Target;
-import org.example.edushare.feature.aimoderation.document.PdfPreparationService;
-import org.example.edushare.feature.aimoderation.persistence.AiModerationReport;
-import org.example.edushare.feature.aimoderation.persistence.AiModerationReportRepository;
-import org.example.edushare.feature.aimoderation.prompt.ModerationPromptService;
+import org.example.edushare.feature.aimoderation.entity.ModerationTarget;
+import org.example.edushare.feature.aimoderation.entity.AiModerationReport;
+import org.example.edushare.feature.aimoderation.repository.AiModerationReportRepository;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.DocumentVersionStatus;
+import org.example.edushare.feature.document.entity.FileType;
+import org.example.edushare.feature.document.entity.PreviewStatus;
 import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.document.repository.DocumentVersionRepository;
 import org.example.edushare.feature.post.entity.PostVersion;
@@ -39,9 +39,17 @@ public class ModerationQueueService {
     @Transactional
     public void discover() {
         if (!settings.isEnabled()) return;
-        posts.findAllByStatus(PostVersionStatus.PENDING).forEach(version -> enqueuePost(version, false));
-        documents.findAllByStatusAndScanStatus(DocumentVersionStatus.PENDING, ScanStatus.CLEAN)
-                .forEach(version -> enqueueDocument(version, false));
+        documents.findAllByAutoModerationPendingTrueAndStatusAndScanStatus(
+                DocumentVersionStatus.PENDING, ScanStatus.CLEAN).stream()
+                .filter(version -> version.getFileType() == FileType.PDF
+                        || version.getFileType() == FileType.TXT
+                        || version.getPreviewStatus() == PreviewStatus.AVAILABLE)
+                .forEach(version -> {
+                    if (enqueueDocument(version, false) != null) {
+                        version.setAutoModerationPending(false);
+                        documents.save(version);
+                    }
+                });
     }
 
     @Transactional
@@ -58,15 +66,15 @@ public class ModerationQueueService {
 
     private AiModerationReport enqueuePost(PostVersion version, boolean force) {
         if (version.getStatus() != PostVersionStatus.PENDING) return null;
-        return enqueue(Target.POST, version.getId(), snapshots.post(version), force);
+        return enqueue(ModerationTarget.POST, version.getId(), snapshots.post(version), force);
     }
 
     private AiModerationReport enqueueDocument(DocumentVersion version, boolean force) {
         if (version.getStatus() != DocumentVersionStatus.PENDING || version.getScanStatus() != ScanStatus.CLEAN) return null;
-        return enqueue(Target.DOCUMENT, version.getId(), snapshots.document(version), force);
+        return enqueue(ModerationTarget.DOCUMENT, version.getId(), snapshots.document(version), force);
     }
 
-    private AiModerationReport enqueue(Target target, String versionId, String snapshot, boolean force) {
+    private AiModerationReport enqueue(ModerationTarget target, String versionId, String snapshot, boolean force) {
         String base = target + "|" + versionId + "|" + snapshot + "|" + settings.getProvider()
                 + "|" + settings.getModel() + "|" + ModerationPromptService.VERSION;
         String dedupe = PdfPreparationService.sha256((base + (force ? UUID.randomUUID() : ""))
@@ -77,7 +85,7 @@ public class ModerationQueueService {
         }
         AiModerationReport report = new AiModerationReport();
         report.setTargetType(target);
-        if (target == Target.POST) report.setPostVersionId(versionId);
+        if (target == ModerationTarget.POST) report.setPostVersionId(versionId);
         else report.setDocumentVersionId(versionId);
         report.setSnapshotHash(snapshot);
         report.setDedupeKey(dedupe);

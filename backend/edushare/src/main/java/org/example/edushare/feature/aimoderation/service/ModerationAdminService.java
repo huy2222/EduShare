@@ -4,10 +4,10 @@ import java.util.List;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
-import org.example.edushare.feature.aimoderation.dto.ModerationReportResponse;
-import org.example.edushare.feature.aimoderation.persistence.AiModerationDocumentResultRepository;
-import org.example.edushare.feature.aimoderation.persistence.AiModerationReport;
-import org.example.edushare.feature.aimoderation.persistence.AiModerationReportRepository;
+import org.example.edushare.feature.aimoderation.dto.response.ModerationReportResponse;
+import org.example.edushare.feature.aimoderation.repository.AiModerationDocumentResultRepository;
+import org.example.edushare.feature.aimoderation.entity.AiModerationReport;
+import org.example.edushare.feature.aimoderation.repository.AiModerationReportRepository;
 import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.post.repository.PostRepository;
 import org.springframework.stereotype.Service;
@@ -85,12 +85,13 @@ public class ModerationAdminService {
     private ModerationReportResponse toResponse(AiModerationReport report) {
         var items = results.findByReportId(report.getId()).stream().map(item ->
                 new ModerationReportResponse.DocumentResult(item.getDocumentVersionId(),
+                        item.getModelUsed(),
                         item.getPdfSha256(), item.getPdfPages(), item.isSentToProvider(),
                         item.getStatus(), item.getRiskLevel(), item.getSummary(),
                         parse(item.getChecksJson()), parse(item.getFindingsJson()),
                         item.getRecommendation(), item.getLimitations())).toList();
         return new ModerationReportResponse(report.getId(), report.getTargetType().name(),
-                report.getProvider(), report.getModel(), report.getPromptVersion(),
+                report.getProvider(), report.getModel(), report.getModelUsed(), report.getPromptVersion(),
                 report.getStatus(), report.getRiskLevel(), report.getSummary(),
                 parse(report.getChecksJson()), parse(report.getFindingsJson()),
                 report.getRecommendation(), parse(report.getScopeJson()), report.getLimitations(),

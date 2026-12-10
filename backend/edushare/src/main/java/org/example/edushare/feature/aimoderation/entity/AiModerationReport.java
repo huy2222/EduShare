@@ -1,4 +1,4 @@
-package org.example.edushare.feature.aimoderation.persistence;
+package org.example.edushare.feature.aimoderation.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,25 +13,23 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Risk;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Status;
-import org.example.edushare.feature.aimoderation.domain.ModerationTypes.Target;
 
 @Entity
 @Table(name = "ai_moderation_reports")
 @Getter @Setter
 public class AiModerationReport {
     @Id private String id;
-    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private Target targetType;
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private ModerationTarget targetType;
     @Column(name = "post_version_id") private String postVersionId;
     @Column(name = "document_version_id") private String documentVersionId;
     @Column(name = "snapshot_hash", nullable = false, length = 64) private String snapshotHash;
     @Column(name = "dedupe_key", nullable = false, length = 64, unique = true) private String dedupeKey;
     @Column(nullable = false, length = 40) private String provider;
     @Column(nullable = false, length = 100) private String model;
+    @Column(name = "model_used", length = 100) private String modelUsed;
     @Column(name = "prompt_version", nullable = false, length = 40) private String promptVersion;
-    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private Status status = Status.PENDING;
-    @Enumerated(EnumType.STRING) @Column(name = "risk_level", nullable = false, length = 20) private Risk riskLevel = Risk.UNKNOWN;
+    @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20) private ModerationStatus status = ModerationStatus.PENDING;
+    @Enumerated(EnumType.STRING) @Column(name = "risk_level", nullable = false, length = 20) private ModerationRisk riskLevel = ModerationRisk.UNKNOWN;
     @Column(columnDefinition = "TEXT") private String summary;
     @Column(name = "checks_json", columnDefinition = "TEXT") private String checksJson;
     @Column(name = "findings_json", columnDefinition = "TEXT") private String findingsJson;

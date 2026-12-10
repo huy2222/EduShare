@@ -90,6 +90,8 @@ class AuthenticationCookieSecurityTest {
                 .thenReturn(LoginResponse.builder().token("signed.jwt.value").authenticated(true).build());
         when(refreshTokenService.issueForAccessToken(eq("signed.jwt.value"), any())).thenReturn("opaque-refresh");
         when(jwtService.remainingValidity("signed.jwt.value")).thenReturn(Duration.ofSeconds(900));
+        when(jwtService.verifyAndRead("signed.jwt.value")).thenReturn(
+                new JwtService.VerifiedToken("token-id", Instant.now().plusSeconds(900)));
 
         mockMvc.perform(post("/api/v1/auth/token")
                         .with(csrf())
@@ -102,6 +104,7 @@ class AuthenticationCookieSecurityTest {
                 .andExpect(header().string("Set-Cookie", containsString("HttpOnly")))
                 .andExpect(header().string("Set-Cookie", containsString("SameSite=Lax")))
                 .andExpect(jsonPath("$.result.authenticated").value(true))
+                .andExpect(jsonPath("$.result.accessExpiresAt").exists())
                 .andExpect(jsonPath("$.result.token").doesNotExist())
                 .andExpect(result -> assertThat(result.getResponse().getHeaders("Set-Cookie"))
                         .anySatisfy(cookie -> assertThat(cookie).contains("access_token=signed.jwt.value", "Max-Age=900", "Secure", "HttpOnly", "SameSite=Lax")));
@@ -113,6 +116,8 @@ class AuthenticationCookieSecurityTest {
                 .thenReturn(AuthenticationResponse.authenticated("google-jwt"));
         when(refreshTokenService.issueForAccessToken(eq("google-jwt"), any())).thenReturn("google-refresh");
         when(jwtService.remainingValidity("google-jwt")).thenReturn(Duration.ofSeconds(900));
+        when(jwtService.verifyAndRead("google-jwt")).thenReturn(
+                new JwtService.VerifiedToken("token-id", Instant.now().plusSeconds(900)));
 
         mockMvc.perform(post("/api/v1/auth/google")
                         .with(csrf())
@@ -121,6 +126,7 @@ class AuthenticationCookieSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Set-Cookie", containsString("refresh_token=google-refresh")))
                 .andExpect(jsonPath("$.result.token").doesNotExist())
+                .andExpect(jsonPath("$.result.accessExpiresAt").exists())
                 .andExpect(result -> assertThat(result.getResponse().getHeaders("Set-Cookie"))
                         .anySatisfy(cookie -> assertThat(cookie).contains("access_token=google-jwt", "HttpOnly")));
 
@@ -198,12 +204,15 @@ class AuthenticationCookieSecurityTest {
 
         when(refreshTokenService.refresh("opaque-refresh")).thenReturn("new-access");
         when(jwtService.remainingValidity("new-access")).thenReturn(Duration.ofSeconds(900));
+        when(jwtService.verifyAndRead("new-access")).thenReturn(
+                new JwtService.VerifiedToken("token-id", Instant.now().plusSeconds(900)));
         mockMvc.perform(post("/api/v1/auth/refresh").with(csrf())
                         .cookie(new jakarta.servlet.http.Cookie("refresh_token", "opaque-refresh"))
                         .header("Authorization", "Bearer expired-access"))
                 .andExpect(status().isOk())
                 .andExpect(result -> assertThat(result.getResponse().getHeaders("Set-Cookie"))
                         .anySatisfy(cookie -> assertThat(cookie).contains("access_token=new-access", "HttpOnly")))
+                .andExpect(jsonPath("$.result.accessExpiresAt").exists())
                 .andExpect(jsonPath("$.result.token").doesNotExist());
 
         when(refreshTokenService.refresh("opaque-refresh"))
