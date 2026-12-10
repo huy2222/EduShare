@@ -15,7 +15,7 @@
 .my-documents-upload {
   min-height: 40px;
   border-radius: 5px;
-  background: #0753c7;
+  background: var(--ed-accent);
 }
 
 .my-document-stats {
@@ -26,7 +26,7 @@
 .my-document-stats article {
   min-height: 62px;
   padding: 11px 14px;
-  border-color: #d9dee5;
+  border-color: var(--ed-border-strong);
   border-radius: 5px;
   box-shadow: none;
 }
@@ -42,7 +42,7 @@
 }
 
 .my-documents-panel {
-  border-color: #d9dee5;
+  border-color: var(--ed-border-strong);
   border-radius: 5px;
   box-shadow: none;
 }
@@ -75,9 +75,9 @@
   height: 176px;
   min-height: 176px;
   padding: 16px 20px 0;
-  border: 1px solid #d9dee5;
+  border: 1px solid var(--ed-border-strong);
   border-radius: 7px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: none;
   transition: border-color 140ms ease, background-color 140ms ease;
 }
@@ -89,7 +89,7 @@
 
 .my-document-card:hover {
   border-color: #a9c2ec;
-  background: #f7faff;
+  background: var(--ed-accent-soft);
   box-shadow: none;
 }
 
@@ -124,16 +124,16 @@
   min-height: 35px;
   margin: auto -20px 0;
   padding: 0 20px;
-  background: #fafbfc;
+  background: var(--ed-surface-subtle);
 }
 
 .my-document-detail-link {
-  color: #0753c7;
+  color: var(--ed-accent);
 }
 
 .my-document-footer-copy--pending,
 .my-document-footer-copy--rejected {
-  color: #667085;
+  color: var(--ed-ink-muted);
 }
 
 .my-document-pagination {

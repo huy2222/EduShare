@@ -2,8 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { BrowserRouter } from 'react-router-dom'
-import App from './App'
+import './styles/utex-tokens.css'
+import './styles/utex-components.css'
 import './styles/global.css'
+import App from './App'
+import './styles/utex-overrides.css'
+import { initTheme } from './services/theme'
+
+initTheme()
 
 const application = (
   <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''}>

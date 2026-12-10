@@ -16,10 +16,9 @@ function Stats({ data }) {
         <article key={key} className="admin-stat">
           <div>
             <p>{label}</p>
-            <strong>{formatAdminNumber(data[key])}</strong>
-            <small>Dữ liệu trong hệ thống</small>
+            <strong className="tabular-nums">{formatAdminNumber(data[key])}</strong>
           </div>
-          <span className={`admin-stat-icon ${key}`}>
+          <span className={`admin-stat-icon ${key}`} aria-hidden="true">
             <AdminIcon name={key} />
           </span>
         </article>
@@ -28,7 +27,15 @@ function Stats({ data }) {
   );
 }
 
-export default function AdminOverviewPage() {
+const QUICK_LINK_META = {
+  moderation: "Kiểm tra nội dung và phê duyệt tài liệu chờ duyệt",
+  postModeration: "Xem nội dung và xử lý bài viết đang chờ duyệt",
+  users: "Phân quyền và trạng thái tài khoản",
+  faculties: "Quản lý khoa và các ngành trực thuộc",
+  subjects: "Thêm và sắp xếp môn học theo khoa",
+}
+
+export default function AdminOverviewPage({ visibleSections = [] }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -55,40 +62,73 @@ export default function AdminOverviewPage() {
       </p>
     );
   if (!data) return <p role="status">Đang tải tổng quan…</p>;
-  const activePercent = data.users
-    ? Math.round((data.activeUsers / data.users) * 100)
-    : 0;
+  const totalUsers = data.users || 0;
+  const activeUsers = data.activeUsers || 0;
+  const lockedUsers = data.lockedUsers || 0;
+  const pendingUsers = Math.max(0, totalUsers - activeUsers - lockedUsers);
+  const activePercent = totalUsers ? Math.round((activeUsers / totalUsers) * 100) : 0;
+  const pendingPercent = totalUsers ? Math.round((pendingUsers / totalUsers) * 100) : 0;
+  const lockedPercent = totalUsers ? Math.max(0, 100 - activePercent - pendingPercent) : 0;
+  const quickKeys = visibleSections.length
+    ? ["moderation", "postModeration", "users", "faculties", "subjects"].filter((key) =>
+        visibleSections.includes(key),
+      )
+    : ["users", "faculties", "subjects"];
+  const priorityActions = quickKeys.slice(0, 2);
+
   return (
     <>
+      <section className="admin-hero-strip" aria-label="Điều hướng nhanh quản trị">
+        <div>
+          <h2>Trung tâm điều hành học liệu</h2>
+          <p>Theo dõi nhanh quy mô học phần, tài khoản và truy cập ngay hàng chờ kiểm duyệt.</p>
+        </div>
+        <div className="admin-hero-strip__actions">
+          {priorityActions.map((key, index) => (
+            <Link
+              key={key}
+              to={`/admin/${key}`}
+              className={index === 0 ? "admin-hero-pill admin-hero-pill--primary" : "admin-hero-pill"}
+            >
+              <AdminIcon name={key} />
+              <span>{adminSections[key]}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <Stats data={data} />
+
       <div className="admin-overview-grid">
         <section className="admin-panel">
           <h2>Trạng thái tài khoản</h2>
           <p className="admin-muted">
-            Theo dõi tình hình người dùng trên EduShare.
+            Phân bổ tài khoản đang hoạt động, chờ xác thực và đã khoá trên toàn hệ thống
           </p>
           <div className="admin-account-summary">
             <strong>
               {activePercent}
               <small>%</small>
             </strong>
-            <span>tài khoản đang hoạt động</span>
+            <span>tài khoản đang hoạt động bình thường</span>
           </div>
-          <div className="admin-progress">
-            <span style={{ width: `${activePercent}%` }} />
+          <div className="admin-segmented-bar" role="img" aria-label={`Hoạt động ${activePercent}%, chờ xác thực ${pendingPercent}%, đã khoá ${lockedPercent}%`}>
+            <span className="is-active" style={{ width: `${activePercent}%` }} />
+            <span className="is-pending" style={{ width: `${pendingPercent}%` }} />
+            <span className="is-locked" style={{ width: `${lockedPercent}%` }} />
           </div>
           <div className="admin-status-list">
             <p>
-              <span>Đang hoạt động</span>
-              <b>{formatAdminNumber(data.activeUsers)}</b>
+              <span><i className="admin-dot is-active" aria-hidden="true" /> Đang hoạt động</span>
+              <b>{formatAdminNumber(activeUsers)}</b>
             </p>
             <p>
-              <span>Đã khoá / ngừng hoạt động</span>
-              <b>{formatAdminNumber(data.lockedUsers)}</b>
+              <span><i className="admin-dot is-pending" aria-hidden="true" /> Chờ xác thực</span>
+              <b>{formatAdminNumber(pendingUsers)}</b>
             </p>
             <p>
-              <span>Chờ xác thực</span>
-              <b>{formatAdminNumber(data.users - data.activeUsers - data.lockedUsers)}</b>
+              <span><i className="admin-dot is-locked" aria-hidden="true" /> Đã khoá / ngừng hoạt động</span>
+              <b>{formatAdminNumber(lockedUsers)}</b>
             </p>
           </div>
           <Link className="admin-text-link" to="/admin/users">
@@ -96,24 +136,18 @@ export default function AdminOverviewPage() {
           </Link>
         </section>
         <section className="admin-panel">
-          <h2>Thao tác nhanh</h2>
-          <p className="admin-muted">Truy cập các chức năng quản trị.</p>
-          {["users", "faculties", "subjects"].map((key) => (
+          <h2>Phân hệ quản lý</h2>
+          <p className="admin-muted">Truy cập trực tiếp các khu vực nghiệp vụ</p>
+          {quickKeys.map((key) => (
             <Link className="admin-quick-link" key={key} to={`/admin/${key}`}>
-              <span className="admin-stat-icon">
+              <span className={`admin-stat-icon ${key}`}>
                 <AdminIcon name={key} />
               </span>
               <div>
                 <b>{adminSections[key]}</b>
-                <small>
-                  {key === "users"
-                    ? "Phân quyền và trạng thái tài khoản"
-                    : key === "faculties"
-                      ? "Quản lý khoa và các ngành trực thuộc"
-                      : "Thêm và sắp xếp môn học theo khoa"}
-                </small>
+                <small>{QUICK_LINK_META[key]}</small>
               </div>
-              <span>→</span>
+              <span aria-hidden="true">→</span>
             </Link>
           ))}
         </section>

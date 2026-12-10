@@ -49,11 +49,11 @@ beforeEach(() => {
 
 it('opens an approved document from the public homepage and prompts guests to sign in to interact', async () => {
   open('/')
-  fireEvent.click(await screen.findByRole('link', { name: 'Xem chi tiết' }))
+  fireEvent.click(await screen.findByRole('link', { name: document.title }))
   expect(await screen.findByRole('heading', { name: document.title })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Đăng nhập để bình luận' })).toHaveAttribute('href', '/login')
   expect(screen.getByRole('link', { name: 'Đăng nhập để đánh giá' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: '♡ Đăng nhập để lưu' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Đăng nhập để lưu' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Đăng nhập để tải về' })).toHaveAttribute('href', '/login')
   expect(screen.queryByRole('button', { name: /Tải về/ })).not.toBeInTheDocument()
   expect(library.downloadPublishedDocument).not.toHaveBeenCalled()
@@ -72,7 +72,7 @@ it('saves an explicit zero-star rating, favorites, and posts a comment for a sig
     ]))
   })
   open(path, true)
-  const favorite = await screen.findByRole('button', { name: '♡ Thêm vào yêu thích' })
+  const favorite = await screen.findByRole('button', { name: 'Thêm vào yêu thích' })
   await waitFor(() => expect(favorite).toBeEnabled())
 
   fireEvent.click(screen.getByRole('radio', { name: '0 sao' }))
@@ -81,7 +81,7 @@ it('saves an explicit zero-star rating, favorites, and posts a comment for a sig
   expect(library.rateDocument).toHaveBeenCalledWith(document.id, 0)
 
   fireEvent.click(favorite)
-  expect(await screen.findByRole('button', { name: '♥ Đã yêu thích' })).toHaveAttribute('aria-pressed', 'true')
+  expect(await screen.findByRole('button', { name: 'Đã yêu thích' })).toHaveAttribute('aria-pressed', 'true')
   expect(library.setDocumentFavorite).toHaveBeenCalledWith(document.id, true)
 
   fireEvent.change(screen.getByLabelText('Bình luận của bạn'), { target: { value: 'Dễ hiểu!' } })
@@ -141,7 +141,7 @@ it('shows the uploader and related documents with links, without a status in doc
 it('shows action feedback in a dismissible popup and keeps the favorite unchanged on failure', async () => {
   library.setDocumentFavorite.mockRejectedValue(new Error('Không thể lưu yêu thích.'))
   open(path, true)
-  const favorite = await screen.findByRole('button', { name: '♡ Thêm vào yêu thích' })
+  const favorite = await screen.findByRole('button', { name: 'Thêm vào yêu thích' })
   await waitFor(() => expect(favorite).toBeEnabled())
   fireEvent.click(favorite)
   const alert = await screen.findByRole('alert')

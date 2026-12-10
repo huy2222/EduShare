@@ -106,7 +106,7 @@ it('opens a subject, filters its documents by category/search/sort, and opens do
   fireEvent.click(screen.getByRole('button', { name: 'Tìm kiếm', exact: true }))
   fireEvent.change(screen.getByLabelText('Sắp xếp tài liệu'), { target: { value: 'popular' } })
   await waitFor(() => expect(getPublishedDocuments).toHaveBeenLastCalledWith('giữa kỳ', 0, expect.objectContaining({ subjectId: subject.id, documentType: 'EXAM', sort: 'popular' })))
-  fireEvent.click(await screen.findByRole('link', { name: 'Xem chi tiết', exact: true }))
+  fireEvent.click(await screen.findByRole('link', { name: document.title, exact: true }))
   expect(screen.getByRole('heading', { name: 'Chi tiết tài liệu' })).toBeInTheDocument()
 })
 

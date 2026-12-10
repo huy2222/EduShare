@@ -1,7 +1,8 @@
 import { canEnterAdmin } from './services/adminAccess'
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import HomePage from './pages/HomePage'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import HomePage, { HomeHeader } from './pages/HomePage'
+import PortalFooter from './components/PortalFooter'
 import FeedPage from './pages/FeedPage'
 import PublicProfilePage from './pages/PublicProfilePage'
 import AdminLayout from './pages/AdminLayout'
@@ -13,6 +14,7 @@ import LoginPage from './pages/LoginPage'
 import LoginRequiredPage from './pages/LoginRequiredPage'
 import SessionsPage from './pages/SessionsPage'
 import RegisterPage from './pages/RegisterPage'
+import LegalPage from './pages/LegalPage'
 import UploadPage from './pages/UploadPage'
 import {
   ForgotPasswordPage,
@@ -146,7 +148,24 @@ export default function App() {
   const sharedProps = { authenticated, currentUser, onLogout: handleLogout }
   const protectedPage = (element, title, description, path) => authLoading
     ? null
-    : authError ? <main role="alert">Không thể kiểm tra phiên đăng nhập. Vui lòng tải lại trang để thử lại.</main>
+    : authError ? (
+      <div className="home-page login-required-page">
+        <HomeHeader authenticated={false} hideSearch />
+        <main id="main-content" className="login-required-main" role="alert">
+          <section className="login-required-card">
+            <h1>Không thể kiểm tra phiên đăng nhập</h1>
+            <p>Máy chủ đang tạm gián đoạn hoặc mất kết nối. Vui lòng thử tải lại trang.</p>
+            <div className="login-required-actions">
+              <button type="button" className="login-required-primary" onClick={() => window.location.reload()}>
+                Thử lại
+              </button>
+              <Link className="login-required-secondary" to="/">Về trang chủ</Link>
+            </div>
+          </section>
+        </main>
+        <PortalFooter authenticated={false} />
+      </div>
+    )
     : authenticated ? element : <LoginRequiredPage title={title} description={description} returnTo={path} />
   const authenticatedLandingPage = canEnterAdmin(currentUser) ? '/admin' : '/'
   const loginElement = authLoading
@@ -261,6 +280,14 @@ export default function App() {
       <Route
         path="/favorites"
         element={<FavoriteDocumentsPage {...sharedProps} authLoading={authLoading} />}
+      />
+      <Route
+        path="/terms"
+        element={<LegalPage type="terms" {...sharedProps} />}
+      />
+      <Route
+        path="/privacy"
+        element={<LegalPage type="privacy" {...sharedProps} />}
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,62 +1,83 @@
 .app-toast {
   position: fixed;
   z-index: 2000;
-  top: 24px;
-  right: 24px;
+  top: 20px;
+  right: 20px;
   display: flex;
   align-items: center;
   gap: 12px;
   width: max-content;
   max-width: min(420px, calc(100vw - 32px));
   box-sizing: border-box;
-  padding: 14px 16px;
-  border: 1px solid #bce4cd;
-  border-radius: 12px;
-  background: #fff;
-  color: #182232;
-  box-shadow: 0 8px 32px #18223226;
+  padding: 12px 14px;
+  border: 1px solid var(--utex-success-border);
+  border-radius: var(--utex-radius-md);
+  background: var(--utex-surface);
+  color: var(--utex-ink);
+  box-shadow: var(--utex-shadow-md);
   animation: app-toast-lifetime 3500ms both;
 }
 
 .app-toast__icon {
   display: grid;
   place-items: center;
-  flex: 0 0 28px;
-  height: 28px;
+  flex: 0 0 26px;
+  height: 26px;
   border-radius: 50%;
-  background: #e8f7ee;
-  color: #177541;
+  background: var(--utex-success-bg);
+  color: var(--utex-success);
   font-weight: 700;
 }
 
-.app-toast--error { border-color: #f1c3c3; }
-.app-toast--error .app-toast__icon { background: #fdecec; color: #b42318; }
-.app-toast p { margin: 0; font-size: .94rem; line-height: 1.5; overflow-wrap: anywhere; }
+.app-toast--error {
+  border-color: var(--utex-danger-border);
+}
+
+.app-toast--error .app-toast__icon {
+  background: var(--utex-danger-bg);
+  color: var(--utex-danger);
+}
+
+.app-toast p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .app-toast button {
   display: grid;
   place-items: center;
-  flex: 0 0 30px;
-  height: 30px;
+  flex: 0 0 28px;
+  height: 28px;
   margin-left: 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--utex-radius-xs);
   background: transparent;
-  color: #536174;
-  font-size: 1.4rem;
+  color: var(--utex-ink-muted);
+  font-size: 18px;
   cursor: pointer;
 }
-.app-toast button:hover { background: #f1f4f8; }
-.app-toast button:focus-visible { outline: 2px solid #205bd8; outline-offset: 2px; }
+
+.app-toast button:hover {
+  background: var(--utex-surface-hover);
+}
 
 @keyframes app-toast-lifetime {
-  0% { opacity: 0; transform: translateY(-12px); }
+  0% { opacity: 0; transform: translateY(-10px); }
   6%, 92% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-8px); }
+  100% { opacity: 0; transform: translateY(-6px); }
 }
 
 @media (max-width: 540px) {
-  .app-toast { top: 16px; right: 16px; }
+  .app-toast {
+    top: 14px;
+    right: 14px;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .app-toast { animation: none; }
+  .app-toast {
+    animation: none;
+  }
 }

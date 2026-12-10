@@ -21,7 +21,7 @@ function MyDocumentIcon({ name, size = 16 }) {
   return <svg aria-hidden="true" fill="none" height={size} viewBox="0 0 24 24" width={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">{paths[name]}</svg>
 }
 
-export function MyDocumentsPage({ authenticated = false, onLogout = () => {} }) {
+export function MyDocumentsPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
@@ -67,17 +67,17 @@ export function MyDocumentsPage({ authenticated = false, onLogout = () => {} }) 
     : statusCounts[status.toUpperCase()] || 0
 
   return (
-    <ProfileShell activeSidebar="documents" authenticated={authenticated} onLogout={onLogout}>
+    <ProfileShell activeSidebar="documents" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
       <section className="my-documents-heading">
-        <div><span className="my-documents-eyebrow">QUẢN LÝ CÁ NHÂN</span><h1>Tài liệu của tôi</h1><p>Quản lý, theo dõi trạng thái và cập nhật các tài liệu học tập bạn đã chia sẻ lên cộng đồng.</p></div>
+        <div><h1>Tài liệu của tôi</h1><p>Quản lý, theo dõi trạng thái kiểm duyệt và cập nhật các tài liệu học tập bạn đã chia sẻ.</p></div>
         <Link className="my-documents-upload" to="/upload"><MyDocumentIcon name="upload" size={17} /> Đăng tải tài liệu mới</Link>
       </section>
 
       <section className="my-document-stats" aria-label="Thống kê tài liệu">
-        <article><span className="my-document-stat-icon my-document-stat-icon--blue"><MyDocumentIcon name="file" size={23} /></span><div><small>Tổng tài liệu</small><strong>{documents.length}</strong></div></article>
-        <article><span className="my-document-stat-icon my-document-stat-icon--green"><ProfileIcon name="graduation" size={23} /></span><div><small>Đã duyệt</small><strong>{documents.filter((item) => item.status === 'approved').length}</strong></div></article>
-        <article><span className="my-document-stat-icon my-document-stat-icon--amber"><ProfileIcon name="calendar" size={23} /></span><div><small>Chờ duyệt</small><strong>{documents.filter((item) => item.status === 'pending').length}</strong></div></article>
-        <article><span className="my-document-stat-icon my-document-stat-icon--red"><ProfileIcon name="info" size={23} /></span><div><small>Bị từ chối</small><strong>{documents.filter((item) => item.status === 'rejected').length}</strong></div></article>
+        <article><span className="my-document-stat-icon my-document-stat-icon--blue"><MyDocumentIcon name="file" size={22} /></span><div><small>Tổng tài liệu</small><strong className="tabular-nums">{countFor('all')}</strong></div></article>
+        <article><span className="my-document-stat-icon my-document-stat-icon--green"><ProfileIcon name="graduation" size={22} /></span><div><small>Đã duyệt</small><strong className="tabular-nums">{countFor('approved')}</strong></div></article>
+        <article><span className="my-document-stat-icon my-document-stat-icon--amber"><ProfileIcon name="calendar" size={22} /></span><div><small>Chờ duyệt</small><strong className="tabular-nums">{countFor('pending')}</strong></div></article>
+        <article><span className="my-document-stat-icon my-document-stat-icon--red"><ProfileIcon name="info" size={22} /></span><div><small>Bị từ chối</small><strong className="tabular-nums">{countFor('rejected')}</strong></div></article>
       </section>
 
       <section className="my-documents-panel">
@@ -174,12 +174,12 @@ function WorkspaceIcon({ name, size = 18 }) {
   )
 }
 
-export function DownloadHistoryPage({ authenticated = false, onLogout = () => {} }) {
+export function DownloadHistoryPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const [query, setQuery] = useState('')
   const visibleDownloads = downloadItems.filter((item) => item.title.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')))
 
   return (
-    <ProfileShell activeSidebar="downloads" authenticated={authenticated} onLogout={onLogout}>
+    <ProfileShell activeSidebar="downloads" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
       <div className="workspace-heading">
         <h1>Lịch sử tải xuống</h1>
         <p>Xem lại và quản lý các tài liệu học tập bạn đã tải về máy</p>
@@ -217,7 +217,7 @@ export function DownloadHistoryPage({ authenticated = false, onLogout = () => {}
   )
 }
 
-export function NotificationsPage({ authenticated = false, onLogout = () => {} }) {
+export function NotificationsPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [selectedNotificationId, setSelectedNotificationId] = useState(null)
@@ -264,7 +264,7 @@ export function NotificationsPage({ authenticated = false, onLogout = () => {} }
   }
 
   return (
-    <ProfileShell activeSidebar="notifications" authenticated={authenticated} onLogout={onLogout}>
+    <ProfileShell activeSidebar="notifications" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
       <div className="notifications-heading">
         <div><h1>Thông báo</h1>{unreadCount > 0 && <span>{unreadCount} chưa đọc</span>}</div>
         <button disabled={unreadCount === 0} onClick={() => markAllRead()} type="button">Đánh dấu tất cả là đã đọc</button>

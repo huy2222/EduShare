@@ -1,24 +1,40 @@
 import { canEnterAdmin } from '../services/adminAccess'
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PublishedDocumentList } from '../components/DocumentCards'
 import SubjectCard from '../components/SubjectCard'
+import ViewModeToggle from '../components/ViewModeToggle'
+import PortalFooter from '../components/PortalFooter'
 import Toast, { useToast } from '../components/Toast'
 import { BrowseStatus, FollowError } from '../components/BrowseControls'
 import useLibraryData from '../hooks/useLibraryData'
 import useSubjectFollows from '../hooks/useSubjectFollows'
+import { useScrollReveal } from '../hooks/useScrollReveal'
 import { getSubjects } from '../services/subjectApi'
 import { getAcademicCatalog } from '../services/academicApi'
+import { formatDocumentNumber } from '../services/documentDisplay'
 import brandMark from '../assets/brand-mark.svg'
+import textbookImg from '../assets/categories/textbook.jpg'
+import examImg from '../assets/categories/exam.jpg'
+import outlineImg from '../assets/categories/outline.jpg'
+import projectImg from '../assets/categories/project.jpg'
 import '../styles/home.css'
 import NotificationBell from '../components/NotificationBell'
+import ThemeToggle from '../components/ThemeToggle'
 
-function Icon({ name, size = 18, className = '' }) {
+const DOCUMENT_SHELVES = [
+  { key: 'TEXTBOOK', label: 'Giáo trình', hint: 'Tài liệu nền tảng theo môn', variant: 'TEXTBOOK', image: textbookImg, alt: 'Chồng sách giáo trình học tập' },
+  { key: 'EXAM', label: 'Đề thi', hint: 'Đề giữa kỳ, cuối kỳ và ôn tập', variant: 'EXAM', image: examImg, alt: 'Phiếu làm bài thi và bút chì' },
+  { key: 'COURSE_OUTLINE', label: 'Đề cương môn học', hint: 'Tổng hợp nội dung học phần', variant: 'COURSE_OUTLINE', image: outlineImg, alt: 'Sổ ghi chép đề cương môn học trên bàn' },
+  { key: 'PROJECT', label: 'Đồ án', hint: 'Báo cáo và bài tập lớn tham khảo', variant: 'PROJECT', image: projectImg, alt: 'Máy tính hiển thị mã nguồn đồ án' },
+]
+
+function Icon({ name, size = 16, className = '' }) {
   const paths = {
     search: (
       <>
         <circle cx="11" cy="11" r="7" />
-        <path d="m20 20-4-4" />
+        <path d="m20 20-4.2-4.2" />
       </>
     ),
     arrow: (
@@ -27,42 +43,23 @@ function Icon({ name, size = 18, className = '' }) {
         <path d="m14 7 5 5-5 5" />
       </>
     ),
-    plus: (
-      <>
-        <path d="M12 5v14" />
-        <path d="M5 12h14" />
-      </>
-    ),
-    building: (
-      <>
-        <path d="M3 21h18" />
-        <path d="M5 21V7l7-4 7 4v14" />
-        <path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1" />
-      </>
-    ),
-    download: (
-      <>
-        <path d="M12 3v12" />
-        <path d="m7 10 5 5 5-5" />
-        <path d="M5 21h14" />
-      </>
-    ),
-    eye: (
-      <>
-        <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
-        <circle cx="12" cy="12" r="2.5" />
-      </>
-    ),
     user: (
       <>
         <circle cx="12" cy="8" r="4" />
         <path d="M4 21a8 8 0 0 1 16 0" />
       </>
     ),
-    bell: (
+    menu: (
       <>
-        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-        <path d="M10 21h4" />
+        <path d="M4 7h16" />
+        <path d="M4 12h16" />
+        <path d="M4 17h16" />
+      </>
+    ),
+    close: (
+      <>
+        <path d="m6 6 12 12" />
+        <path d="m18 6-12 12" />
       </>
     ),
     down: <path d="m7 10 5 5 5-5" />,
@@ -79,125 +76,256 @@ function Icon({ name, size = 18, className = '' }) {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="2"
+      strokeWidth="1.5"
     >
       {paths[name]}
     </svg>
   )
 }
 
+function getUserInitial(user) {
+  const source = (user?.fullName || user?.email || 'S').trim()
+  return source.slice(0, 1).toUpperCase()
+}
+
+function inferActivePage(pathname) {
+  if (pathname === '/') return 'home'
+  if (pathname.startsWith('/explore') || pathname.startsWith('/documents')) return 'explore'
+  if (pathname.startsWith('/subjects')) return 'subjects'
+  if (pathname.startsWith('/feed')) return 'feed'
+  if (pathname.startsWith('/upload')) return 'upload'
+  return ''
+}
+
 export function HomeHeader({
-  activePage = 'home',
+  activePage,
   authenticated,
   currentUser,
   onLogout,
   searchInput,
   onSearchChange,
   onSearchSubmit,
+  hideSearch = false,
   loginReturnTo,
 }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const resolvedActivePage = activePage !== undefined ? activePage : inferActivePage(location.pathname)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false)
+  const [internalSearch, setInternalSearch] = useState('')
+  const profileMenuRef = useRef(null)
+  const headerSearchRef = useRef(null)
+
+  const controlledSearch = searchInput !== undefined && onSearchChange !== undefined
+  const headerQuery = controlledSearch ? searchInput : internalSearch
+  const handleHeaderSearchChange = controlledSearch
+    ? onSearchChange
+    : (event) => setInternalSearch(event.target.value)
+  const handleHeaderSearchSubmit = (event) => {
+    if (onSearchSubmit) {
+      onSearchSubmit(event)
+      return
+    }
+    event.preventDefault()
+    const query = headerQuery.trim()
+    navigate(query ? `/explore?${new URLSearchParams({ query })}` : '/explore')
+  }
+
+  useEffect(() => {
+    if (!mobileMenuOpen && !profileMenuOpen) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false)
+        setProfileMenuOpen(false)
+      }
+    }
+    const handlePointerDown = (event) => {
+      if (profileMenuOpen && profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setProfileMenuOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('mousedown', handlePointerDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('mousedown', handlePointerDown)
+    }
+  }, [mobileMenuOpen, profileMenuOpen])
+
+  useEffect(() => {
+    const handleSearchShortcut = (event) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target
+      const tag = target?.tagName?.toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return
+      const searchEl = headerSearchRef.current || document.querySelector('main input[type="search"]')
+      if (searchEl) {
+        event.preventDefault()
+        searchEl.focus()
+      }
+    }
+    window.addEventListener('keydown', handleSearchShortcut)
+    return () => window.removeEventListener('keydown', handleSearchShortcut)
+  }, [])
+
+  const navItems = [
+    { key: 'home', label: 'Trang chủ', to: '/' },
+    { key: 'explore', label: 'Khám phá tài liệu', to: '/explore' },
+    { key: 'subjects', label: 'Môn học', to: '/subjects' },
+    { key: 'feed', label: 'Bảng tin', to: '/feed' },
+    { key: 'upload', label: 'Tải lên', to: '/upload' },
+  ]
+
   return (
     <header className="home-header">
-      <div className="home-header__inner">
-        <Link className="home-brand" to="/" aria-label="EduShare - Trang chủ">
-          <span className="home-brand__mark" aria-hidden="true">
-            <img src={brandMark} alt="" width="22" height="18" />
-          </span>
-          <span>EduShare</span>
-        </Link>
+      <a className="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
+      <div className="home-header__main">
+        <div className="home-header__inner">
+          <div className="home-header__left">
+            <Link className="home-brand" to="/" aria-label="EduShare - Trang chủ">
+              <span className="home-brand__mark" aria-hidden="true">
+                <img src={brandMark} alt="" width="18" height="15" />
+              </span>
+              <span className="home-brand__text">EduShare</span>
+            </Link>
 
-        <nav className="home-nav" aria-label="Điều hướng chính">
-          <Link
-            className={`home-nav__link${activePage === 'home' ? ' home-nav__link--active' : ''}`}
-            to="/"
-          >
-            Trang chủ
-          </Link>
-          <Link className={`home-nav__link${activePage === 'explore' ? ' home-nav__link--active' : ''}`} aria-current={activePage === 'explore' ? 'page' : undefined} to="/explore">
-            Khám phá tài liệu
-          </Link>
-          <Link className={`home-nav__link${activePage === 'subjects' ? ' home-nav__link--active' : ''}`} aria-current={activePage === 'subjects' ? 'page' : undefined} to="/subjects">
-            Môn học
-          </Link>
-          <Link className={`home-nav__link${activePage === 'feed' ? ' home-nav__link--active' : ''}`} aria-current={activePage === 'feed' ? 'page' : undefined} to="/feed">
-            Bảng tin
-          </Link>
-          <Link
-            className={`home-nav__link${activePage === 'upload' ? ' home-nav__link--active' : ''}`}
-            to="/upload"
-          >
-            Tải lên
-          </Link>
-        </nav>
-
-        <div className="home-header__actions">
-          <form
-            className="home-header__search"
-            role="search"
-            onSubmit={onSearchSubmit}
-          >
-            <label>
-              <span className="sr-only">Tìm kiếm tài liệu hoặc môn học</span>
-              <Icon name="search" size={17} />
-              <input
-                aria-label="Tìm kiếm tài liệu hoặc môn học"
-                onChange={onSearchChange}
-                placeholder="Tìm kiếm tài liệu, môn học..."
-                type="search"
-                value={searchInput}
-              />
-            </label>
-          </form>
-
-          {authenticated && <NotificationBell />}
-
-          {authenticated ? (
-            <div className="home-profile-menu">
-              <Link
-                className="home-profile"
-                to="/profile"
-                aria-label="Mở hồ sơ cá nhân"
-              >
-                <span className="home-profile__name">{currentUser?.fullName || 'Student'}</span>
-                <span className="home-profile__avatar" aria-hidden="true">
-                  <Icon name="user" size={16} />
-                </span>
-                <Icon className="home-profile__chevron" name="down" size={14} />
-                <span className="sr-only">Tài khoản</span>
-              </Link>
-              <div className="home-profile-menu__popover">
-                {canEnterAdmin(currentUser) && (
-                  <Link to="/admin">Quản trị hệ thống</Link>
-                )}
-                <Link to="/profile">
-                  <Icon name="user" size={16} /> Hồ sơ cá nhân
+            <nav
+              id="utex-main-nav"
+              className={`home-nav${mobileMenuOpen ? ' home-nav--open' : ''}`}
+              aria-label="Điều hướng chính"
+            >
+              {navItems.map((item) => (
+                <Link
+                  key={item.key}
+                  className={`home-nav__link${resolvedActivePage === item.key ? ' home-nav__link--active' : ''}`}
+                  aria-current={resolvedActivePage === item.key ? 'page' : undefined}
+                  to={item.to}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {item.label}
                 </Link>
-                <button aria-label="Đăng xuất" onClick={onLogout} type="button">
-                  Đăng xuất
+              ))}
+            </nav>
+          </div>
+
+          <div className="home-header__actions">
+            {resolvedActivePage !== 'home' && !hideSearch && (
+              <form
+                className="home-header__search"
+                role="search"
+                onSubmit={handleHeaderSearchSubmit}
+              >
+                <label>
+                  <span className="sr-only">Tìm kiếm tài liệu hoặc môn học</span>
+                  <Icon name="search" size={16} />
+                  <input
+                    ref={headerSearchRef}
+                    aria-label="Tìm kiếm tài liệu hoặc môn học"
+                    onChange={handleHeaderSearchChange}
+                    placeholder="Tìm tài liệu, môn học"
+                    title="Nhấn / để tìm nhanh"
+                    type="search"
+                    value={headerQuery}
+                  />
+                </label>
+              </form>
+            )}
+
+            {authenticated && <NotificationBell />}
+
+            <ThemeToggle />
+
+            {authenticated ? (
+              <div
+                ref={profileMenuRef}
+                className={`home-profile-menu${profileMenuOpen ? ' home-profile-menu--open' : ''}`}
+              >
+                <button
+                  type="button"
+                  className="home-profile"
+                  aria-expanded={profileMenuOpen}
+                  aria-controls="home-profile-popover"
+                  aria-label="Mở trình đơn tài khoản"
+                  onClick={() => setProfileMenuOpen((open) => !open)}
+                >
+                  <span className="home-profile__avatar" aria-hidden="true">
+                    {getUserInitial(currentUser)}
+                  </span>
+                  <span className="home-profile__name">{currentUser?.fullName || 'Sinh viên'}</span>
+                  <Icon className="home-profile__chevron" name="down" size={14} />
+                  <span className="sr-only">Tài khoản</span>
                 </button>
+                <div id="home-profile-popover" className="home-profile-menu__popover">
+                  {canEnterAdmin(currentUser) && (
+                    <Link to="/admin" onClick={() => setProfileMenuOpen(false)}>
+                      Quản trị hệ thống
+                    </Link>
+                  )}
+                  <Link to="/profile" onClick={() => setProfileMenuOpen(false)}>
+                    <Icon name="user" size={15} /> Hồ sơ cá nhân
+                  </Link>
+                  <Link to="/my-documents" onClick={() => setProfileMenuOpen(false)}>
+                    Tài liệu của tôi
+                  </Link>
+                  <Link to="/favorites" onClick={() => setProfileMenuOpen(false)}>
+                    Tài liệu yêu thích
+                  </Link>
+                  <Link to="/downloads" onClick={() => setProfileMenuOpen(false)}>
+                    Lịch sử tải xuống
+                  </Link>
+                  <Link to="/sessions" onClick={() => setProfileMenuOpen(false)}>
+                    Phiên đăng nhập
+                  </Link>
+                  <button
+                    aria-label="Đăng xuất"
+                    onClick={() => {
+                      setProfileMenuOpen(false)
+                      onLogout()
+                    }}
+                    type="button"
+                  >
+                    Đăng xuất
+                  </button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="home-auth-actions">
-              <Link className="home-auth-actions__login" to="/login" state={loginReturnTo ? { returnTo: loginReturnTo } : undefined}>
-                Đăng nhập
-              </Link>
-              <Link className="home-auth-actions__register" to="/register">
-                Đăng ký
-              </Link>
-            </div>
-          )}
+            ) : (
+              <div className="home-auth-actions">
+                <Link
+                  className="home-auth-actions__login"
+                  to="/login"
+                  state={loginReturnTo ? { returnTo: loginReturnTo } : undefined}
+                >
+                  Đăng nhập
+                </Link>
+                <Link className="home-auth-actions__register" to="/register">
+                  Đăng ký
+                </Link>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="home-header__menu-btn"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="utex-main-nav"
+              aria-label={mobileMenuOpen ? 'Đóng điều hướng' : 'Mở điều hướng'}
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              <Icon name={mobileMenuOpen ? 'close' : 'menu'} size={18} />
+            </button>
+          </div>
         </div>
       </div>
     </header>
   )
 }
 
-function SectionLink({ children }) {
+function SectionLink({ to = '/subjects', children }) {
   return (
-    <Link className="home-section__link" to="/subjects">
-      {children}
-      <Icon name="arrow" size={19} />
+    <Link className="home-section__link" to={to}>
+      <span>{children}</span>
+      <Icon name="arrow" size={16} />
     </Link>
   )
 }
@@ -213,11 +341,23 @@ export default function HomePage({
   const [searchInput, setSearchInput] = useState(searchTerm)
   useEffect(() => setSearchInput(searchTerm), [searchTerm])
   const [subject, setSubject] = useState('')
-  const popular = useLibraryData('popular-subjects', () => getSubjects({ size: 3 }))
+  const [courseView, setCourseView] = useState('grid')
+  const [docView, setDocView] = useState('grid')
+  const popular = useLibraryData('popular-subjects', () => getSubjects({ size: 6 }))
   const catalog = useLibraryData('catalog', getAcademicCatalog)
-  const subjects = [...new Map((catalog.data || []).flatMap((faculty) => faculty.majors.flatMap((major) => major.subjects)).map((item) => [item.id, item])).values()]
+  const subjects = [
+    ...new Map(
+      (catalog.data || [])
+        .flatMap((faculty) => faculty.majors.flatMap((major) => major.subjects))
+        .map((item) => [item.id, item]),
+    ).values(),
+  ]
+  const featuredSubjects = (popular.data?.items || []).slice(0, 3)
   const { toast, notify, dismiss } = useToast()
   const follows = useSubjectFollows({ authenticated, currentUser, notify })
+  const [deskRef, deskVisible] = useScrollReveal()
+  const [subjectsRef, subjectsVisible] = useScrollReveal()
+  const [docsRef, docsVisible] = useScrollReveal()
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -238,25 +378,21 @@ export default function HomePage({
         onSearchSubmit={handleSubmit}
         searchInput={searchInput}
       />
-      <main>
+      <main id="main-content" className="home-main">
         <section className="home-hero" aria-labelledby="home-title">
-          <div className="home-hero__content">
-            <h1 id="home-title">
-              Kho tài liệu học tập đại học chuẩn
-              <br />
-              xác từ cộng đồng sinh viên
-            </h1>
-            <p>
-              Hơn 50,000+ giáo trình, bài giảng, đề thi và đồ án được kiểm duyệt
-              minh bạch.
+          <div className="home-hero__inner">
+            <h1 id="home-title">Kho tài liệu học tập đại học</h1>
+            <p className="home-hero__subtitle">
+              Tra cứu giáo trình, bài giảng, đề thi và đồ án theo khoa, ngành và môn học do cộng đồng sinh viên chia sẻ.
             </p>
+
             <form className="home-search" role="search" onSubmit={handleSubmit}>
               <label className="home-search__input">
                 <span className="sr-only">Từ khóa tìm kiếm</span>
-                <Icon name="search" size={21} />
+                <Icon name="search" size={16} />
                 <input
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Tìm theo tên môn, mã học phần, từ khóa..."
+                  placeholder="Tìm môn học, mã học phần hoặc tài liệu"
                   type="search"
                   value={searchInput}
                 />
@@ -273,45 +409,131 @@ export default function HomePage({
               </label>
               <button type="submit">Tìm kiếm</button>
             </form>
+
+            <div className="home-hero__shortcuts">
+              {authenticated ? (
+                <>
+                  <Link className="home-shortcut-btn home-shortcut-btn--primary" to="/upload">
+                    Tải tài liệu lên
+                  </Link>
+                  <Link className="home-shortcut-btn home-shortcut-btn--secondary" to="/explore">
+                    Khám phá tài liệu
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link className="home-shortcut-btn home-shortcut-btn--primary" to="/explore">
+                    Khám phá tài liệu
+                  </Link>
+                  <Link className="home-shortcut-btn home-shortcut-btn--secondary" to="/upload" title="Đăng nhập để tải tài liệu lên">
+                    Tải tài liệu lên
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         </section>
 
-        <section className="home-content" aria-label="Khám phá tài liệu">
-          <section
-            className="home-section"
-            id="popular-courses"
-            aria-labelledby="popular-title"
-          >
+        <section
+          ref={deskRef}
+          className={`home-band home-band--tinted apple-reveal${deskVisible ? ' apple-reveal--visible' : ''}`}
+          aria-label="Mục lục học liệu nhanh"
+        >
+          <div className="home-band__inner">
+            <aside className="home-desk">
+              <div className="home-desk__head">
+                <h2>Mục lục học liệu</h2>
+                <div className="home-desk__head-meta">
+                  {subjects.length > 0 && (
+                    <span className="home-desk__count tabular-nums">
+                      {formatDocumentNumber(subjects.length)} học phần
+                    </span>
+                  )}
+                  <SectionLink to="/subjects">Tất cả môn học</SectionLink>
+                </div>
+              </div>
+
+              <div className="home-desk__shelves">
+                {DOCUMENT_SHELVES.map((shelf) => (
+                  <Link
+                    key={shelf.key}
+                    className={`home-desk__shelf utex-card-cover--${shelf.variant}`}
+                    to={`/explore?documentType=${shelf.key}`}
+                  >
+                    <span className="home-desk__shelf-media">
+                      <img src={shelf.image} alt={shelf.alt} loading="lazy" />
+                    </span>
+                    <span className="home-desk__shelf-body">
+                      <span className="home-desk__shelf-title">
+                        <span>{shelf.label}</span>
+                      </span>
+                      <span className="home-desk__shelf-hint">{shelf.hint}</span>
+                      <span className="home-desk__shelf-cta">Khám phá <Icon name="arrow" size={13} /></span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section
+          ref={subjectsRef}
+          className={`home-band home-band--white apple-reveal${subjectsVisible ? ' apple-reveal--visible' : ''}`}
+          id="popular-courses"
+          aria-labelledby="popular-title"
+        >
+          <div className="home-band__inner">
             <div className="home-section__header">
               <div>
-                <h2 id="popular-title">Môn học phổ biến</h2>
-                <p>Những môn học có nhiều tài liệu chia sẻ từ cộng đồng</p>
+                <h2 id="popular-title">Tổng quan môn học</h2>
+                <p>Các học phần có nhiều giáo trình, bài giảng và đề thi được chia sẻ</p>
               </div>
-              <SectionLink>Xem tất cả</SectionLink>
+              <div className="library-results-right">
+                <ViewModeToggle value={courseView} onChange={setCourseView} label="Chế độ xem môn học" />
+                <SectionLink to="/subjects">Xem tất cả môn học</SectionLink>
+              </div>
             </div>
 
             <FollowError follows={follows} />
-            <BrowseStatus resource={popular} loading="Đang tải môn học…" empty="Chưa có môn học trong danh mục." />
-            {popular.data && (
-              <div className="home-grid home-grid--courses">
-                {popular.data.items.map((subject) => (
-                  <SubjectCard subject={subject} follows={follows} key={subject.id} />
+            <BrowseStatus
+              resource={popular}
+              view={courseView}
+              skeletonCount={3}
+              loading="Đang tải môn học…"
+              empty="Chưa có môn học trong danh mục."
+            />
+            {popular.data && popular.data.items.length > 0 && (
+              <div className={`home-grid home-grid--courses${courseView === 'list' ? ' utex-list-view' : ''}`}>
+                {popular.data.items.map((item) => (
+                  <SubjectCard subject={item} follows={follows} key={item.id} />
                 ))}
               </div>
             )}
-          </section>
+          </div>
+        </section>
 
-          <section
-            className="home-section home-section--documents"
-            aria-labelledby="documents-title"
-          >
+        <section
+          ref={docsRef}
+          className={`home-band home-band--tinted home-band--documents apple-reveal${docsVisible ? ' apple-reveal--visible' : ''}`}
+          aria-labelledby="documents-title"
+        >
+          <div className="home-band__inner">
             <div className="home-section__header home-section__header--documents">
-              <h2 id="documents-title">Tài liệu phổ biến &amp; mới tải lên</h2>
+              <div>
+                <h2 id="documents-title">Tài liệu phổ biến và mới tải lên</h2>
+                <p>Tài liệu đã được kiểm duyệt và sẵn sàng xem trước hoặc tải xuống</p>
+              </div>
+              <div className="library-results-right">
+                <ViewModeToggle value={docView} onChange={setDocView} label="Chế độ xem tài liệu" />
+                <SectionLink to="/explore">Khám phá toàn bộ</SectionLink>
+              </div>
             </div>
-            <PublishedDocumentList key={searchTerm} query={searchTerm} />
-          </section>
+            <PublishedDocumentList key={searchTerm} query={searchTerm} view={docView} />
+          </div>
         </section>
       </main>
+      <PortalFooter authenticated={authenticated} />
       <Toast toast={toast} onDismiss={dismiss} />
     </div>
   )

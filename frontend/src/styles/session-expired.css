@@ -5,55 +5,64 @@
   display: grid;
   padding: 20px;
   place-items: center;
-  background: rgb(16 31 54 / 72%);
+  background: rgb(23 23 23 / 48%);
 }
 
 .session-expired-dialog {
-  width: min(100%, 520px);
-  padding: clamp(28px, 6vw, 48px);
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 24px 70px rgb(0 0 0 / 25%);
+  width: min(100%, 464px);
+  padding: 32px;
+  border: 1px solid var(--ed-border-strong);
+  border-radius: var(--utex-radius-lg);
+  background: var(--ed-surface);
+  box-shadow: var(--utex-shadow-popover);
   text-align: center;
 }
 
 .session-expired-icon {
   display: grid;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 20px;
-  border-radius: 18px;
-  color: #9a3412;
-  background: #fff0e7;
-  font-size: 2rem;
-  font-weight: 700;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 16px;
+  border-radius: var(--utex-radius-md);
+  color: var(--ed-warning);
+  background: var(--ed-warning-bg);
+  border: 1px solid var(--ed-warning-border);
+  font-size: 22px;
+  font-weight: 500;
   place-items: center;
 }
 
 .session-expired-dialog h1 {
   margin: 0;
-  color: #172b4d;
-  font-size: clamp(1.45rem, 4vw, 1.9rem);
-  line-height: 1.3;
+  color: var(--ed-ink);
+  font-family: var(--ed-font-sans);
+  font-size: clamp(22px, 3vw, 26px);
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .session-expired-dialog p {
-  margin: 16px 0 28px;
-  color: #526277;
+  margin: 12px 0 24px;
+  color: var(--ed-ink-muted);
+  font-size: 14px;
   line-height: 1.6;
 }
 
 .session-expired-dialog button {
-  min-height: 48px;
-  padding: 12px 24px;
-  border: 0;
-  border-radius: 10px;
-  color: #fff;
-  background: #0753c7;
+  height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--ed-accent);
+  border-radius: var(--utex-radius-sm);
+  color: #ffffff;
+  background: var(--ed-accent);
   font: inherit;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
+  transition: background-color var(--utex-duration-fast) var(--utex-ease);
 }
 
-.session-expired-dialog button:hover { background: #0646ae; }
-.session-expired-dialog button:focus-visible { outline: 3px solid #7db1ff; outline-offset: 3px; }
+.session-expired-dialog button:hover {
+  background: var(--ed-accent-hover);
+  border-color: var(--ed-accent-hover);
+}

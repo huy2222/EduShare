@@ -75,7 +75,9 @@ export default function RegisterPage({ onAuthenticated }) {
       setError(
         requestError.code === 1002
           ? 'Email này đã được đăng ký.'
-          : requestError.message || 'Không thể đăng ký. Vui lòng thử lại.',
+          : requestError.code === 1009
+            ? 'Không thể gửi email xác thực lúc này. Vui lòng thử lại sau hoặc kiểm tra cấu hình gửi thư trên máy chủ.'
+            : requestError.message || 'Không thể đăng ký. Vui lòng thử lại.',
       )
     } finally {
       setSubmitting(false)
@@ -160,15 +162,21 @@ export default function RegisterPage({ onAuthenticated }) {
   return (
     <main className="register-page">
       <div className="register-page__stage">
-        <section className="register-card" aria-labelledby="register-title">
-          <span className="register-card__blob register-card__blob--top" aria-hidden="true" />
-          <span className="register-card__blob register-card__blob--bottom" aria-hidden="true" />
+        <div className="auth-shell">
+          <Link className="auth-back-link" to="/">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5" />
+              <path d="m12 19-7-7 7-7" />
+            </svg>
+            <span>Về trang chủ</span>
+          </Link>
 
-          <header className="register-card__header">
-            <BrandMark />
-            <h1 id="register-title">Tạo tài khoản EduShare</h1>
-            <p>Tham gia cộng đồng chia sẻ tài liệu hàng đầu</p>
-          </header>
+          <section className="register-card" aria-labelledby="register-title">
+            <header className="register-card__header">
+              <BrandMark />
+              <h1 id="register-title">Tạo tài khoản EduShare</h1>
+              <p>Đăng ký để chia sẻ và lưu trữ tài liệu học tập đại học</p>
+            </header>
 
           <form className="register-form" onSubmit={handleSubmit}>
             <FormField
@@ -189,9 +197,9 @@ export default function RegisterPage({ onAuthenticated }) {
               id="student-email"
               label="Email sinh viên"
               type="email"
-              placeholder="hovaten@student.edu.vn"
+              placeholder="sinhvien@student.hcmute.edu.vn"
               icon={mail}
-              helperText="Vui lòng sử dụng email có đuôi .edu.vn"
+              helperText="Khuyến khích dùng email sinh viên (.edu.vn)"
               autoComplete="email"
               className="form-field--email"
               value={email}
@@ -207,6 +215,7 @@ export default function RegisterPage({ onAuthenticated }) {
               type={showPassword ? 'text' : 'password'}
               placeholder="Ít nhất 8 ký tự"
               icon={lock}
+              helperText="Tối thiểu 8 ký tự, nên gồm chữ hoa, chữ số và ký tự đặc biệt"
               autoComplete="new-password"
               className="form-field--password"
               value={password}
@@ -230,6 +239,11 @@ export default function RegisterPage({ onAuthenticated }) {
               type={showConfirmation ? 'text' : 'password'}
               placeholder="Nhập lại mật khẩu"
               icon={confirmPassword}
+              helperText={
+                passwordConfirmation && password !== passwordConfirmation
+                  ? 'Mật khẩu xác nhận chưa khớp'
+                  : undefined
+              }
               autoComplete="new-password"
               className="form-field--confirmation"
               value={passwordConfirmation}
@@ -256,8 +270,15 @@ export default function RegisterPage({ onAuthenticated }) {
                 disabled={awaitingVerification || verified}
               />
               <span>
-                Tôi đồng ý với các <Link to="/terms">Điều khoản dịch vụ</Link> và{' '}
-                <Link to="/privacy">Chính sách bảo mật</Link> của EduShare.
+                Tôi đồng ý với các{' '}
+                <Link to="/terms" target="_blank" rel="noopener noreferrer">
+                  Điều khoản dịch vụ
+                </Link>{' '}
+                và{' '}
+                <Link to="/privacy" target="_blank" rel="noopener noreferrer">
+                  Chính sách bảo mật
+                </Link>{' '}
+                của EduShare.
               </span>
             </label>
 
@@ -286,12 +307,13 @@ export default function RegisterPage({ onAuthenticated }) {
               </p>
             )}
 
-            <p className="login-copy">
-              {verified ? 'Email đã được xác thực. ' : 'Đã có tài khoản? '}
-              <Link to="/login">Đăng nhập</Link>
-            </p>
-          </form>
-        </section>
+              <p className="login-copy">
+                {verified ? 'Email đã được xác thực. ' : 'Đã có tài khoản? '}
+                <Link to="/login">Đăng nhập</Link>
+              </p>
+            </form>
+          </section>
+        </div>
       </div>
 
       {linkToken && (

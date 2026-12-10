@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import PortalFooter from '../components/PortalFooter'
 import { HomeHeader } from './HomePage'
 import OtpVerificationPage from './OtpVerificationPage'
 import { requestPasswordReset, resetPassword, verifyPasswordResetOtp } from '../services/authApi'
@@ -32,21 +33,18 @@ function RecoveryIcon({ name, size = 20 }) {
   )
 }
 
-function RecoveryShell({ authenticated, onLogout, children }) {
-  const [searchInput, setSearchInput] = useState('')
-
+function RecoveryShell({ authenticated, currentUser, onLogout, children }) {
   return (
     <div className="recovery-page">
       <HomeHeader
         activePage=""
         authenticated={authenticated}
+        currentUser={currentUser}
         onLogout={onLogout}
-        onSearchChange={(event) => setSearchInput(event.target.value)}
-        onSearchSubmit={(event) => event.preventDefault()}
-        searchInput={searchInput}
+        hideSearch
       />
-      <main className="recovery-main">{children}</main>
-      <footer className="recovery-footer">© 2024 EduShare Platform. All rights reserved.</footer>
+      <main id="main-content" className="recovery-main">{children}</main>
+      <PortalFooter authenticated={authenticated} />
     </div>
   )
 }
@@ -61,7 +59,7 @@ function RecoveryCardHeader({ id, title, description }) {
   )
 }
 
-export function ForgotPasswordPage({ authenticated = false, onLogout = () => {} }) {
+export function ForgotPasswordPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState(location.state?.email || '')
@@ -77,7 +75,7 @@ export function ForgotPasswordPage({ authenticated = false, onLogout = () => {} 
   }
 
   return (
-    <RecoveryShell authenticated={authenticated} onLogout={onLogout}>
+    <RecoveryShell authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
       <section className="recovery-card recovery-card--forgot" aria-labelledby="forgot-password-title">
         <RecoveryCardHeader
           id="forgot-password-title"
@@ -195,7 +193,7 @@ function PasswordField({ id, label, value, onChange, visible, onToggle, autoComp
   )
 }
 
-export function ResetPasswordPage({ authenticated = false, onLogout = () => {} }) {
+export function ResetPasswordPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const navigate = useNavigate()
   const location = useLocation()
   const emailFromQuery = new URLSearchParams(location.search).get('email') || ''
@@ -234,7 +232,7 @@ export function ResetPasswordPage({ authenticated = false, onLogout = () => {} }
   }
 
   return (
-    <RecoveryShell authenticated={authenticated} onLogout={onLogout}>
+    <RecoveryShell authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
       <section className="recovery-card recovery-card--reset" aria-labelledby="reset-password-title">
         <RecoveryCardHeader
           id="reset-password-title"

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
+import PortalFooter from '../components/PortalFooter'
 import { getAcademicCatalog } from '../services/academicApi'
 import { getMyDocumentDetail, submitMyDocumentForReview, updateMyDocument } from '../services/documentApi'
 import { documentTypeOptions, getAcademicYearOptions, formatDocumentSize } from '../services/documentDisplay'
@@ -137,8 +138,8 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
 
   return (
     <div className="edit-document-page">
-      <HomeHeader authenticated={authenticated} currentUser={currentUser} onLogout={onLogout} searchInput={search} onSearchChange={(event) => setSearch(event.target.value)} onSearchSubmit={(event) => event.preventDefault()} />
-      <main className="upload-main edit-document-main">
+      <HomeHeader authenticated={authenticated} currentUser={currentUser} onLogout={onLogout} searchInput={search} onSearchChange={(event) => setSearch(event.target.value)} />
+      <main id="main-content" className="upload-main edit-document-main">
         <div className="upload-page-header edit-document-header"><div><nav className="upload-breadcrumb" aria-label="Đường dẫn"><Link to="/">Trang chủ</Link><span>›</span><Link to="/my-documents">Tài liệu của tôi</Link><span>›</span><span>Chỉnh sửa tài liệu</span></nav><h1>Chỉnh sửa tài liệu</h1><p>Cập nhật thông tin hoặc thay thế tệp tài liệu đã tải lên.</p></div>{document && <span className={`edit-document-status edit-document-status--${document.status.toLowerCase()}`}>{statusLabel}</span>}</div>
         {loading && <p className="edit-document-state" role="status">Đang tải thông tin tài liệu…</p>}
         {!loading && error && <p className="edit-document-state edit-document-state--error" role="alert">{error}</p>}
@@ -152,7 +153,7 @@ export default function EditMyDocumentPage({ authenticated = false, currentUser,
           <aside className="upload-layout__aside"><section className="upload-card upload-review-card"><div className="upload-card-heading"><span className="upload-card-heading__icon upload-card-heading__icon--blue"><EditIcon name="shield" size={22} /></span><div><h2>Quy trình sau khi cập nhật</h2></div></div><div className="edit-process-list"><div><b>1</b><span><strong>Lưu thông tin mới</strong><small>Kiểm tra lại dữ liệu trước khi gửi</small></span></div><div><b>2</b><span><strong>Quét virus</strong><small>Chỉ áp dụng khi thay tệp</small></span></div><div><b>3</b><span><strong>Kiểm duyệt lại</strong><small>Tài liệu sẽ được đánh giá trước khi hiển thị</small></span></div></div></section><section className="upload-card upload-tip-card"><div className="upload-card-heading"><span className="upload-card-heading__icon upload-card-heading__icon--violet"><EditIcon name="alert" size={22} /></span><div><h2>Mẹo chỉnh sửa</h2></div></div><p className="upload-side-description">Giữ tiêu đề rõ ràng, chọn đúng môn học và kiểm tra tệp mới trước khi lưu để quá trình duyệt nhanh hơn.</p></section></aside>
         </form>}
       </main>
-      <footer className="upload-footer">© 2024 EduShare Platform. All rights reserved.</footer>
+      <PortalFooter authenticated={authenticated} />
     </div>
   )
 }
