@@ -1,6 +1,7 @@
 package org.example.edushare.feature.notification.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.auth.config.OtpProperties;
@@ -10,6 +11,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailService {
@@ -37,6 +39,7 @@ public class EmailService {
         try {
             mailSender.send(message);
         } catch (MailException | IllegalArgumentException exception) {
+            log.error("Failed to send verification OTP email to {}", toEmail, exception);
             throw new AppException(ErrorCode.EMAIL_DELIVERY_FAILED);
         }
     }
@@ -56,6 +59,7 @@ public class EmailService {
         try {
             mailSender.send(message);
         } catch (MailException | IllegalArgumentException exception) {
+            log.error("Failed to send password reset OTP email to {}", toEmail, exception);
             throw new AppException(ErrorCode.EMAIL_DELIVERY_FAILED);
         }
     }
