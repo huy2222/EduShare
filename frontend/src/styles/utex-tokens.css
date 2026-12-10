@@ -1,0 +1,376 @@
+:root {
+  /* Apple + Samsung Precision Bento System — Crisp White Canvas & Cool Neutral Tiles */
+  --ed-canvas: #ffffff;
+  --ed-surface: #ffffff;
+  --ed-surface-subtle: #f5f5f7;
+  --ed-surface-hover: #ebebf0;
+  --ed-surface-raised: #e8e8ed;
+
+  --ed-border: rgb(0 0 0 / 8%);
+  --ed-border-strong: rgb(0 0 0 / 16%);
+  --ed-border-hover: rgb(0 0 0 / 28%);
+
+  /* High-contrast Apple/Samsung neutral ink ramp */
+  --ed-ink: #1d1d1f;
+  --ed-ink-secondary: #424245;
+  --ed-ink-muted: #6e6e73;
+
+  /* Primary Accent: Apple + Adidas Monochrome Authority */
+  --ed-accent: #111111;
+  --ed-on-accent: #ffffff;
+  --ed-accent-ink: #111111;
+  --ed-accent-hover: #2c2c2e;
+  --ed-accent-active: #000000;
+  --ed-accent-soft: #f5f5f7;
+  --ed-accent-border: rgb(0 0 0 / 20%);
+  --ed-accent-ring: rgb(17 17 17 / 18%);
+
+  /* Semantic tokens */
+  --ed-success: #1a7f37;
+  --ed-success-bg: #eaf7ee;
+  --ed-success-border: #a7dfb7;
+
+  --ed-warning: #9a5810;
+  --ed-warning-bg: #fef4e4;
+  --ed-warning-border: #edd0a3;
+
+  --ed-rating: #f59e0b;
+  --ed-rating-ink: #b45309;
+  --ed-rating-bg: #fef3c7;
+  --ed-rating-border: #fcd34d;
+
+  --ed-danger: #d70015;
+  --ed-danger-hover: #b30012;
+  --ed-danger-bg: #fff0f1;
+  --ed-danger-border: #f5b8be;
+
+  /* Document type indicator dots */
+  --ed-dot-course: #0071e3;
+  --ed-dot-exam: #d70015;
+  --ed-dot-textbook: #1a7f37;
+  --ed-dot-project: #bf5af2;
+  --ed-dot-outline: #ff9f0a;
+  --ed-dot-default: #6e6e73;
+
+  --ed-cover-course-bg: #f5f5f7;
+  --ed-cover-exam-bg: #f5f5f7;
+  --ed-cover-textbook-bg: #f5f5f7;
+  --ed-cover-project-bg: #f5f5f7;
+  --ed-cover-outline-bg: #f5f5f7;
+
+  /* Typography */
+  --ed-font-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Arial, sans-serif;
+  --ed-font-serif: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Arial, sans-serif;
+  --ed-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Legacy alias layer so every module shares the exact same warm editorial system */
+  --utex-navy: var(--ed-accent);
+  --utex-navy-hover: var(--ed-accent-hover);
+  --utex-navy-active: var(--ed-accent-active);
+  --utex-navy-deep: #0b2631;
+  --utex-on-navy: #ffffff;
+  --utex-on-navy-muted: #d5e6eb;
+  --utex-navy-divider: rgb(255 255 255 / 16%);
+
+  --utex-blue: var(--ed-accent);
+  --utex-blue-hover: var(--ed-accent-hover);
+  --utex-blue-active: var(--ed-accent-active);
+  --utex-blue-soft: var(--ed-accent-soft);
+  --utex-blue-border: var(--ed-accent-border);
+  --utex-blue-ring: var(--ed-accent-ring);
+
+  --utex-canvas: var(--ed-canvas);
+  --utex-surface: var(--ed-surface);
+  --utex-surface-subtle: var(--ed-surface-subtle);
+  --utex-surface-hover: var(--ed-surface-hover);
+
+  --utex-border: var(--ed-border);
+  --utex-border-strong: var(--ed-border-strong);
+  --utex-border-hover: var(--ed-border-hover);
+
+  --utex-ink: var(--ed-ink);
+  --utex-ink-body: var(--ed-ink-secondary);
+  --utex-ink-muted: var(--ed-ink-muted);
+  --utex-ink-subtle: var(--ed-ink-muted);
+
+  --utex-success: var(--ed-success);
+  --utex-success-bg: var(--ed-success-bg);
+  --utex-success-border: var(--ed-success-border);
+  --utex-avatar-green: var(--ed-accent);
+
+  --utex-warning: var(--ed-warning);
+  --utex-warning-bg: var(--ed-warning-bg);
+  --utex-warning-border: var(--ed-warning-border);
+
+  --utex-danger: var(--ed-danger);
+  --utex-danger-hover: var(--ed-danger-hover);
+  --utex-danger-bg: var(--ed-danger-bg);
+  --utex-danger-border: var(--ed-danger-border);
+
+  --utex-info: var(--ed-accent);
+  --utex-info-bg: var(--ed-accent-soft);
+  --utex-info-border: var(--ed-accent-border);
+
+  --utex-cover-course-accent: var(--ed-dot-course);
+  --utex-cover-exam-accent: var(--ed-dot-exam);
+  --utex-cover-textbook-accent: var(--ed-dot-textbook);
+  --utex-cover-project-accent: var(--ed-dot-project);
+  --utex-cover-outline-accent: var(--ed-dot-outline);
+
+  --utex-font-sans: var(--ed-font-sans);
+  --utex-font-display: var(--ed-font-serif);
+
+  /* Apple/Samsung Bento Radius Scale */
+  --utex-radius-xs: 8px;
+  --utex-radius-sm: 12px;
+  --utex-radius-card: 16px;
+  --utex-radius-md: 18px;
+  --utex-radius-lg: 24px;
+  --utex-radius-pill: 999px;
+
+  /* Elevation: crisp surface separation + soft floating shadow */
+  --utex-shadow-xs: none;
+  --utex-shadow-sm: 0 2px 8px rgb(0 0 0 / 4%);
+  --utex-shadow-md: 0 10px 30px rgb(0 0 0 / 7%);
+  --utex-shadow-card-rest: 0 2px 10px rgb(0 0 0 / 4%);
+  --utex-shadow-card-hover: 0 16px 36px rgb(0 0 0 / 8%), 0 2px 8px rgb(0 0 0 / 4%);
+  --utex-shadow-popover: 0 16px 40px rgb(0 0 0 / 12%);
+
+  /* Motion: single exponential ease-out curve */
+  --utex-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --utex-duration-fast: 160ms;
+  --utex-duration-base: 240ms;
+  --ed-duration-enter: 360ms;
+
+  /* Layout */
+  --utex-container: 1200px;
+  --utex-topbar-height: 0px;
+  --utex-navbar-height: 48px;
+
+  font-family: var(--ed-font-sans);
+  color: var(--ed-ink);
+  background: var(--ed-canvas);
+  accent-color: var(--ed-accent);
+  caret-color: var(--ed-accent);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --ed-canvas: #000000;
+  --ed-surface: #161617;
+  --ed-surface-subtle: #1d1d1f;
+  --ed-surface-hover: #27272a;
+  --ed-surface-raised: #2c2c2e;
+
+  --ed-border: rgb(255 255 255 / 11%);
+  --ed-border-strong: rgb(255 255 255 / 22%);
+  --ed-border-hover: rgb(255 255 255 / 34%);
+
+  --ed-ink: #f5f5f7;
+  --ed-ink-secondary: #d2d2d7;
+  --ed-ink-muted: #98989d;
+
+  --ed-accent: #f5f5f7;
+  --ed-on-accent: #111111;
+  --ed-accent-ink: #f5f5f7;
+  --ed-accent-hover: #e5e5ea;
+  --ed-accent-active: #d1d1d6;
+  --ed-accent-soft: rgb(255 255 255 / 10%);
+  --ed-accent-border: rgb(255 255 255 / 24%);
+  --ed-accent-ring: rgb(255 255 255 / 24%);
+
+  --ed-success: #30d158;
+  --ed-success-bg: rgb(48 209 88 / 14%);
+  --ed-success-border: rgb(48 209 88 / 32%);
+
+  --ed-warning: #ffd60a;
+  --ed-warning-bg: rgb(255 214 10 / 14%);
+  --ed-warning-border: rgb(255 214 10 / 32%);
+
+  --ed-rating: #fbbf24;
+  --ed-rating-ink: #fde68a;
+  --ed-rating-bg: rgb(251 191 36 / 16%);
+  --ed-rating-border: rgb(251 191 36 / 36%);
+
+  --ed-danger: #ff453a;
+  --ed-danger-hover: #ff6961;
+  --ed-danger-bg: rgb(255 69 58 / 14%);
+  --ed-danger-border: rgb(255 69 58 / 32%);
+
+  --ed-dot-course: #2997ff;
+  --ed-dot-exam: #ff453a;
+  --ed-dot-textbook: #30d158;
+  --ed-dot-project: #bf5af2;
+  --ed-dot-outline: #ff9f0a;
+  --ed-dot-default: #98989d;
+
+  --ed-cover-course-bg: #1d1d1f;
+  --ed-cover-exam-bg: #1d1d1f;
+  --ed-cover-textbook-bg: #1d1d1f;
+  --ed-cover-project-bg: #1d1d1f;
+  --ed-cover-outline-bg: #1d1d1f;
+
+  --utex-shadow-sm: 0 2px 8px rgb(0 0 0 / 32%);
+  --utex-shadow-md: 0 12px 32px rgb(0 0 0 / 44%);
+  --utex-shadow-card-rest: 0 2px 10px rgb(0 0 0 / 28%);
+  --utex-shadow-card-hover: 0 18px 40px rgb(0 0 0 / 50%);
+  --utex-shadow-popover: 0 16px 40px rgb(0 0 0 / 56%);
+
+  color-scheme: dark;
+}
+
+html {
+  scroll-padding-top: 80px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 8px 16px;
+  border: 1px solid var(--ed-accent);
+  border-radius: var(--utex-radius-sm);
+  background: var(--ed-accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform var(--utex-duration-fast) var(--utex-ease);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+::selection {
+  background: #d3e5ea;
+  color: var(--ed-ink);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ed-accent);
+  outline-offset: 2px;
+}
+
+select::picker-icon {
+  display: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature: Library Catalog Index Strip */
+.utex-card-cover {
+  display: flex;
+  padding: 18px 20px 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+}
+
+.utex-card-cover__top {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ed-type-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: var(--ed-dot-default);
+}
+
+.utex-card-cover--course .ed-type-dot,
+.document-card__category--LECTURE_NOTE .ed-type-dot {
+  background: var(--ed-dot-course);
+}
+
+.utex-card-cover--EXAM .ed-type-dot,
+.document-card__category--EXAM .ed-type-dot {
+  background: var(--ed-dot-exam);
+}
+
+.utex-card-cover--TEXTBOOK .ed-type-dot,
+.document-card__category--TEXTBOOK .ed-type-dot {
+  background: var(--ed-dot-textbook);
+}
+
+.utex-card-cover--PROJECT .ed-type-dot,
+.document-card__category--PROJECT .ed-type-dot {
+  background: var(--ed-dot-project);
+}
+
+.utex-card-cover--COURSE_OUTLINE .ed-type-dot,
+.document-card__category--COURSE_OUTLINE .ed-type-dot {
+  background: var(--ed-dot-outline);
+}
+
+/* Signature Monospace Course Code Tag */
+.ed-code-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--ed-border-strong);
+  border-radius: var(--utex-radius-xs);
+  background: var(--ed-surface);
+  color: var(--ed-ink);
+  font-family: var(--ed-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Consistent neutral scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(23 23 23 / 18%) transparent;
+}
+
+@keyframes ed-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.apple-reveal {
+  opacity: 1;
+  transform: none;
+  transition: transform 320ms var(--utex-ease);
+}
+
+.apple-reveal--visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

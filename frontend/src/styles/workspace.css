@@ -29,9 +29,9 @@
   align-items: center;
   grid-template-columns: auto 1fr;
   gap: 15px;
-  border: 1px solid #dfe4ea;
+  border: 1px solid var(--ed-border-strong);
   border-radius: 5px;
-  background: #fff;
+  background: #ffffff;
 }
 
 .download-stats article > span {
@@ -52,7 +52,7 @@
 
 .download-stats article:nth-child(3) > span {
   color: #69717d;
-  background: #f0f2f5;
+  background: var(--ed-surface-hover);
 }
 
 .download-stats small,
@@ -72,10 +72,10 @@
 
 .download-card {
   margin-top: 30px;
-  border: 1px solid #dfe4ea;
+  border: 1px solid var(--ed-border-strong);
   border-radius: 5px;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
 }
 
 .download-toolbar {
@@ -110,14 +110,14 @@
   border-radius: 9px;
   outline: 0;
   color: #343941;
-  background: #f0f2f5;
+  background: var(--ed-surface-hover);
   font: inherit;
   font-size: 12px;
 }
 
 .download-toolbar input:focus {
   border-color: #9bb4e5;
-  background: #fff;
+  background: #ffffff;
   box-shadow: 0 0 0 3px rgb(37 99 235 / 8%);
 }
 
@@ -132,12 +132,12 @@
   border: 1px solid #dce1e8;
   border-radius: 9px;
   color: #555d68;
-  background: #f0f2f5;
+  background: var(--ed-surface-hover);
   font-size: 11px;
 }
 
 .download-toolbar button:hover {
-  color: #0753c7;
+  color: var(--ed-accent);
   background: #e9eff9;
 }
 
@@ -186,7 +186,7 @@
   flex-wrap: wrap;
   gap: 7px;
   color: #9198a4;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .download-list article > div:nth-child(2) p i {
@@ -207,15 +207,15 @@
   border: 1px solid #dce1e8;
   border-radius: 8px;
   color: #444a54;
-  background: #fff;
+  background: #ffffff;
   font-size: 11px;
   font-weight: 500;
 }
 
 .download-row-actions button:last-child {
-  border-color: #0753c7;
-  color: #fff;
-  background: #0753c7;
+  border-color: var(--ed-accent);
+  color: #ffffff;
+  background: var(--ed-accent);
 }
 
 .download-empty,
@@ -234,7 +234,7 @@
   justify-content: space-between;
   gap: 18px;
   color: #858d99;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .download-pagination nav {
@@ -249,14 +249,14 @@
   border: 1px solid #dce1e8;
   border-radius: 8px;
   color: #5d6571;
-  background: #fff;
+  background: #ffffff;
   font-size: 11px;
 }
 
 .download-pagination .download-pagination__active {
-  border-color: #0753c7;
-  color: #fff;
-  background: #0753c7;
+  border-color: var(--ed-accent);
+  color: #ffffff;
+  background: var(--ed-accent);
 }
 
 /* Notifications */
@@ -277,9 +277,9 @@
 .notifications-heading > div > span {
   padding: 6px 11px;
   border-radius: 999px;
-  color: #fff;
-  background: #2563eb;
-  font-size: 10px;
+  color: #ffffff;
+  background: var(--ed-accent);
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -314,8 +314,8 @@
 }
 
 .notification-tabs .notification-tabs__active {
-  color: #fff;
-  background: #0753c7;
+  color: #ffffff;
+  background: var(--ed-accent);
   box-shadow: 0 2px 5px rgb(7 83 199 / 18%);
 }
 
@@ -338,7 +338,7 @@
 .notification-search svg {
   position: absolute;
   left: 17px;
-  color: #64748b;
+  color: var(--ed-ink-muted);
 }
 
 .notification-search input {
@@ -349,7 +349,7 @@
   border-radius: 5px;
   outline: 0;
   color: #253858;
-  background: #fff;
+  background: #ffffff;
   font: inherit;
   font-size: 15px;
 }
@@ -360,15 +360,15 @@
 }
 
 .notification-search input:focus {
-  border-color: #0753c7;
+  border-color: var(--ed-accent);
   box-shadow: 0 0 0 3px rgb(7 83 199 / 13%);
 }
 
 .notification-table-shell {
   overflow: hidden;
-  border: 1px solid #d9dee5;
+  border: 1px solid var(--ed-border-strong);
   border-radius: 5px;
-  background: #fff;
+  background: #ffffff;
 }
 
 .notification-table-wrap {
@@ -384,7 +384,7 @@
 
 .notification-table th {
   padding: 17px 25px;
-  color: #fff;
+  color: #ffffff;
   background: #075d91;
   font-size: 13px;
   font-weight: 600;
@@ -436,7 +436,7 @@
   height: 7px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #0753c7;
+  background: var(--ed-accent);
 }
 
 .notification-table td time {
@@ -477,7 +477,7 @@
 .notification-detail__panel {
   overflow: hidden;
   border-radius: 16px;
-  background: #fff;
+  background: #ffffff;
 }
 
 .notification-detail__panel > header {
@@ -502,8 +502,8 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  color: #667085;
-  background: #f1f4f8;
+  color: var(--ed-ink-muted);
+  background: var(--ed-surface-hover);
   font-size: 24px;
   line-height: 1;
   cursor: pointer;

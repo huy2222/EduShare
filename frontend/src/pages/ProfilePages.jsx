@@ -6,6 +6,7 @@ import { uploadDocument } from '../services/documentApi'
 import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
 import { getMyProfile, updateMyProfile, uploadMyAvatar } from '../services/profileApi'
 import { getMyPostDetail, getMyPosts, submitMyPostForReview, updateMyPost, uploadPostImage } from '../services/postApi'
+import PortalFooter from '../components/PortalFooter'
 import '../styles/profile.css'
 import '../styles/my-posts.css'
 import '../styles/post-edit.css'
@@ -87,11 +88,16 @@ function ProfileAvatar({ profile, previewUrl = '', className = '' }) {
 function ProfileSidebar({ active = 'profile', editMode = false }) {
   return (
     <aside className="profile-sidebar">
-      <p>WORKSPACE</p>
+      <p>Không gian cá nhân</p>
       <nav aria-label="Không gian cá nhân">
         {sidebarItems.map((item) => (
-          <Link className={active === item.key ? 'profile-sidebar__active' : ''} to={item.href} key={item.key}>
-            <ProfileIcon name={item.icon} size={22} />
+          <Link
+            className={active === item.key ? 'profile-sidebar__active' : ''}
+            aria-current={active === item.key ? 'page' : undefined}
+            to={item.href}
+            key={item.key}
+          >
+            <ProfileIcon name={item.icon} size={20} />
             {item.label}
           </Link>
         ))}
@@ -99,36 +105,42 @@ function ProfileSidebar({ active = 'profile', editMode = false }) {
       {editMode && (
         <div className="profile-contributor">
           <span><ProfileIcon name="graduation" size={18} /></span>
-          <div><strong>Cộng tác viên học tập</strong><small>Đã đóng góp 14 tài liệu</small></div>
+          <div><strong>Hồ sơ học thuật</strong><small>Cập nhật khoa và chuyên ngành</small></div>
         </div>
       )}
     </aside>
   )
 }
 
-export function ProfileShell({ authenticated, onLogout, activeSidebar = 'profile', editMode = false, children }) {
+export function ProfileShell({ authenticated, currentUser, onLogout, activeSidebar = 'profile', editMode = false, children }) {
   const [searchInput, setSearchInput] = useState('')
+  const navigate = useNavigate()
 
   return (
     <div className="profile-page">
       <HomeHeader
         activePage=""
         authenticated={authenticated}
+        currentUser={currentUser}
         onLogout={onLogout}
         onSearchChange={(event) => setSearchInput(event.target.value)}
-        onSearchSubmit={(event) => event.preventDefault()}
+        onSearchSubmit={(event) => {
+          event.preventDefault()
+          const q = searchInput.trim()
+          navigate(q ? `/explore?${new URLSearchParams({ query: q })}` : '/explore')
+        }}
         searchInput={searchInput}
       />
       <main className="profile-main">
         <ProfileSidebar active={activeSidebar} editMode={editMode} />
         <div className="profile-content">{children}</div>
       </main>
-      <footer className="profile-footer">© 2024 EduShare Platform. All rights reserved.</footer>
+      <PortalFooter authenticated={authenticated} />
     </div>
   )
 }
 
-export function ProfilePage({ authenticated = false, onLogout = () => {} }) {
+export function ProfilePage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const location = useLocation()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -152,7 +164,7 @@ export function ProfilePage({ authenticated = false, onLogout = () => {} }) {
     : 'Chưa xác định'
 
   return (
-    <ProfileShell authenticated={authenticated} onLogout={onLogout}>
+    <ProfileShell authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
       {location.state?.profileUpdated && (
         <p className="profile-message profile-message--success" role="status">Thông tin cá nhân đã được cập nhật.</p>
       )}

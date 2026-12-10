@@ -1,0 +1,575 @@
+/* Shared Editorial Components: ViewToggle, List View, Meta Chips, Filter Shell, Skeleton, Footer */
+
+/* View Mode Toggle (Thẻ / Danh sách) */
+.utex-view-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--ed-border-strong);
+  border-radius: var(--utex-radius-sm);
+  background: var(--ed-surface-subtle);
+  gap: 2px;
+}
+
+.utex-view-toggle__btn {
+  display: inline-flex;
+  min-height: 34px;
+  padding: 0 12px;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: var(--utex-radius-xs);
+  color: var(--ed-ink-muted);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 400;
+  transition: background-color var(--utex-duration-fast) var(--utex-ease),
+    color var(--utex-duration-fast) var(--utex-ease);
+}
+
+.utex-view-toggle__btn:hover {
+  color: var(--ed-ink);
+  background: var(--ed-surface-hover);
+}
+
+.utex-view-toggle__btn--active {
+  color: var(--ed-ink);
+  background: var(--ed-surface);
+  font-weight: 500;
+  box-shadow: var(--utex-shadow-sm);
+}
+
+/* List View Mode for SubjectCard & DocumentCard */
+.utex-list-view {
+  display: grid;
+  grid-template-columns: 1fr !important;
+  gap: 14px;
+}
+
+.utex-list-view .course-card,
+.utex-list-view .document-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 20px 24px;
+  gap: 24px;
+}
+
+.utex-list-view .course-card__main,
+.utex-list-view .document-card__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.utex-list-view .course-card__description,
+.utex-list-view .document-card__description {
+  margin-top: 8px;
+  -webkit-line-clamp: 1;
+}
+
+.utex-list-view .document-card__bottom {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding-top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.utex-list-view .document-card__byline {
+  margin: 0;
+  justify-content: flex-end;
+}
+
+.utex-list-view .document-card__footer {
+  gap: 16px;
+}
+
+.utex-list-view .course-card__meta {
+  flex: 0 0 auto;
+  margin-top: 0;
+  padding-top: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.utex-list-view .course-card__counts {
+  justify-content: flex-end;
+}
+
+/* Card Quick Share Button */
+.utex-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.utex-card-share {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--utex-radius-pill);
+  color: var(--ed-ink-secondary);
+  background: var(--ed-surface);
+  cursor: pointer;
+  transition: color var(--utex-duration-fast) var(--utex-ease),
+    background-color var(--utex-duration-fast) var(--utex-ease),
+    transform var(--utex-duration-fast) var(--utex-ease);
+}
+
+.document-card:hover .utex-card-share:not(.utex-card-share--copied),
+.home-band--tinted .document-card .utex-card-share:not(.utex-card-share--copied) {
+  background: var(--ed-surface-subtle);
+}
+
+.utex-card-share:hover {
+  color: var(--ed-on-accent, #ffffff);
+  background: var(--ed-accent);
+}
+
+.utex-card-share:active {
+  transform: scale(0.95);
+}
+
+.utex-card-share--copied,
+.document-card:hover .utex-card-share--copied,
+.home-band--tinted .document-card .utex-card-share--copied {
+  color: var(--ed-success);
+  background: var(--ed-success-bg);
+}
+
+.utex-card-share--error {
+  color: var(--ed-danger);
+  background: var(--ed-danger-bg);
+}
+
+/* Filter Secondary Strip (Explore Page) */
+.library-filters-shell {
+  border: 0;
+  border-radius: var(--utex-radius-md);
+  background: var(--ed-surface-subtle);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.library-filters-primary {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(152px, 1fr) minmax(152px, 1fr) minmax(152px, 1fr) auto;
+  gap: 12px;
+  padding: 16px;
+  align-items: center;
+}
+
+.library-filters-secondary__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px;
+  border-top: 1px solid var(--ed-border);
+  background: var(--ed-surface-subtle);
+}
+
+.library-filters-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ed-ink);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.library-filters-toggle__meta {
+  color: var(--ed-accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.library-filters-secondary {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 16px;
+  align-items: center;
+  border-top: 1px solid var(--ed-border);
+  background: var(--ed-surface-subtle);
+}
+
+.library-filters-secondary--collapsed {
+  display: none;
+}
+
+.library-filters-secondary__label {
+  color: var(--ed-ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.library-results-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Active filter tags */
+.utex-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.utex-active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--ed-accent-border);
+  border-radius: var(--utex-radius-xs);
+  background: var(--ed-accent-soft);
+  color: var(--ed-accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.utex-active-filter button {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ed-accent);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.utex-active-filter button:hover {
+  background: rgb(22 78 99 / 12%);
+}
+
+/* Quiet Skeleton Loader (no rainbow/shimmer loop) */
+.utex-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.utex-skeleton-grid--list {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.utex-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 184px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--utex-radius-card);
+  background: var(--ed-surface-subtle);
+}
+
+.utex-skeleton-grid--list .utex-skeleton-card {
+  flex-direction: row;
+  min-height: 112px;
+}
+
+.utex-skeleton-card__body {
+  flex: 1;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.utex-skeleton-line {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--ed-surface-raised);
+}
+
+.utex-skeleton-line--title {
+  height: 20px;
+  width: 72%;
+}
+
+.utex-skeleton-line--meta {
+  width: 44%;
+}
+
+.utex-skeleton-line--text {
+  width: 88%;
+}
+
+.utex-skeleton-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.utex-skeleton-line--short {
+  width: 42%;
+}
+
+.utex-skeleton-line--btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+}
+
+/* Editorial Footer (Calm warm paper strip, no heavy navy slab) */
+.utex-footer {
+  margin-top: 64px;
+  border-top: 1px solid var(--ed-border);
+  background: var(--ed-surface-subtle);
+  color: var(--ed-ink-secondary);
+}
+
+.utex-footer__inner {
+  display: grid;
+  width: min(100%, var(--utex-container));
+  margin: 0 auto;
+  padding: 40px 24px 32px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
+.utex-footer__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ed-ink);
+  font-family: var(--ed-font-sans);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.utex-footer__mark {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--utex-radius-xs);
+  background: var(--ed-accent);
+}
+
+.utex-footer__mark img {
+  filter: brightness(0) invert(1);
+}
+
+.utex-footer__brand p {
+  max-width: 48ch;
+  margin: 12px 0 0;
+  color: var(--ed-ink-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.utex-footer__links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.utex-footer__links h2 {
+  margin: 0 0 12px;
+  color: var(--ed-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.utex-footer__links ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.utex-footer__links a {
+  color: var(--ed-ink-muted);
+  font-size: 14px;
+  text-decoration: none;
+  transition: color var(--utex-duration-fast) var(--utex-ease);
+}
+
+.utex-footer__links a:hover {
+  color: var(--ed-accent);
+  text-decoration: underline;
+}
+
+.utex-footer__bar {
+  border-top: 1px solid var(--ed-border);
+  background: var(--ed-surface-subtle);
+  color: var(--ed-ink-muted);
+  font-size: 13px;
+}
+
+.utex-footer__bar-inner {
+  display: flex;
+  width: min(100%, var(--utex-container));
+  margin: 0 auto;
+  padding: 16px 24px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+@media (max-width: 1080px) {
+  .library-filters-primary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .library-filters-primary > .library-search {
+    grid-column: 1 / -1;
+  }
+
+  .library-filters-secondary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .library-filters-secondary__label {
+    grid-column: 1 / -1;
+  }
+
+  .utex-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .utex-list-view .course-card,
+  .utex-list-view .document-card,
+  .utex-skeleton-grid--list .utex-skeleton-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .utex-list-view .document-card__bottom,
+  .utex-list-view .course-card__meta {
+    align-items: stretch;
+  }
+
+  .utex-list-view .document-card__byline,
+  .utex-list-view .course-card__counts {
+    justify-content: flex-start;
+  }
+
+  .utex-list-view .course-card__meta {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .library-filters-primary,
+  .utex-skeleton-grid,
+  .utex-footer__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .library-filters-secondary__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    border-top: 1px solid var(--ed-border);
+    background: var(--ed-surface-subtle);
+  }
+
+  .library-filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ed-ink);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .library-filters-toggle__meta {
+    color: var(--ed-accent);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .library-filters-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 0;
+    padding-top: 4px;
+  }
+
+  .library-filters-secondary select {
+    font-size: 13px;
+    padding-right: 28px;
+  }
+
+  .library-filters-secondary--collapsed {
+    display: none;
+  }
+
+  .library-filters-secondary__label {
+    display: none;
+  }
+
+  .course-card__follow,
+  .utex-card-share,
+  .utex-active-filter,
+  .utex-view-toggle__btn {
+    min-height: 40px;
+  }
+
+  .utex-card-share {
+    width: 40px;
+    height: 40px;
+  }
+
+  .utex-active-filter button {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (pointer: coarse) {
+  .utex-card-share {
+    width: 44px;
+    height: 44px;
+  }
+
+  .utex-view-toggle__btn,
+  .course-card__follow {
+    min-height: 44px;
+  }
+}

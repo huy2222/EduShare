@@ -63,7 +63,7 @@ describe('App authentication navigation', () => {
     render(<MemoryRouter><App /></MemoryRouter>)
 
     fireEvent.click(screen.getByRole('link', { name: 'Đăng nhập' }))
-    await screen.findByRole('heading', { name: 'Chào mừng bạn quay lại!' })
+    await screen.findByRole('heading', { name: 'Đăng nhập EduShare' })
     getCurrentUser.mockResolvedValue({ result: { email: 'student@university.edu.vn', roles: ['USER'] } })
     fireEvent.change(screen.getByLabelText('Email hoặc tài khoản'), {
       target: { value: 'student@university.edu.vn' },
@@ -100,7 +100,7 @@ describe('App authentication navigation', () => {
         await screen.findByRole('heading', { name: /Kho tài liệu học tập/i }),
       ).toBeInTheDocument()
       expect(
-        screen.queryByRole('heading', { name: 'Chào mừng bạn quay lại!' }),
+        screen.queryByRole('heading', { name: 'Đăng nhập EduShare' }),
       ).not.toBeInTheDocument()
       expect(
         screen.queryByRole('heading', { name: 'Tạo tài khoản mới' }),
@@ -138,7 +138,7 @@ describe('App authentication navigation', () => {
     fireEvent.click((path === '/feed'
       ? screen.getByRole('banner')
       : screen.getByRole('main')).querySelector('a[href="/login"]'))
-    await screen.findByRole('heading', { name: 'Chào mừng bạn quay lại!' })
+    await screen.findByRole('heading', { name: 'Đăng nhập EduShare' })
     fireEvent.change(screen.getByLabelText('Email hoặc tài khoản'), {
       target: { value: 'student@university.edu.vn' },
     })
@@ -167,7 +167,7 @@ describe('App authentication navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập lại' }))
     expect(screen.getByTestId('location')).toHaveTextContent('/login')
 
-    await screen.findByRole('heading', { name: 'Chào mừng bạn quay lại!' })
+    await screen.findByRole('heading', { name: 'Đăng nhập EduShare' })
     fireEvent.change(screen.getByLabelText('Email hoặc tài khoản'), {
       target: { value: user.email },
     })
@@ -196,6 +196,6 @@ describe('App authentication navigation', () => {
     fireEvent(window, new Event('edushare:session-expired'))
     expect(screen.getByRole('alertdialog', { name: 'Phiên đăng nhập của bạn đã hết hạn' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập lại' }))
-    expect(await screen.findByRole('heading', { name: 'Chào mừng bạn quay lại!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập EduShare' })).toBeInTheDocument()
   })
 })

@@ -1,7 +1,7 @@
 .upload-page {
   min-height: 100dvh;
   color: #17191d;
-  background: #f5f7f9;
+  background: var(--ed-surface-subtle);
 }
 
 .upload-main {
@@ -33,7 +33,7 @@
 }
 
 .upload-breadcrumb a:hover {
-  color: #0753c7;
+  color: var(--ed-accent);
 }
 
 .upload-breadcrumb svg {
@@ -90,8 +90,8 @@
 }
 
 .upload-button--submit {
-  color: #fff;
-  background: #0753c7;
+  color: #ffffff;
+  background: var(--ed-accent);
   box-shadow: 0 2px 4px rgb(7 83 199 / 20%);
 }
 
@@ -148,9 +148,9 @@
 
 .upload-card {
   min-width: 0;
-  border: 1px solid #edf0f3;
+  border: 1px solid var(--ed-surface-hover);
   border-radius: 17px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: 0 8px 20px rgb(31 41 55 / 4%);
 }
 
@@ -184,7 +184,7 @@
 }
 
 .upload-card-heading__icon--blue {
-  color: #0753c7;
+  color: var(--ed-accent);
   background: #dce5ff;
 }
 
@@ -212,8 +212,8 @@
   padding: 6px 12px;
   flex: 0 0 auto;
   border-radius: 999px;
-  color: #b42318;
-  background: #fee4e2;
+  color: var(--ed-danger);
+  background: var(--ed-danger-bg);
   font-size: 14px;
   font-weight: 600;
 }
@@ -257,8 +257,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 18px;
-  color: #0753c7;
-  background: #fff;
+  color: var(--ed-accent);
+  background: #ffffff;
 }
 
 .upload-dropzone__title {
@@ -267,7 +267,7 @@
 }
 
 .upload-dropzone__title b {
-  color: #0753c7;
+  color: var(--ed-accent);
   font-weight: 600;
 }
 
@@ -332,7 +332,7 @@
   border-radius: 10px;
   outline: 0;
   color: #30343a;
-  background: #f0f2f5;
+  background: var(--ed-surface-hover);
   font: inherit;
   font-size: 14px;
   transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
@@ -366,7 +366,7 @@
 .upload-field textarea:focus,
 .upload-field select:focus {
   border-color: #9fb8e8;
-  background: #fff;
+  background: #ffffff;
   box-shadow: 0 0 0 3px rgb(37 99 235 / 8%);
 }
 
@@ -426,12 +426,12 @@
 }
 
 .upload-document-type--active {
-  color: #fff;
-  background: #0753c7;
+  color: #ffffff;
+  background: var(--ed-accent);
 }
 
 .upload-document-type--active:hover {
-  border-color: #0753c7;
+  border-color: var(--ed-accent);
 }
 
 .upload-extra-section {
@@ -459,7 +459,7 @@
 
 .upload-extra-heading h3 svg {
   flex: 0 0 auto;
-  color: #0753c7;
+  color: var(--ed-accent);
 }
 
 .upload-extra-heading p {
@@ -505,14 +505,14 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: #ffffff;
   box-shadow: 0 1px 4px rgb(15 23 42 / 22%);
   content: '';
   transition: transform 150ms ease;
 }
 
 .upload-toggle input:checked + i {
-  background: #0753c7;
+  background: var(--ed-accent);
 }
 
 .upload-toggle input:checked + i::after {
@@ -565,7 +565,7 @@
   grid-template-columns: auto 1fr;
   gap: 12px;
   border-radius: 10px;
-  background: #f0f2f5;
+  background: var(--ed-surface-hover);
 }
 
 .upload-rule__check {
@@ -576,8 +576,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #fff;
-  background: #0753c7;
+  color: #ffffff;
+  background: var(--ed-accent);
 }
 
 .upload-rule strong,
@@ -614,7 +614,7 @@
   width: min(100%, 470px);
   padding: 32px;
   border-radius: 18px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: 0 24px 70px rgb(15 23 42 / 24%);
   text-align: center;
 }
@@ -627,7 +627,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #0753c7;
+  color: var(--ed-accent);
   background: #e5edff;
 }
 
@@ -670,7 +670,7 @@
   gap: 12px;
   border: 1px solid;
   border-radius: 14px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: 0 16px 45px rgb(15 23 42 / 18%);
   animation: upload-toast-in 180ms ease-out;
 }
@@ -697,7 +697,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #fff;
+  color: #ffffff;
 }
 
 .upload-toast--success .upload-toast__icon {
@@ -735,7 +735,7 @@
 }
 
 .upload-toast > button:hover {
-  background: #f0f2f5;
+  background: var(--ed-surface-hover);
 }
 
 @keyframes upload-toast-in {
@@ -758,7 +758,7 @@
   justify-content: center;
   border-top: 1px solid #e8ebef;
   color: #646b78;
-  background: #fff;
+  background: #ffffff;
   font-size: 13px;
   text-align: center;
 }

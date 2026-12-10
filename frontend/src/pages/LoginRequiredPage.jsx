@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import PortalFooter from '../components/PortalFooter'
 import { HomeHeader } from './HomePage'
 import '../styles/login-required.css'
 
@@ -35,6 +36,7 @@ export default function LoginRequiredPage({ title, description, returnTo }) {
           </div>
         </section>
       </main>
+      <PortalFooter authenticated={false} />
     </div>
   )
 }

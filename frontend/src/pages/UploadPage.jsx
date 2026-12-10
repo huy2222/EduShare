@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
+import PortalFooter from '../components/PortalFooter'
 import { getAcademicCatalog, getDocumentScanStatus, uploadDocument } from '../services/documentApi'
 import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
 import '../styles/upload.css'
@@ -61,21 +62,21 @@ function UploadIcon({ name, size = 22 }) {
   )
 }
 
-function CardHeading({ icon, tone = 'blue', title, subtitle }) {
+function CardHeading({ id, icon, tone = 'blue', title, subtitle }) {
   return (
     <div className="upload-card-heading">
       <span className={`upload-card-heading__icon upload-card-heading__icon--${tone}`}>
         <UploadIcon name={icon} size={22} />
       </span>
       <div>
-        <h2>{title}</h2>
+        <h2 id={id}>{title}</h2>
         {subtitle && <p>{subtitle}</p>}
       </div>
     </div>
   )
 }
 
-export default function UploadPage({ authenticated = false, onLogout = () => {} }) {
+export default function UploadPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const uploadFormRef = useRef(null)
   const [searchInput, setSearchInput] = useState('')
   const [title, setTitle] = useState('')
@@ -293,18 +294,27 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
     }
   }
 
+  useEffect(() => {
+    if (!confirmationOpen) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !submitting) setConfirmationOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [confirmationOpen, submitting])
+
   return (
     <div className="upload-page">
       <HomeHeader
         activePage="upload"
         authenticated={authenticated}
+        currentUser={currentUser}
         onLogout={onLogout}
         onSearchChange={(event) => setSearchInput(event.target.value)}
-        onSearchSubmit={handleSearch}
         searchInput={searchInput}
       />
 
-      <main className="upload-main">
+      <main id="main-content" className="upload-main">
         <div className="upload-page-header">
           <div>
             <nav className="upload-breadcrumb" aria-label="Đường dẫn trang">
@@ -329,6 +339,7 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
             <section className="upload-card upload-file-card" aria-labelledby="upload-file-title">
               <div className="upload-card__topline">
                 <CardHeading
+                  id="upload-file-title"
                   icon="fileUpload"
                   title="Tệp tài liệu"
                   subtitle="Dung lượng tối đa cho mỗi tệp là 25MB"
@@ -356,6 +367,7 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
 
             <section className="upload-card upload-details-card" aria-labelledby="upload-details-title">
               <CardHeading
+                id="upload-details-title"
                 icon="fileText"
                 tone="violet"
                 title="Thông tin chi tiết"
@@ -514,7 +526,7 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
 
           <aside className="upload-layout__aside">
             <section className="upload-card upload-review-card" aria-labelledby="review-title">
-              <CardHeading icon="shield" title="Quy chế kiểm duyệt" />
+              <CardHeading id="review-title" icon="shield" title="Quy chế kiểm duyệt" />
               <p className="upload-side-description">
                 Tài liệu của bạn sẽ được quản trị viên kiểm duyệt trước khi hiển thị công khai trên nền tảng EduShare.
               </p>
@@ -590,7 +602,7 @@ export default function UploadPage({ authenticated = false, onLogout = () => {} 
         </div>
       )}
 
-      <footer className="upload-footer">© 2024 EduShare Platform. All rights reserved.</footer>
+      <PortalFooter authenticated={authenticated} />
     </div>
   )
 }

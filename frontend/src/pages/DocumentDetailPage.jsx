@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import DocumentComments from '../components/DocumentComments'
 import DocumentPreview from '../components/DocumentPreview'
 import DocumentSidebar from '../components/DocumentSidebar'
+import LibraryIcon from '../components/LibraryIcon'
+import PortalFooter from '../components/PortalFooter'
 import Toast, { useToast } from '../components/Toast'
 import { formatDocumentDate, formatDocumentNumber, formatDocumentSize, semesterLabels } from '../services/documentDisplay'
 import {
@@ -24,7 +26,16 @@ function Ratings({ summary, authenticated, value, onChange, onSubmit, busy, logi
       <div className="reader-rating-summary">
         <div className="reader-rating-score">
           <strong>{summary.total ? `${formatDocumentNumber(summary.average)}/5` : '—'}</strong>
-          <span aria-hidden="true">★★★★★</span>
+          <span className="reader-rating-stars" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((index) => {
+              const filled = summary.total > 0 && index <= Math.round(summary.average)
+              return (
+                <span key={index} className={filled ? 'reader-star-icon--filled' : 'reader-star-icon--muted'}>
+                  <LibraryIcon name="star" size={14} />
+                </span>
+              )
+            })}
+          </span>
           <small>{formatDocumentNumber(summary.total)} lượt đánh giá</small>
         </div>
         <ul className="reader-rating-breakdown">
@@ -135,80 +146,114 @@ function DocumentDetail({ id, authenticated, currentUser, onLogout }) {
           navigate(`/explore?${new URLSearchParams({ query: search.trim() })}`)
         }}
       />
-      <main className="reader-main">
-        <nav className="reader-breadcrumb" aria-label="Đường dẫn">
-          <Link to="/">Trang chủ</Link><span aria-hidden="true">›</span><Link to="/explore">Khám phá tài liệu</Link>
-          {document && <><span aria-hidden="true">›</span><span aria-current="page">{document.title}</span></>}
-        </nav>
+      <main id="main-content" className="reader-main">
         {error ? (
-          <p className="reader-panel" role="alert">
-            {error.status === 404 ? 'Tài liệu không tồn tại hoặc đã ngừng hiển thị.' : error.message}
-            {error.status !== 404 && <button type="button" onClick={() => {
-              setError(null)
-              setRetry((value) => value + 1)
-            }}>Thử lại</button>}
-          </p>
-        ) : !document ? <p className="reader-panel" role="status">Đang tải tài liệu…</p> : (
+          <div className="reader-container">
+            <nav className="reader-breadcrumb" aria-label="Đường dẫn">
+              <Link to="/">Trang chủ</Link><span aria-hidden="true">›</span><Link to="/explore">Khám phá tài liệu</Link>
+            </nav>
+            <p className="reader-panel" role="alert">
+              {error.status === 404 ? 'Tài liệu không tồn tại hoặc đã ngừng hiển thị.' : error.message}
+              {error.status !== 404 && <button type="button" onClick={() => {
+                setError(null)
+                setRetry((value) => value + 1)
+              }}>Thử lại</button>}
+            </p>
+          </div>
+        ) : !document ? (
+          <div className="reader-container">
+            <p className="reader-panel" role="status">Đang tải tài liệu…</p>
+          </div>
+        ) : (
           <>
-            <section className="reader-panel reader-hero">
-              <div>
-                <div className="reader-tags">
-                  <Link to={document.subjectId ? `/subjects/${document.subjectId}` : `/explore?${new URLSearchParams({ query: document.subjectCode })}`}>{document.subjectName} ({document.subjectCode})</Link>
-                  <span>{document.fileType}</span>
-                  {document.semester && <span>{semesterLabels[document.semester] || document.semester}</span>}
-                  {document.academicYear && <span>{document.academicYear}</span>}
-                  <span className="reader-approved">✓ Đã duyệt</span>
+            <header className="reader-header-band">
+              <div className="reader-container">
+                <nav className="reader-breadcrumb" aria-label="Đường dẫn">
+                  <Link to="/">Trang chủ</Link><span aria-hidden="true">›</span><Link to="/explore">Khám phá tài liệu</Link>
+                  <span aria-hidden="true">›</span><span aria-current="page">{document.title}</span>
+                </nav>
+                <div className="reader-hero">
+                  <div>
+                    <div className="reader-tags">
+                      <Link to={document.subjectId ? `/subjects/${document.subjectId}` : `/explore?${new URLSearchParams({ query: document.subjectCode })}`}>{document.subjectName} ({document.subjectCode})</Link>
+                      <span>{document.fileType}</span>
+                      {document.semester && <span>{semesterLabels[document.semester] || document.semester}</span>}
+                      {document.academicYear && <span>{document.academicYear}</span>}
+                      <span className="reader-approved">
+                        <LibraryIcon name="check" size={13} />
+                        <span>Đã duyệt</span>
+                      </span>
+                    </div>
+                    <h1>{document.title}</h1>
+                    <div className="reader-hero__meta-row">
+                      <p className="reader-byline">
+                        <span className="reader-avatar" aria-hidden="true">{document.author.slice(0, 1)}</span>
+                        <strong>{document.author}</strong>
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={document.createdAt}>{formatDocumentDate(document.createdAt)}</time>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatDocumentSize(document.fileSize)}</span>
+                      </p>
+                      <div className="reader-metrics">
+                        <span>{formatDocumentNumber(document.downloads)} lượt tải</span>
+                        <span>{formatDocumentNumber(document.views)} lượt xem</span>
+                        <span className="reader-metrics__rating">
+                          <LibraryIcon name="star" size={14} />
+                          {formatDocumentNumber(detail.ratings.average)}/5 ({detail.ratings.total} đánh giá)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="reader-actions">
+                    {authenticated ? <button type="button" className="reader-button reader-button--primary" disabled={Boolean(pending)}
+                      onClick={() => run('download', async () => {
+                        await downloadPublishedDocument(id, document.fileName)
+                        setDetail((previous) => ({
+                          ...previous,
+                          document: { ...previous.document, downloads: previous.document.downloads + 1 },
+                        }))
+                      }, 'Đã tải tài liệu thành công.')}>
+                      <LibraryIcon name="download" size={16} />
+                      <span>{pending === 'download' ? 'Đang tải…' : `Tải về (${formatDocumentSize(document.fileSize)})`}</span>
+                    </button> : loginLink('Đăng nhập để tải về', 'reader-button reader-button--primary')}
+                    {authenticated ? (
+                      <button type="button" className="reader-button" disabled={!viewer || Boolean(pending)} aria-pressed={viewer?.favorite ?? false}
+                        onClick={() => run('favorite', async () => {
+                          const favorite = !viewer.favorite
+                          await setDocumentFavorite(id, favorite)
+                          setViewer((previous) => previous && { ...previous, favorite })
+                        }, viewer?.favorite ? 'Đã bỏ yêu thích.' : 'Đã thêm vào yêu thích.')}>
+                        <LibraryIcon name="heart" size={16} />
+                        <span>{viewer?.favorite ? 'Đã yêu thích' : 'Thêm vào yêu thích'}</span>
+                      </button>
+                    ) : (
+                      <Link className="reader-button" to="/login" state={{ returnTo: `/documents/${id}` }}>
+                        <LibraryIcon name="heart" size={16} />
+                        <span>Đăng nhập để lưu</span>
+                      </Link>
+                    )}
+                    {viewerError && <small role="alert">{viewerError} <button type="button" onClick={() => setViewerRetry((value) => value + 1)}>Thử lại</button></small>}
+                  </div>
                 </div>
-                <h1>{document.title}</h1>
-                <p className="reader-byline">
-                  <span className="reader-avatar" aria-hidden="true">{document.author.slice(0, 1)}</span>
-                  <strong>{document.author}</strong>
-                  <time dateTime={document.createdAt}>{formatDocumentDate(document.createdAt)}</time>
-                  <span>{formatDocumentSize(document.fileSize)}</span>
-                </p>
-                <div className="reader-metrics">
-                  <span>{formatDocumentNumber(document.downloads)} lượt tải</span>
-                  <span>{formatDocumentNumber(document.views)} lượt xem</span>
-                  <span><b aria-hidden="true">★</b> {formatDocumentNumber(detail.ratings.average)}/5 ({detail.ratings.total} đánh giá)</span>
+              </div>
+            </header>
+
+            <div className="reader-stage">
+              <div className="reader-container reader-columns">
+                <div className="reader-content">
+                  <DocumentPreview documentId={id} available={detail.previewAvailable} authenticated={authenticated} />
+                  <Ratings summary={detail.ratings} authenticated={authenticated} value={selectedRating}
+                    onChange={setSelectedRating} onSubmit={submitRating} busy={!viewer || Boolean(pending)} loginLink={loginLink} />
+                  <DocumentComments key={currentUser?.id ?? (authenticated ? 'signed-in' : 'guest')}
+                    documentId={id} authenticated={authenticated} loginLink={loginLink} notify={notify} />
                 </div>
+                <DocumentSidebar document={document} uploader={detail.uploader} relatedDocuments={detail.relatedDocuments} />
               </div>
-              <div className="reader-actions">
-                {authenticated ? <button type="button" className="reader-button reader-button--primary" disabled={Boolean(pending)}
-                  onClick={() => run('download', async () => {
-                    await downloadPublishedDocument(id, document.fileName)
-                    setDetail((previous) => ({
-                      ...previous,
-                      document: { ...previous.document, downloads: previous.document.downloads + 1 },
-                    }))
-                  }, 'Đã tải tài liệu thành công.')}>
-                  {pending === 'download' ? 'Đang tải…' : `↓ Tải về (${formatDocumentSize(document.fileSize)})`}
-                </button> : loginLink('Đăng nhập để tải về', 'reader-button reader-button--primary')}
-                {authenticated ? (
-                  <button type="button" className="reader-button" disabled={!viewer || Boolean(pending)} aria-pressed={viewer?.favorite ?? false}
-                    onClick={() => run('favorite', async () => {
-                      const favorite = !viewer.favorite
-                      await setDocumentFavorite(id, favorite)
-                      setViewer((previous) => previous && { ...previous, favorite })
-                    }, viewer?.favorite ? 'Đã bỏ yêu thích.' : 'Đã thêm vào yêu thích.')}>
-                    {viewer?.favorite ? '♥ Đã yêu thích' : '♡ Thêm vào yêu thích'}
-                  </button>
-                ) : loginLink('♡ Đăng nhập để lưu', 'reader-button')}
-                {viewerError && <small role="alert">{viewerError} <button type="button" onClick={() => setViewerRetry((value) => value + 1)}>Thử lại</button></small>}
-              </div>
-            </section>
-            <div className="reader-columns">
-              <div className="reader-content">
-                <DocumentPreview documentId={id} available={detail.previewAvailable} authenticated={authenticated} />
-                <Ratings summary={detail.ratings} authenticated={authenticated} value={selectedRating}
-                  onChange={setSelectedRating} onSubmit={submitRating} busy={!viewer || Boolean(pending)} loginLink={loginLink} />
-                <DocumentComments key={currentUser?.id ?? (authenticated ? 'signed-in' : 'guest')}
-                  documentId={id} authenticated={authenticated} loginLink={loginLink} notify={notify} />
-              </div>
-              <DocumentSidebar document={document} uploader={detail.uploader} relatedDocuments={detail.relatedDocuments} />
             </div>
           </>
         )}
       </main>
+      <PortalFooter authenticated={authenticated} />
       <Toast toast={toast} onDismiss={dismiss} />
     </div>
   )

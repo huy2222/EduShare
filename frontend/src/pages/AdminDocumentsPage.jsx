@@ -355,93 +355,110 @@ export default function AdminDocumentsPage({ mode = "management" }) {
           message={busyAction || "Đang tải danh sách tài liệu…"}
         />
       )}
-      {!isModeration && (
-        <div className="admin-document-actions">
-          <button type="button" onClick={exportReport} disabled={!visible.length || Boolean(busyAction)}>⇩ Xuất báo cáo</button>
-        </div>
-      )}
-      <div className="admin-moderation-stats">
-        <article>
+      <div className="admin-stats">
+        <article className="admin-stat">
           <div>
-            <small>{isModeration ? "Chờ phê duyệt" : "Tổng tài liệu"}</small>
-            <strong>{formatStat(isModeration ? stats?.pending : stats?.total)}</strong>
+            <p>{isModeration ? "Chờ phê duyệt" : "Tổng tài liệu"}</p>
+            <strong className="tabular-nums">{formatStat(isModeration ? stats?.pending : stats?.total)}</strong>
           </div>
-          <span>▣</span>
+          <span className="admin-stat-icon moderation" aria-hidden="true">
+            <AdminIcon name="moderation" />
+          </span>
         </article>
-        <article>
+        <article className="admin-stat">
           <div>
-            <small>{isModeration ? "Đã duyệt hôm nay" : "Đã duyệt"}</small>
-            <strong className="is-blue">
-              {formatStat(isModeration ? stats?.approvedToday : stats?.approved)}
-            </strong>
+            <p>{isModeration ? "Đã duyệt hôm nay" : "Đã duyệt"}</p>
+            <strong className="tabular-nums">{formatStat(isModeration ? stats?.approvedToday : stats?.approved)}</strong>
           </div>
-          <span>✓</span>
+          <span className="admin-stat-icon subjects" aria-hidden="true">
+            <AdminIcon name="documents" />
+          </span>
         </article>
-        <article>
+        <article className="admin-stat">
           <div>
-            <small>{isModeration ? "Từ chối hôm nay" : "Chờ duyệt"}</small>
-            <strong className={isModeration ? "is-red" : ""}>{formatStat(isModeration ? stats?.rejectedToday : stats?.pending)}</strong>
+            <p>{isModeration ? "Từ chối hôm nay" : "Chờ duyệt"}</p>
+            <strong className="tabular-nums">{formatStat(isModeration ? stats?.rejectedToday : stats?.pending)}</strong>
           </div>
-          <span>×</span>
+          <span className="admin-stat-icon documents" aria-hidden="true">
+            <AdminIcon name="posts" />
+          </span>
         </article>
-        <article>
+        <article className="admin-stat">
           <div>
-            <small>{isModeration ? "Tổng tài liệu" : "Bị từ chối"}</small>
-            <strong className={isModeration ? "" : "is-red"}>{formatStat(isModeration ? stats?.total : stats?.rejected)}</strong>
+            <p>{isModeration ? "Tổng tài liệu" : "Bị từ chối"}</p>
+            <strong className="tabular-nums">{formatStat(isModeration ? stats?.total : stats?.rejected)}</strong>
           </div>
-          <span>▤</span>
+          <span className="admin-stat-icon faculties" aria-hidden="true">
+            <AdminIcon name="overview" />
+          </span>
         </article>
       </div>
-      <section className="admin-moderation-panel">
-        <div className="admin-moderation-toolbar">
-          <div className="admin-moderation-filters">
-            <label className="admin-moderation-search">
-              <AdminIcon name="search" />
-              <input
-                aria-label="Tìm kiếm tài liệu, người tải"
-                placeholder="Tìm kiếm tên tài liệu, người tải…"
-                value={query}
-                onChange={(event) => { setQuery(event.target.value); setPage(0); }}
-              />
-            </label>
-            {!isModeration && (
-              <select
-                aria-label="Lọc trạng thái tài liệu"
-                value={statusFilter}
-                onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }}
-              >
-                <option value="">Tất cả trạng thái</option>
-                <option value="UNPUBLISHED">Chờ phê duyệt ({formatStat(pendingCount)})</option>
-                <option value="PUBLISHED">Đã duyệt</option>
-                <option value="HIDDEN">Bị chặn</option>
-                <option value="DELETED">Đã ẩn</option>
-              </select>
-            )}
-            <select
-              aria-label="Lọc định dạng"
-              value={typeFilter}
-              onChange={(event) => { setTypeFilter(event.target.value); setPage(0); }}
-            >
-              <option value="">Tất cả định dạng</option>
-              <option value="pdf">PDF</option>
-              <option value="doc">Word (.doc)</option>
-              <option value="docx">Word (.docx)</option>
-              <option value="xls">Excel (.xls)</option>
-              <option value="xlsx">Excel (.xlsx)</option>
-              <option value="ppt">PowerPoint (.ppt)</option>
-              <option value="pptx">PowerPoint (.pptx)</option>
-              <option value="txt">TXT</option>
-            </select>
-            <select aria-label="Lọc thời gian" value={periodFilter} onChange={(event) => { setPeriodFilter(event.target.value); setPage(0); }}>
-              <option value="">Mọi thời gian</option>
-              <option value="month">Tháng này</option>
-            </select>
-          </div>
-          {isModeration && <div className="admin-moderation-bulk-actions">
+
+      <div className="admin-toolbar">
+        <label className="admin-search">
+          <AdminIcon name="search" />
+          <input
+            aria-label="Tìm kiếm tài liệu, người tải"
+            placeholder="Tìm kiếm tên tài liệu, người tải…"
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setPage(0); }}
+          />
+        </label>
+        {!isModeration && (
+          <select
+            aria-label="Lọc trạng thái tài liệu"
+            value={statusFilter}
+            onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }}
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="UNPUBLISHED">Chờ phê duyệt ({formatStat(pendingCount)})</option>
+            <option value="PUBLISHED">Đã duyệt</option>
+            <option value="HIDDEN">Bị chặn</option>
+            <option value="DELETED">Đã ẩn</option>
+          </select>
+        )}
+        <select
+          aria-label="Lọc định dạng"
+          value={typeFilter}
+          onChange={(event) => { setTypeFilter(event.target.value); setPage(0); }}
+        >
+          <option value="">Tất cả định dạng</option>
+          <option value="pdf">PDF</option>
+          <option value="doc">Word (.doc)</option>
+          <option value="docx">Word (.docx)</option>
+          <option value="xls">Excel (.xls)</option>
+          <option value="xlsx">Excel (.xlsx)</option>
+          <option value="ppt">PowerPoint (.ppt)</option>
+          <option value="pptx">PowerPoint (.pptx)</option>
+          <option value="txt">TXT</option>
+        </select>
+        <select aria-label="Lọc thời gian" value={periodFilter} onChange={(event) => { setPeriodFilter(event.target.value); setPage(0); }}>
+          <option value="">Mọi thời gian</option>
+          <option value="month">Tháng này</option>
+        </select>
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            setStatusFilter("");
+            setTypeFilter("");
+            setPeriodFilter("");
+            setPage(0);
+          }}
+        >
+          Đặt lại
+        </button>
+        {!isModeration && (
+          <button type="button" onClick={exportReport} disabled={!visible.length || Boolean(busyAction)}>
+            Xuất báo cáo
+          </button>
+        )}
+        {isModeration && (
+          <div className="admin-moderation-bulk-actions">
             <span className="admin-selected-count">
               {selected.length
                 ? `Đã chọn ${selected.length}`
-                : "Chưa chọn tài liệu"}
+                : "Chưa chọn"}
             </span>
             <button
               type="button"
@@ -463,25 +480,35 @@ export default function AdminDocumentsPage({ mode = "management" }) {
             >
               Duyệt đã chọn
             </button>
-          </div>}
+          </div>
+        )}
+      </div>
+
+      {notice && (
+        <p className="admin-success" role="status">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p className="admin-error" role="alert">
+          {error}{" "}
+          <button
+            type="button"
+            onClick={() => setReload((value) => value + 1)}
+          >
+            Thử lại
+          </button>
+        </p>
+      )}
+
+      <section className="admin-table-panel">
+        <div className="admin-table-title">
+          <h2>{isModeration ? "Hàng chờ kiểm duyệt tài liệu" : "Danh sách tài liệu"}</h2>
+          <span>
+            {loading ? "Đang tải…" : `${formatStat(total)} tài liệu`}
+          </span>
         </div>
-        {notice && (
-          <p className="admin-success" role="status">
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p className="admin-error" role="alert">
-            {error}{" "}
-            <button
-              type="button"
-              onClick={() => setReload((value) => value + 1)}
-            >
-              Thử lại
-            </button>
-          </p>
-        )}
-        <div className="admin-moderation-table-scroll">
+        <div className="admin-table-scroll">
           <table className={`admin-moderation-table${isModeration ? "" : " is-management"}`}>
             <thead>
               <tr>

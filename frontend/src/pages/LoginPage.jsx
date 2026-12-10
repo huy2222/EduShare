@@ -134,21 +134,28 @@ export default function LoginPage({ onAuthenticated }) {
 
   return (
     <main className="login-page">
-      <div className="login-page__glow" aria-hidden="true" />
+      <div className="auth-shell">
+        <Link className="auth-back-link" to="/">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5" />
+            <path d="m12 19-7-7 7-7" />
+          </svg>
+          <span>Về trang chủ</span>
+        </Link>
 
-      <section className="login-card" aria-labelledby="login-title">
-        <header className="login-card__header">
-          <BrandMark />
-          <h1 id="login-title">Chào mừng bạn quay lại!</h1>
-          <p>Đăng nhập để tiếp tục khám phá tài liệu đại học</p>
-        </header>
+        <section className="login-card" aria-labelledby="login-title">
+          <header className="login-card__header">
+            <BrandMark />
+            <h1 id="login-title">Đăng nhập EduShare</h1>
+            <p>Đăng nhập để tải về, lưu trữ và chia sẻ tài liệu học tập</p>
+          </header>
 
         <form className="login-form" onSubmit={handleSubmit}>
           <FormField
             id="identifier"
             label="Email hoặc tài khoản"
             type="text"
-            placeholder="sinhvien@university.edu.vn"
+            placeholder="sinhvien@student.hcmute.edu.vn"
             icon={mail}
             autoComplete="username"
             value={email}
@@ -210,11 +217,12 @@ export default function LoginPage({ onAuthenticated }) {
           </p>
         )}
 
-        <p className="signup-copy">
-          Chưa có tài khoản?{' '}
-          <Link to="/register">Đăng ký ngay</Link>
-        </p>
-      </section>
+          <p className="signup-copy">
+            Chưa có tài khoản?{' '}
+            <Link to="/register">Đăng ký ngay</Link>
+          </p>
+        </section>
+      </div>
 
       {linkToken && (
         <AccountLinkModal

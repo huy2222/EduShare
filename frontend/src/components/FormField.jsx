@@ -18,6 +18,8 @@ export default function FormField({
   maxLength,
   disabled = false,
 }) {
+  const helperId = helperText ? `${id}-helper` : undefined
+
   return (
     <div className={`form-field ${className}`.trim()}>
       <div className="form-field__label-row">
@@ -39,11 +41,16 @@ export default function FormField({
           minLength={minLength}
           maxLength={maxLength}
           disabled={disabled}
+          aria-describedby={helperId}
         />
         {trailingAction}
       </div>
 
-      {helperText ? <p className="form-field__helper">{helperText}</p> : null}
+      {helperText ? (
+        <p id={helperId} className="form-field__helper">
+          {helperText}
+        </p>
+      ) : null}
     </div>
   )
 }

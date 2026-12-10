@@ -14,6 +14,7 @@ import AdminPostsPage from "./AdminPostsPage";
 import { adminSections } from "./adminSections";
 import "../styles/admin.css";
 import NotificationBell from "../components/NotificationBell";
+import ThemeToggle from "../components/ThemeToggle";
 
 export default function AdminLayout({
   onLogout,
@@ -73,12 +74,16 @@ export default function AdminLayout({
     );
   return (
     <div className={`admin-app${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <aside className="admin-sidebar">
+      <a className="skip-link" href="#admin-main-content">Chuyển đến nội dung chính</a>
+      <aside id="admin-sidebar-nav" className="admin-sidebar">
         <Link className="admin-brand" to="/admin">
-          <img src={brandMark} alt="" />
-          EduShare <span>ADMIN</span>
+          <span className="admin-brand__mark" aria-hidden="true">
+            <img src={brandMark} alt="" width="16" height="14" />
+          </span>
+          <strong>EduShare</strong>
+          <span>Quản trị</span>
         </Link>
-        <p className="admin-nav-label">KHÔNG GIAN QUẢN TRỊ</p>
+        <p className="admin-nav-label">Điều hướng quản trị</p>
         <nav aria-label="Quản trị">
           {visible.map(([key, label]) => (
             <NavLink
@@ -104,6 +109,8 @@ export default function AdminLayout({
           <button
             type="button"
             className="admin-sidebar-toggle"
+            aria-expanded={!sidebarCollapsed}
+            aria-controls="admin-sidebar-nav"
             aria-label={
               sidebarCollapsed ? "Mở thanh điều hướng" : "Ẩn thanh điều hướng"
             }
@@ -112,9 +119,33 @@ export default function AdminLayout({
             }
             onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
           >
-            {sidebarCollapsed ? "☰" : "←"}
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {sidebarCollapsed ? (
+                <>
+                  <path d="M4 7h16" />
+                  <path d="M4 12h16" />
+                  <path d="M4 17h16" />
+                </>
+              ) : (
+                <>
+                  <path d="M19 12H5" />
+                  <path d="m12 19-7-7 7-7" />
+                </>
+              )}
+            </svg>
           </button>
-          <span>Admin Workspace</span>
+          <span>Không gian quản trị</span>
+          <ThemeToggle />
           <NotificationBell className="admin-notification" />
           <div>
             <span className="admin-avatar">
@@ -126,30 +157,30 @@ export default function AdminLayout({
             </div>
           </div>
         </header>
-        <main className="admin-main">
+        <main id="admin-main-content" className="admin-main">
           {section !== "postModeration" && <div className="admin-heading">
-            <p>QUẢN TRỊ / {adminSections[section].toLocaleUpperCase("vi")}</p>
+            <p>Quản trị / {adminSections[section]}</p>
             <h1>{adminSections[section]}</h1>
             <span>
               {section === "overview"
-                ? "Chào mừng trở lại! Cùng theo dõi hệ thống EduShare."
+                ? "Theo dõi người dùng, học liệu và hàng chờ kiểm duyệt trên EduShare"
                 : section === "users"
-                  ? "Quản lý tài khoản, vai trò và quyền truy cập hệ thống."
+                  ? "Quản lý tài khoản, vai trò và quyền truy cập hệ thống"
                   : section === "access"
-                    ? "Quản lý vai trò, cấu hình quyền và phân quyền người dùng."
+                    ? "Quản lý vai trò, cấu hình quyền và phân quyền người dùng"
                     : section === "documents"
-                      ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ tài liệu trong hệ thống."
+                      ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ tài liệu trong hệ thống"
                     : section === "moderation"
-                      ? "Xử lý hàng chờ, kiểm tra nội dung và phê duyệt tài liệu mới."
+                      ? "Xử lý hàng chờ, kiểm tra nội dung và phê duyệt tài liệu mới"
                       : section === "posts"
-                        ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ bài viết trong hệ thống."
+                        ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ bài viết trong hệ thống"
                       : section === "postModeration"
-                        ? "Xem nội dung, kiểm tra tệp đính kèm và xử lý bài viết đang chờ duyệt."
-                      : "Quản lý danh mục đào tạo và tổ chức tài liệu học tập."}
+                        ? "Xem nội dung, kiểm tra tệp đính kèm và xử lý bài viết đang chờ duyệt"
+                      : "Quản lý danh mục đào tạo và tổ chức tài liệu học tập"}
             </span>
           </div>}
           {section === "overview" ? (
-            <AdminOverviewPage />
+            <AdminOverviewPage visibleSections={visible.map(([key]) => key)} />
           ) : section === "documents" ? (
             <AdminDocumentsPage key="management" mode="management" />
           ) : section === "moderation" ? (

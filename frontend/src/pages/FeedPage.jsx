@@ -5,15 +5,9 @@ import { apiPostForm, apiPostJson } from '../services/apiClient'
 import { getAcademicCatalog } from '../services/academicApi'
 import { getFeedPosts, getMyFeedPosts } from '../services/postApi'
 import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
+import PortalFooter from '../components/PortalFooter'
 import Toast, { useToast } from '../components/Toast'
 import '../styles/feed.css'
-
-const subjects = [
-  { code: 'INT1705', name: 'Mạng máy tính', color: 'blue', count: 12 },
-  { code: 'INT1402', name: 'Lập trình Java OOP', color: 'orange', count: 5 },
-  { code: 'INT1301', name: 'Cấu trúc dữ liệu & GT', color: 'green' },
-  { code: 'INT1604', name: 'Công nghệ phần mềm', color: 'purple' },
-]
 
 function Icon({ name, size = 18 }) {
   const paths = {
@@ -49,28 +43,37 @@ function Avatar({ initials, tone = 'blue', online = false, size = 'normal' }) {
   return <span className={`feed-avatar feed-avatar--${tone} feed-avatar--${size}`}><span>{initials}</span>{online && <i aria-label="Đang trực tuyến" />}</span>
 }
 
-function LeftSidebar({ userName, activeView }) {
+function LeftSidebar({ userName, userSubtitle, activeView }) {
   const isMyPosts = activeView === 'mine'
   return <aside className="feed-sidebar feed-sidebar--left" aria-label="Điều hướng bảng tin">
     <section className="feed-profile-card">
       <Avatar initials={(userName || 'A').slice(0, 1).toUpperCase()} online />
-      <div><strong>{userName}</strong><span>Sinh viên K65 • CNTT &amp; TT</span></div>
+      <div><strong>{userName}</strong><span>{userSubtitle}</span></div>
     </section>
     <nav className="feed-side-nav">
-      <Link className={!isMyPosts ? 'is-active' : ''} to="/feed"><Icon name="feed" /> Bảng tin chung</Link>
-      <Link className={isMyPosts ? 'is-active' : ''} to="/feed?view=mine"><Icon name="post" /> Bài viết của tôi</Link>
-      <Link to="/subjects"><Icon name="book" /> Môn học của tôi</Link>
-      <Link to="/my-documents"><Icon name="file" /> Tài liệu đã lưu</Link>
-      <Link to="/favorites"><Icon name="bookmark" /> Bài viết đã lưu</Link>
-      <button type="button"><Icon name="users" /> Nhóm học tập</button>
+      <Link className={!isMyPosts ? 'is-active' : ''} aria-current={!isMyPosts ? 'page' : undefined} to="/feed"><Icon name="feed" /> Bảng tin chung</Link>
+      <Link className={isMyPosts ? 'is-active' : ''} aria-current={isMyPosts ? 'page' : undefined} to="/feed?view=mine"><Icon name="post" /> Bài viết của tôi</Link>
+      <Link to="/subjects"><Icon name="book" /> Danh mục môn học</Link>
+      <Link to="/my-documents"><Icon name="file" /> Tài liệu của tôi</Link>
+      <Link to="/favorites"><Icon name="bookmark" /> Tài liệu yêu thích</Link>
+      <Link to="/my-posts"><Icon name="users" /> Quản lý bài viết</Link>
     </nav>
     <section className="feed-subjects-card">
-      <header><strong>Lối tắt môn học</strong><Link to="/subjects">Chỉnh sửa</Link></header>
-      <div>{subjects.map((subject) => <Link to="/subjects" key={subject.code}>
-        <span className={`feed-subject-icon feed-subject-icon--${subject.color}`}>{subject.name.slice(0, 2).toUpperCase()}</span>
-        <span><b>{subject.name}</b><small>{subject.code}</small></span>
-        {subject.count && <em>{subject.count}</em>}
-      </Link>)}</div>
+      <header><strong>Thao tác nhanh</strong><Link to="/explore">Tất cả</Link></header>
+      <div>
+        <Link to="/upload">
+          <span className="feed-subject-icon feed-subject-icon--blue"><Icon name="plus" size={16} /></span>
+          <span><b>Tải tài liệu mới</b><small>Chia sẻ giáo trình, đề thi</small></span>
+        </Link>
+        <Link to="/subjects?followed=true">
+          <span className="feed-subject-icon feed-subject-icon--green"><Icon name="bookmark" size={16} /></span>
+          <span><b>Môn đang theo dõi</b><small>Cập nhật tài liệu theo môn</small></span>
+        </Link>
+        <Link to="/downloads">
+          <span className="feed-subject-icon feed-subject-icon--orange"><Icon name="download" size={16} /></span>
+          <span><b>Lịch sử tải xuống</b><small>Xem lại tệp đã tải</small></span>
+        </Link>
+      </div>
     </section>
   </aside>
 }
@@ -378,7 +381,7 @@ function PostCard({ post, userInitial }) {
     {(post.content || post.question) && <div className="feed-post__copy">{post.content && <p>{post.content}</p>}{post.question && <div className="feed-question"><Icon name="question" /><span><small>Câu hỏi thảo luận</small><strong>{post.question}</strong></span></div>}</div>}
     {images.length > 0 && <div className={`feed-post-images feed-post-images--${Math.min(images.length, 4)}`}>{images.map((image, index) => <img key={image.id || image.imageUrl || index} src={image.imageUrl} alt={`Ảnh đính kèm ${index + 1}`} loading="lazy" />)}</div>}
     {documents.length > 0 && <section className="feed-post-uploads" aria-label="Tài liệu đính kèm"><header><span><Icon name="paperclip" size={15} /></span><strong>Tài liệu đính kèm</strong><small>{documents.length} tệp</small></header>{documents.map((document) => { const fileType = getDocumentType(document); const metadata = [fileType, Number.isFinite(Number(document.fileSize)) ? formatFileSize(Number(document.fileSize)) : null, document.subjectCode || document.subjectName].filter(Boolean).join(' · '); return <Link className="feed-document-link" key={document.id} to={`/documents/${document.id}`}><span className={`feed-document-link__type feed-document-link__type--${fileType.toLowerCase()}`}>{fileType}</span><span className="feed-document-link__body"><b>{document.title || document.fileName || 'Tài liệu học tập'}</b><small>{document.fileName || 'Tệp tài liệu'}</small><em>{metadata}</em></span><span className="feed-document-link__open">Mở tài liệu</span></Link>})}</section>}
-    <div className="feed-post__stats"><span><i>👍</i><i>❤</i> {reactionCount} lượt thích</span><span>{commentCount} bình luận · {shareCount} lượt chia sẻ · {saveCount} lượt lưu</span></div>
+    <div className="feed-post__stats"><span><Icon name="like" size={14} /> {reactionCount} lượt thích</span><span>{commentCount} bình luận · {shareCount} lượt chia sẻ · {saveCount} lượt lưu</span></div>
     <div className="feed-post__actions">
       <button className={liked ? 'is-active' : ''} onClick={() => setLiked((value) => !value)} type="button"><Icon name="like" /> {liked ? 'Đã thích' : 'Thích'}</button>
       <button onClick={() => setShowComments((value) => !value)} type="button"><Icon name="comment" /> Bình luận</button>
@@ -392,14 +395,32 @@ function PostCard({ post, userInitial }) {
   </article>
 }
 
-function RightSidebar() {
-  const trending = [
-    ['INT1705', 'Mạng máy tính', 340], ['INT1402', 'Lập trình Java', 215], ['MAT1093', 'Giải tích 2', 180],
-  ]
+function RightSidebar({ posts = [] }) {
+  const withDocs = posts.filter((post) => Boolean(post.documents?.length || post.attachment)).length
+  const withQuestions = posts.filter((post) => Boolean(post.question)).length
   return <aside className="feed-sidebar feed-sidebar--right" aria-label="Thông tin nổi bật">
-    <section className="feed-widget feed-trending"><header><h2><Icon name="fire" size={19} /> Môn học thảo luận sôi nổi</h2><i /></header>{trending.map(([code, name, count]) => <Link to="/subjects" key={code}><span><small>{code}</small><b>{name}</b></span><em>{count} bài viết hôm nay</em></Link>)}</section>
-    <section className="feed-widget feed-hot-docs"><header><h2><Icon name="file" size={17} /> Tài liệu HOT trong tuần</h2><Link to="/explore">Xem thêm</Link></header><Link to="/documents/1"><span className="doc-icon doc-icon--red"><Icon name="file" size={18} /></span><span><b>Đề thi trắc nghiệm Kiến trúc máy tính</b><small>1.2k lượt tải · PDF · 45 trang</small></span></Link><Link to="/documents/2"><span className="doc-icon doc-icon--blue"><Icon name="file" size={18} /></span><span><b>Tổng hợp 100 bài tập OOP Java</b><small>980 lượt tải · ZIP · 18 MB</small></span></Link></section>
-    <section className="feed-widget feed-online"><header><h2><Icon name="users" size={18} /> Bạn học đang trực tuyến</h2><span>24 bạn</span></header><div className="feed-online__list">{[['HL', 'Lê Hoàng Long', 'le-hoang-long', 'blue'], ['MT', 'Trần Minh Trí', 'tran-minh-tri', 'orange'], ['HG', 'Phạm Hương Giang', 'pham-huong-giang', 'pink'], ['TN', 'Trần Bảo Ngọc', 'tran-bao-ngoc', 'green'], ['QD', 'Quang Duy', 'quang-duy', 'blue']].map(([initials, name, slug, tone]) => <Link className="feed-online__person" to={`/feed/profile/${slug}`} key={name}><Avatar initials={initials} tone={tone} online /><b>{name}</b></Link>)}</div></section>
+    <section className="feed-widget feed-summary-widget">
+      <header><h2><Icon name="feed" size={17} /> Tóm tắt bảng tin</h2></header>
+      <dl className="feed-summary-list">
+        <div><dt>Bài viết đang hiển thị</dt><dd className="tabular-nums">{posts.length}</dd></div>
+        <div><dt>Có tài liệu đính kèm</dt><dd className="tabular-nums">{withDocs}</dd></div>
+        <div><dt>Có câu hỏi thảo luận</dt><dd className="tabular-nums">{withQuestions}</dd></div>
+      </dl>
+    </section>
+    <section className="feed-widget feed-hot-docs">
+      <header><h2><Icon name="file" size={17} /> Lối tắt học tập</h2><Link to="/explore">Mở kho</Link></header>
+      <Link to="/explore?documentType=EXAM"><span className="doc-icon doc-icon--red"><Icon name="file" size={18} /></span><span><b>Đề thi &amp; ôn tập</b><small>Tra cứu đề thi đã kiểm duyệt theo môn</small></span></Link>
+      <Link to="/explore?documentType=TEXTBOOK"><span className="doc-icon doc-icon--blue"><Icon name="book" size={18} /></span><span><b>Giáo trình &amp; bài giảng</b><small>Tổng hợp học liệu theo khoa và ngành</small></span></Link>
+      <Link to="/my-posts"><span className="doc-icon doc-icon--green"><Icon name="post" size={18} /></span><span><b>Trạng thái bài đã đăng</b><small>Theo dõi kiểm duyệt và chỉnh sửa bài viết</small></span></Link>
+    </section>
+    <section className="feed-widget feed-guide-widget">
+      <header><h2><Icon name="question" size={17} /> Quy định đăng bài</h2></header>
+      <ul className="feed-guide-list">
+        <li>Đính kèm tài liệu cần chọn đúng Khoa, Ngành, Môn học và Học kỳ.</li>
+        <li>Bài viết công khai sẽ được kiểm duyệt trước khi hiển thị với cộng đồng.</li>
+        <li>Chọn chế độ <strong>Chỉ mình tôi</strong> để lưu ghi chú cá nhân.</li>
+      </ul>
+    </section>
   </aside>
 }
 
@@ -495,14 +516,15 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   return <div className="feed-page">
     <HomeHeader activePage="feed" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout} searchInput={searchInput} onSearchChange={(event) => setSearchInput(event.target.value)} onSearchSubmit={submitSearch} />
     <main className="feed-layout">
-      <LeftSidebar activeView={activeView} userName={userName} />
+      <LeftSidebar activeView={activeView} userName={userName} userSubtitle={currentUser?.email || 'Thành viên EduShare'} />
       <section className="feed-stream" aria-label={activeView === 'mine' ? 'Bài viết của tôi' : 'Bảng tin học tập'}>
         <Composer userName={userName} onOpen={setComposerMode} />
         <div className="feed-filters" role="tablist" aria-label="Bộ lọc bài viết">{[['all', 'Tất cả thảo luận'], ['attachment', 'Có tài liệu đính kèm'], ['question', 'Có câu hỏi']].map(([value, label]) => <button className={activeFilter === value ? 'is-active' : ''} onClick={() => setActiveFilter(value)} role="tab" aria-selected={activeFilter === value} type="button" key={value}>{label}</button>)}</div>
         {feedError ? <div className="feed-empty feed-empty--error" role="alert"><Icon name="feed" size={28} /><strong>Không thể tải bảng tin</strong><span>{feedError}</span><button type="button" onClick={() => setFeedReload((value) => value + 1)}>Thử lại</button></div> : !feed ? <div className="feed-empty" role="status"><span>Đang tải bài viết…</span></div> : filteredPosts.length ? filteredPosts.map((post) => <PostCard post={post} userInitial={userName.slice(0, 1).toUpperCase()} key={post.id} />) : <div className="feed-empty"><Icon name="feed" size={28} /><strong>Chưa có bài viết phù hợp</strong><span>Hãy thử một bộ lọc khác hoặc bắt đầu cuộc thảo luận mới.</span></div>}
       </section>
-      <RightSidebar />
+      <RightSidebar posts={feed?.items || []} />
     </main>
+    <PortalFooter authenticated={authenticated} />
     <PostComposerModal mode={composerMode} userName={userName} onClose={() => setComposerMode(null)} onSubmit={createPost} />
     <Toast toast={toast} onDismiss={dismiss} />
   </div>

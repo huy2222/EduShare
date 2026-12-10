@@ -64,7 +64,7 @@ export function AccountSettingsPage({ authenticated = false, onLogout = () => {}
   )
 }
 
-export function FavoriteDocumentsPage({ authenticated = false, authLoading = false, onLogout = () => {} }) {
+export function FavoriteDocumentsPage({ authenticated = false, currentUser, authLoading = false, onLogout = () => {} }) {
   const [searchInput, setSearchInput] = useState('')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
@@ -112,7 +112,7 @@ export function FavoriteDocumentsPage({ authenticated = false, authLoading = fal
   }
 
   return (
-    <ProfileShell activeSidebar="favorites" authenticated={authenticated} onLogout={onLogout}>
+    <ProfileShell activeSidebar="favorites" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
       <div className="favorites-heading">
         <div>
           <p>THƯ VIỆN CÁ NHÂN {authenticated && data && !query && <small> · {data.total} tài liệu đã lưu</small>}</p>
