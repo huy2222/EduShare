@@ -96,7 +96,7 @@ public class ModerationAdminService {
                 parse(report.getChecksJson()), parse(report.getFindingsJson()),
                 report.getRecommendation(), parse(report.getScopeJson()), report.getLimitations(),
                 report.getErrorMessage(), report.getInputTokens(), report.getOutputTokens(),
-                report.getProcessingMillis(), report.getCreatedAt(), items);
+                report.getProcessingMillis(), report.getCreatedAt(), report.getUpdatedAt(), items);
     }
 
     private Object parse(String json) { return json == null ? null : mapper.readValue(json, Object.class); }

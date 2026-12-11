@@ -25,7 +25,7 @@ public class AdminAuthorization {
         return has("APPROVE_DOCUMENT", switch (action) {
             case APPROVED -> "DOCUMENT_APPROVE";
             case REJECTED -> "DOCUMENT_REJECT";
-            case HIDDEN -> "DOCUMENT_HIDE";
+            case HIDDEN, RESTORED -> "DOCUMENT_HIDE";
         });
     }
 

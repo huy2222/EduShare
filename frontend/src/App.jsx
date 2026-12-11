@@ -208,6 +208,10 @@ export default function App() {
           />
         }
       />
+      <Route
+        path="/admin/:section/:documentId/:action?"
+        element={<AdminLayout currentUser={currentUser} authLoading={authLoading} onLogout={handleLogout} />}
+      />
       <Route path="/" element={<HomePage {...sharedProps} />} />
       <Route path="/feed" element={protectedPage(
         <FeedPage {...sharedProps} />,

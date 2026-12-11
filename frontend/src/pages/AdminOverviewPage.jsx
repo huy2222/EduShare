@@ -28,7 +28,7 @@ function Stats({ data }) {
 }
 
 const QUICK_LINK_META = {
-  moderation: "Kiểm tra nội dung và phê duyệt tài liệu chờ duyệt",
+  documents: "Quản lý và kiểm duyệt tài liệu",
   postModeration: "Xem nội dung và xử lý bài viết đang chờ duyệt",
   users: "Phân quyền và trạng thái tài khoản",
   faculties: "Quản lý khoa và các ngành trực thuộc",
@@ -70,7 +70,7 @@ export default function AdminOverviewPage({ visibleSections = [] }) {
   const pendingPercent = totalUsers ? Math.round((pendingUsers / totalUsers) * 100) : 0;
   const lockedPercent = totalUsers ? Math.max(0, 100 - activePercent - pendingPercent) : 0;
   const quickKeys = visibleSections.length
-    ? ["moderation", "postModeration", "users", "faculties", "subjects"].filter((key) =>
+    ? ["documents", "postModeration", "users", "faculties", "subjects"].filter((key) =>
         visibleSections.includes(key),
       )
     : ["users", "faculties", "subjects"];
@@ -87,7 +87,7 @@ export default function AdminOverviewPage({ visibleSections = [] }) {
           {priorityActions.map((key, index) => (
             <Link
               key={key}
-              to={`/admin/${key}`}
+              to={key === 'documents' ? '/admin/documents?status=PENDING' : `/admin/${key}`}
               className={index === 0 ? "admin-hero-pill admin-hero-pill--primary" : "admin-hero-pill"}
             >
               <AdminIcon name={key} />
@@ -139,7 +139,7 @@ export default function AdminOverviewPage({ visibleSections = [] }) {
           <h2>Phân hệ quản lý</h2>
           <p className="admin-muted">Truy cập trực tiếp các khu vực nghiệp vụ</p>
           {quickKeys.map((key) => (
-            <Link className="admin-quick-link" key={key} to={`/admin/${key}`}>
+            <Link className="admin-quick-link" key={key} to={key === 'documents' ? '/admin/documents?status=PENDING' : `/admin/${key}`}>
               <span className={`admin-stat-icon ${key}`}>
                 <AdminIcon name={key} />
               </span>

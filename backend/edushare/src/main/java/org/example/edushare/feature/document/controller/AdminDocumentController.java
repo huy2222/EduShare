@@ -7,6 +7,8 @@ import org.example.edushare.feature.document.dto.request.DocumentModerationReque
 import org.example.edushare.feature.document.dto.response.DocumentModerationPageResponse;
 import org.example.edushare.feature.document.dto.response.DocumentModerationResponse;
 import org.example.edushare.feature.document.dto.response.DocumentModerationStatsResponse;
+import org.example.edushare.feature.document.dto.response.DocumentVersionResponse;
+import org.example.edushare.feature.document.dto.response.MyDocumentHistoryResponse;
 import org.example.edushare.feature.document.service.DocumentModerationService;
 import org.example.edushare.feature.document.service.DocumentPreviewService;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -20,8 +22,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import org.example.edushare.feature.document.entity.DocumentStatus;
+import org.example.edushare.feature.document.entity.DocumentVersionStatus;
 import org.example.edushare.feature.document.entity.FileType;
 
 @RestController
@@ -39,12 +43,13 @@ public class AdminDocumentController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) DocumentStatus status,
+            @RequestParam(required = false) DocumentVersionStatus versionStatus,
             @RequestParam(required = false) FileType fileType,
             @RequestParam(required = false) String subjectId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom) {
         int safeSize = Math.min(Math.max(size, 1), 50);
         return ApiResponse.<DocumentModerationPageResponse>builder()
-                .result(moderationService.list(search, status, fileType, subjectId,
+                .result(moderationService.list(search, status, versionStatus, fileType, subjectId,
                         createdFrom == null ? null : createdFrom.atStartOfDay(),
                         PageRequest.of(Math.max(page, 0), safeSize,
                                 Sort.by(Sort.Direction.DESC, "createdAt"))))
@@ -62,11 +67,12 @@ public class AdminDocumentController {
     public ResponseEntity<byte[]> export(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) DocumentStatus status,
+            @RequestParam(required = false) DocumentVersionStatus versionStatus,
             @RequestParam(required = false) FileType fileType,
             @RequestParam(required = false) String subjectId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate createdFrom) {
         StringBuilder csv = new StringBuilder("\uFEFFTài liệu,Người đăng,Email,Môn học,Loại tài liệu,Trạng thái,Lượt xem,Lượt tải,Ngày tải\n");
-        moderationService.export(search, status, fileType, subjectId,
+        moderationService.export(search, status, versionStatus, fileType, subjectId,
                         createdFrom == null ? null : createdFrom.atStartOfDay())
                 .forEach(item -> csv.append(csv(item.getTitle())).append(',')
                         .append(csv(item.getUploaderName())).append(',')
@@ -94,6 +100,18 @@ public class AdminDocumentController {
         return ApiResponse.<DocumentModerationResponse>builder()
                 .result(moderationService.detail(id))
                 .build();
+    }
+
+    @GetMapping("/{id}/versions")
+    public ApiResponse<List<DocumentVersionResponse>> versions(@PathVariable String id) {
+        return ApiResponse.<List<DocumentVersionResponse>>builder()
+                .result(moderationService.versions(id)).build();
+    }
+
+    @GetMapping("/{id}/history")
+    public ApiResponse<List<MyDocumentHistoryResponse>> history(@PathVariable String id) {
+        return ApiResponse.<List<MyDocumentHistoryResponse>>builder()
+                .result(moderationService.activity(id)).build();
     }
 
     @GetMapping("/{id}/content")

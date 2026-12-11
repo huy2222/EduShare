@@ -166,8 +166,8 @@ async function requestWithCsrf(path, buildOptions) {
   throw new ApiError('Yêu cầu không thành công.', undefined, 403)
 }
 
-export async function apiGet(path, { credentials = 'include' } = {}) {
-  const response = await fetchWithAuth(path, { credentials })
+export async function apiGet(path, { credentials = 'include', signal } = {}) {
+  const response = await fetchWithAuth(path, { credentials, signal })
   return parseResponse(response)
 }
 

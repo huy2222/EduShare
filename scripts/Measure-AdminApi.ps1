@@ -19,7 +19,7 @@ try {
     $body = $null
 }
 
-$measurements = foreach ($path in @('/users/me', '/admin/overview', '/admin/users', '/admin/faculties', '/admin/majors', '/admin/subjects')) {
+$measurements = foreach ($path in @('/users/me', '/admin/overview', '/admin/users', '/admin/faculties', '/admin/majors', '/admin/subjects', '/admin/documents?page=0&size=10', '/admin/documents/stats')) {
     foreach ($sample in 1..$Samples) {
         $timer = [Diagnostics.Stopwatch]::StartNew()
         try {

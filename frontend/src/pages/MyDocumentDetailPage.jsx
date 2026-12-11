@@ -27,6 +27,7 @@ const statusMeta = {
   APPROVED: { label: 'Đã duyệt', tone: 'approved' },
   PENDING: { label: 'Chờ duyệt', tone: 'pending' },
   REJECTED: { label: 'Bị từ chối', tone: 'rejected' },
+  DRAFT: { label: 'Cần gửi duyệt', tone: 'pending' },
 }
 
 const versionStatusLabels = {
@@ -34,7 +35,7 @@ const versionStatusLabels = {
   PENDING: 'Chờ duyệt',
   PENDING_REVIEW: 'Chờ duyệt',
   REJECTED: 'Từ chối',
-  DRAFT: 'Bản nháp',
+  DRAFT: 'Chưa gửi duyệt',
 }
 
 const actionMeta = {
@@ -83,7 +84,7 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
           <>
             <header className="my-detail-heading"><div><div className="my-detail-tags"><span className="my-detail-subject-tag">▣ {document.subjectName || document.subjectCode || 'Chưa cập nhật'}</span><span className={`my-detail-status-tag my-detail-status-tag--${status.tone}`}>● {status.label}</span></div><h1>Trạng thái tài liệu &amp; Kiểm duyệt chi tiết</h1></div><button className="my-detail-edit" onClick={() => navigate(`/my-documents/${id}/edit`)} type="button"><DetailIcon name="edit" size={15} /> Chỉnh sửa</button></header>
 
-            {document.status !== 'APPROVED' ? <section className={`my-detail-status-banner my-detail-status-banner--${status.tone}`}><span><DetailIcon name={document.status === 'REJECTED' ? 'alert' : 'clock'} size={20} /></span><div><strong>{document.status === 'REJECTED' ? 'Hội đồng biên tập yêu cầu chỉnh sửa' : 'Tài liệu đang chờ hội đồng biên tập duyệt'}</strong><small>{document.status === 'REJECTED' ? 'Cần xử lý trước khi phê duyệt lưu hành' : 'Tài liệu sẽ hiển thị công khai sau khi được duyệt'}</small></div></section> : <section className="my-detail-status-banner my-detail-status-banner--approved"><span><DetailIcon name="check" size={20} /></span><div><strong>Tài liệu đã được duyệt</strong><small>Tài liệu đang được hiển thị trong kho học liệu EduShare</small></div></section>}
+            {document.status !== 'APPROVED' ? <section className={`my-detail-status-banner my-detail-status-banner--${status.tone}`}><span><DetailIcon name={document.status === 'REJECTED' ? 'alert' : 'clock'} size={20} /></span><div><strong>{document.status === 'REJECTED' ? 'Hội đồng biên tập yêu cầu chỉnh sửa' : document.status === 'DRAFT' ? 'Tài liệu chưa được gửi duyệt' : 'Tài liệu đang chờ hội đồng biên tập duyệt'}</strong><small>{document.status === 'REJECTED' ? 'Cần xử lý trước khi phê duyệt lưu hành' : document.status === 'DRAFT' ? 'Chọn Chỉnh sửa để gửi tài liệu duyệt' : 'Tài liệu sẽ hiển thị công khai sau khi được duyệt'}</small></div></section> : <section className="my-detail-status-banner my-detail-status-banner--approved"><span><DetailIcon name="check" size={20} /></span><div><strong>Tài liệu đã được duyệt</strong><small>Tài liệu đang được hiển thị trong kho học liệu EduShare</small></div></section>}
 
             {latestReason && <section className="my-detail-reason"><div className="my-detail-card-title"><span><DetailIcon name="file" size={16} /></span><strong>Lý do chi tiết từ kiểm duyệt viên:</strong></div><p>“{latestReason}”</p><small>♙ Người thẩm định: {moderationReasonEntry?.moderatorName || 'Hội đồng biên tập'}</small></section>}
 

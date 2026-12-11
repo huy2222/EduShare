@@ -287,8 +287,6 @@ public class DocumentService {
         version.setRejectionReason(null);
         version.setReviewedBy(null);
         version.setReviewedAt(null);
-        version.setStatus(DocumentVersionStatus.DRAFT);
-
         if (file != null && !file.isEmpty()) {
             String fileName = StringUtils.getFilename(file.getOriginalFilename());
             FileType fileType = resolveFileType(fileName);
@@ -306,6 +304,12 @@ public class DocumentService {
             version.setPreviewFileUrl(null);
             version.setPreviewError(null);
         }
+
+        if (version.getScanStatus() == ScanStatus.INFECTED || version.getScanStatus() == ScanStatus.FAILED) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_CLEAN);
+        }
+        version.setStatus(DocumentVersionStatus.PENDING);
+        version.setReviewSubmittedAt(LocalDateTime.now());
 
         DocumentVersion saved = versionRepository.saveAndFlush(version);
         if (createNewVersion) {

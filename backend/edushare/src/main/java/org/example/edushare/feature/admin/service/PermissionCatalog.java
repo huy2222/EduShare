@@ -32,7 +32,7 @@ public final class PermissionCatalog {
         new Item("DOCUMENT_DELETE_ANY", "Xoá tài liệu bất kỳ", "Tài liệu", "Xoá tài liệu của người dùng khác", true),
         new Item("DOCUMENT_APPROVE", "Phê duyệt tài liệu", "Tài liệu", "Chuyển tài liệu sang trạng thái được duyệt", true),
         new Item("DOCUMENT_REJECT", "Từ chối tài liệu", "Tài liệu", "Từ chối tài liệu kèm lý do", true),
-        new Item("DOCUMENT_HIDE", "Ẩn tài liệu", "Tài liệu", "Ẩn tài liệu kèm lý do", true),
+        new Item("DOCUMENT_HIDE", "Ẩn/khôi phục tài liệu", "Tài liệu", "Ẩn hoặc khôi phục hiển thị tài liệu kèm lý do", true),
         new Item("POST_APPROVE", "Phê duyệt bài viết", "Bài viết", "Chuyển bài viết sang trạng thái công khai", true),
         new Item("POST_REJECT", "Từ chối bài viết", "Bài viết", "Từ chối bài viết kèm lý do", true),
         new Item("POST_HIDE", "Ẩn bài viết", "Bài viết", "Ẩn bài viết đã công khai", true),

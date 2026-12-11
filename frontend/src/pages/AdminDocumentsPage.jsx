@@ -5,8 +5,8 @@ import {
   LoadingOverlay,
   Modal,
   Pagination,
-  formatAdminNumber,
 } from "../components/AdminUi";
+import '../styles/admin-document-detail.css';
 import {
   getModerationDocuments,
   getModerationStats,
@@ -19,8 +19,10 @@ import {
 const moderationStatusLabels = {
   PENDING: "Chờ duyệt",
   APPROVED: "Đã duyệt",
-  REJECTED: "Bị chặn",
-  DELETED: "Đã ẩn",
+  REJECTED: "Từ chối",
+  HIDDEN: "Đã ẩn",
+  DELETED: "Đã xóa",
+  ARCHIVED: "Đã lưu trữ",
 };
 
 const moderationDocumentTypeLabels = {
@@ -96,20 +98,28 @@ const normalizeModerationDocument = (item) => ({
   raw: item,
 });
 
-export default function AdminDocumentsPage({ mode = "management" }) {
-  const isModeration = mode === "moderation";
+export default function AdminDocumentsPage({ mode = "management", reviewId, onExit, onOpenDetail, onOpenReview, onStatusChange,
+  initialFilters = {}, restoreScrollY = 0, permissions = {} }) {
+  const isModeration = mode === "moderation" || mode === "review";
+  const canApprove = permissions.canApprove !== false;
+  const canReject = permissions.canReject !== false;
+  const canHide = permissions.canHide !== false;
   const [documents, setDocuments] = useState([]);
   const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
+  const [loading, setLoading] = useState(mode !== "review");
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedDocuments = useRef(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
-  const [query, setQuery] = useState("");
+  const [statsReload, setStatsReload] = useState(0);
+  const [query, setQuery] = useState(initialFilters.query || "");
   const [statusFilter, setStatusFilter] = useState(
-    isModeration ? "UNPUBLISHED" : "",
+    isModeration ? "PENDING" : initialFilters.statusFilter || "",
   );
-  const [typeFilter, setTypeFilter] = useState("");
-  const [periodFilter, setPeriodFilter] = useState("");
-  const [page, setPage] = useState(0);
+  const [typeFilter, setTypeFilter] = useState(initialFilters.typeFilter || "");
+  const [periodFilter, setPeriodFilter] = useState(initialFilters.periodFilter || "");
+  const [page, setPage] = useState(initialFilters.page || 0);
   const [total, setTotal] = useState(0);
   const [selected, setSelected] = useState([]);
   const [notice, setNotice] = useState("");
@@ -126,6 +136,31 @@ export default function AdminDocumentsPage({ mode = "management" }) {
   const [rejectError, setRejectError] = useState("");
   const [moderating, setModerating] = useState(false);
   const [busyAction, setBusyAction] = useState("");
+
+  const listState = () => ({ filters: { query, statusFilter, typeFilter, periodFilter, page }, scrollY: window.scrollY });
+
+  useEffect(() => {
+    if (reviewId || !restoreScrollY || loading) return;
+    window.scrollTo?.(0, restoreScrollY);
+  }, [reviewId, restoreScrollY, loading]);
+
+  useEffect(() => {
+    if (!reviewId) return undefined;
+    let active = true;
+    setBusyAction("Đang mở màn hình kiểm duyệt…");
+    getModerationDocument(reviewId)
+      .then((response) => {
+        if (!active) return;
+        const next = normalizeModerationDocument(response.result);
+        if (next.status !== "PENDING") throw new Error("Tài liệu này không còn ở trạng thái chờ duyệt.");
+        setReviewTab("ai");
+        setReviewSurface("preview");
+        setDetail(next);
+      })
+      .catch((failure) => { if (active) setError(failure.message || "Không thể mở tài liệu."); })
+      .finally(() => { if (active) setBusyAction(""); });
+    return () => { active = false; };
+  }, [reviewId]);
 
   useEffect(() => {
     let active = true;
@@ -188,45 +223,54 @@ export default function AdminDocumentsPage({ mode = "management" }) {
   }, [detail?.id, detail?.type, detail?.previewStatus]);
 
   useEffect(() => {
+    if (reviewId) return undefined;
     let active = true;
     let requestInFlight = false;
+    let requestController;
     let intervalId;
     let initialLoadComplete = false;
+
+    if (hasLoadedDocuments.current) setRefreshing(true);
+    if (isModeration) setSelected([]);
 
     const loadDocuments = ({ background = false } = {}) => {
       if (requestInFlight) return;
       requestInFlight = true;
-      if (!background) setLoading(true);
+      requestController = new AbortController();
+      if (!background && !hasLoadedDocuments.current) setLoading(true);
+      if (!background && hasLoadedDocuments.current) setRefreshing(true);
 
-      Promise.all([
-        getModerationDocuments({
-          page,
-          size: 10,
-          search: query.trim(),
-          status: isModeration ? "UNPUBLISHED" : statusFilter,
-          fileType: typeFilter.toUpperCase(),
-          createdFrom:
-            periodFilter === "month"
-              ? new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-                  .toLocaleDateString("en-CA")
-              : "",
-        }),
-        getModerationStats(),
-      ])
-        .then(([response, statsResponse]) => {
+      getModerationDocuments({
+        page,
+        size: 10,
+        search: query.trim(),
+          status: statusFilter === "APPROVED" ? "PUBLISHED" : "",
+          versionStatus: isModeration ? "PENDING" : statusFilter || "",
+        fileType: typeFilter.toUpperCase(),
+        createdFrom:
+          periodFilter === "month"
+            ? new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+                .toLocaleDateString("en-CA")
+            : "",
+      }, { signal: requestController.signal })
+        .then((response) => {
           if (active) {
+            hasLoadedDocuments.current = true;
             setDocuments(
               (response.result?.items || []).map(normalizeModerationDocument),
             );
             setTotal(response.result?.totalElements || 0);
-            setStats(statsResponse.result);
             setError("");
           }
         })
         .catch((requestError) => active && setError(requestError.message))
         .finally(() => {
           requestInFlight = false;
-          if (active && !background) setLoading(false);
+          requestController = null;
+          if (active && !background) {
+            setLoading(false);
+            setRefreshing(false);
+          }
         });
     };
 
@@ -251,12 +295,45 @@ export default function AdminDocumentsPage({ mode = "management" }) {
     return () => {
       active = false;
       clearTimeout(timer);
+      requestController?.abort();
       if (initialLoadComplete && isModeration) {
         window.clearInterval(intervalId);
         document.removeEventListener("visibilitychange", refreshInBackground);
       }
     };
-  }, [reload, page, query, statusFilter, typeFilter, periodFilter, isModeration]);
+  }, [reload, page, query, statusFilter, typeFilter, periodFilter, isModeration, reviewId]);
+
+  useEffect(() => {
+    if (reviewId) return undefined;
+    let active = true;
+    let requestInFlight = false;
+    const loadStats = () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      getModerationStats()
+        .then((response) => {
+          if (!active) return;
+          setStats(response.result || null);
+          setStatsError("");
+        })
+        .catch((requestError) => {
+          if (active) setStatsError(requestError.message || "Không thể tải thống kê tài liệu.");
+        })
+        .finally(() => { requestInFlight = false; });
+    };
+
+    loadStats();
+    let intervalId;
+    if (isModeration) {
+      intervalId = window.setInterval(() => {
+        if (document.visibilityState === "visible") loadStats();
+      }, MODERATION_REFRESH_INTERVAL_MS);
+    }
+    return () => {
+      active = false;
+      if (intervalId) window.clearInterval(intervalId);
+    };
+  }, [reload, statsReload, isModeration, reviewId]);
 
   const visible = documents;
   const selectable = visible.filter(
@@ -265,7 +342,6 @@ export default function AdminDocumentsPage({ mode = "management" }) {
   const allSelected =
     selectable.length > 0 &&
     selectable.every((item) => selected.includes(item.id));
-  const pendingCount = stats?.pending;
   const formatStat = (value) =>
     value == null ? "—" : value.toLocaleString("vi-VN");
 
@@ -301,6 +377,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
             : "Đã từ chối tài liệu đã chọn.",
       );
       setReload((value) => value + 1);
+      if (reviewId) onExit?.();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -330,7 +407,8 @@ export default function AdminDocumentsPage({ mode = "management" }) {
     setBusyAction("Đang tạo báo cáo tài liệu…");
     try {
       const blob = await exportModerationDocuments({
-        search: query.trim(), status: isModeration ? "UNPUBLISHED" : statusFilter, fileType: typeFilter.toUpperCase(),
+        search: query.trim(), status: statusFilter === "APPROVED" ? "PUBLISHED" : "", fileType: typeFilter.toUpperCase(),
+        versionStatus: isModeration ? "PENDING" : statusFilter || "",
         createdFrom: periodFilter === "month" ? new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA") : "",
       });
       const url = URL.createObjectURL(blob);
@@ -347,6 +425,14 @@ export default function AdminDocumentsPage({ mode = "management" }) {
   };
 
   const openDocumentDetail = async (document) => {
+    if (onOpenDetail && !isModeration) {
+      onOpenDetail(document.id, listState());
+      return;
+    }
+    if (onOpenReview && isModeration) {
+      onOpenReview(document.id, listState());
+      return;
+    }
     setBusyAction(
       isModeration
         ? "Đang mở màn hình kiểm duyệt…"
@@ -429,11 +515,13 @@ export default function AdminDocumentsPage({ mode = "management" }) {
 
   return (
     <div className="admin-moderation">
-      {(busyAction || loading) && (
+      {(busyAction || (loading && mode === "review")) && (
         <LoadingOverlay
           message={busyAction || "Đang tải danh sách tài liệu…"}
         />
       )}
+      {mode === "review" && error && !detail && <p role="alert" className="admin-error">{error} <button type="button" onClick={onExit}>Quay lại</button></p>}
+      {mode !== "review" && <>
       <div className="admin-stats">
         <article className="admin-stat">
           <div>
@@ -472,6 +560,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
           </span>
         </article>
       </div>
+      {statsError && <p className="admin-error" role="alert">{statsError} <button type="button" onClick={() => setStatsReload((value) => value + 1)}>Thử lại</button></p>}
 
       <div className="admin-toolbar">
         <label className="admin-search">
@@ -483,19 +572,6 @@ export default function AdminDocumentsPage({ mode = "management" }) {
             onChange={(event) => { setQuery(event.target.value); setPage(0); }}
           />
         </label>
-        {!isModeration && (
-          <select
-            aria-label="Lọc trạng thái tài liệu"
-            value={statusFilter}
-            onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }}
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value="UNPUBLISHED">Chờ phê duyệt ({formatStat(pendingCount)})</option>
-            <option value="PUBLISHED">Đã duyệt</option>
-            <option value="HIDDEN">Bị chặn</option>
-            <option value="DELETED">Đã ẩn</option>
-          </select>
-        )}
         <select
           aria-label="Lọc định dạng"
           value={typeFilter}
@@ -520,6 +596,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
           onClick={() => {
             setQuery("");
             setStatusFilter("");
+            onStatusChange?.("");
             setTypeFilter("");
             setPeriodFilter("");
             setPage(0);
@@ -528,7 +605,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
           Đặt lại
         </button>
         {!isModeration && (
-          <button type="button" onClick={exportReport} disabled={!visible.length || Boolean(busyAction)}>
+          <button type="button" onClick={exportReport} disabled={!visible.length || Boolean(busyAction) || refreshing}>
             Xuất báo cáo
           </button>
         )}
@@ -547,7 +624,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                   `${selected.length} tài liệu đã chọn`,
                 )
               }
-              disabled={!selected.length}
+              disabled={!selected.length || refreshing}
             >
               Từ chối
             </button>
@@ -555,13 +632,23 @@ export default function AdminDocumentsPage({ mode = "management" }) {
               className="admin-primary"
               type="button"
               onClick={() => updateStatus(selected, "APPROVED")}
-              disabled={!selected.length || moderating}
+              disabled={!selected.length || moderating || refreshing}
             >
               Duyệt đã chọn
             </button>
           </div>
         )}
       </div>
+
+      {!isModeration && <div className="admin-document-status-tabs" role="tablist" aria-label="Trạng thái tài liệu">
+        {[["", "Tất cả", stats?.total], ["PENDING", "Chờ duyệt", stats?.pending],
+          ["APPROVED", "Đã duyệt", stats?.approved], ["REJECTED", "Từ chối", stats?.rejected]].map(([value, label, count]) =>
+          <button key={value} type="button" role="tab" aria-label={label} aria-selected={statusFilter === value}
+            className={statusFilter === value ? "is-active" : ""}
+            onClick={() => { setStatusFilter(value); setPage(0); onStatusChange?.(value); }}>
+            {label}{count != null && <span>{formatStat(count)}</span>}
+          </button>)}
+      </div>}
 
       {notice && (
         <p className="admin-success" role="status">
@@ -584,10 +671,10 @@ export default function AdminDocumentsPage({ mode = "management" }) {
         <div className="admin-table-title">
           <h2>{isModeration ? "Hàng chờ kiểm duyệt tài liệu" : "Danh sách tài liệu"}</h2>
           <span>
-            {loading ? "Đang tải…" : `${formatStat(total)} tài liệu`}
+            {loading ? "Đang tải…" : refreshing ? `Đang cập nhật… · ${formatStat(total)} tài liệu` : `${formatStat(total)} tài liệu`}
           </span>
         </div>
-        <div className="admin-table-scroll">
+        <div className="admin-table-scroll" aria-busy={refreshing}>
           <table className={`admin-moderation-table${isModeration ? "" : " is-management"}`}>
             <thead>
               <tr>
@@ -596,6 +683,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                     aria-label="Chọn tất cả tài liệu an toàn"
                     type="checkbox"
                     checked={allSelected}
+                    disabled={refreshing}
                     onChange={() =>
                       setSelected(
                         allSelected ? [] : selectable.map((item) => item.id),
@@ -605,26 +693,20 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                 </th>}
                 <th>TÀI LIỆU</th>
                 <th>NGƯỜI TẢI</th>
-                <th className="admin-visually-hidden">KHOA</th>
-                <th className="admin-visually-hidden">NGÀNH</th>
                 <th>MÔN HỌC</th>
-                <th>LOẠI TÀI LIỆU</th>
                 <th>TRẠNG THÁI</th>
-                <th>TƯƠNG TÁC</th>
                 <th>NGÀY TẢI</th>
                 <th>THAO TÁC</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={isModeration ? 11 : 10} className="admin-empty">
-                    {isModeration ? "Đang tải tài liệu chờ duyệt…" : "Đang tải danh sách tài liệu…"}
-                  </td>
-                </tr>
+                Array.from({ length: 5 }, (_, index) => <tr key={`skeleton-${index}`} className="admin-document-skeleton-row">
+                  {Array.from({ length: isModeration ? 7 : 6 }, (_, cell) => <td key={cell}><span className="admin-document-skeleton" /></td>)}
+                </tr>)
               ) : visible.length ? (
                 visible.map((document) => {
-                  const canApprove =
+                  const canBulkApprove =
                     document.status === "PENDING" && document.scan === "CLEAN";
                   return (
                     <tr
@@ -638,7 +720,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                           aria-label={`Chọn ${document.title}`}
                           type="checkbox"
                           checked={selected.includes(document.id)}
-                          disabled={!canApprove}
+                          disabled={!canBulkApprove || refreshing}
                           onChange={() => toggleSelected(document.id)}
                         />
                       </td>}
@@ -659,10 +741,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                           <small>{document.email}</small>
                         </div>
                       </td>
-                      <td className="admin-visually-hidden">{document.faculty}</td>
-                      <td className="admin-visually-hidden">{document.major}</td>
                       <td className="moderation-academic-cell"><b>{document.subject}</b><small>{document.subjectCode}</small></td>
-                      <td><span className="admin-badge">{moderationDocumentTypeLabels[document.documentType] || document.documentType}</span></td>
                       <td>
                         <span
                           className={`moderation-pill status-${document.status.toLowerCase()}`}
@@ -670,25 +749,28 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                           {moderationStatusLabels[document.status]}
                         </span>
                       </td>
-                      <td className="moderation-interactions">◉ {formatAdminNumber(document.views)} &nbsp; ⇩ {formatAdminNumber(document.downloads)}</td>
                       <td>{document.time}</td>
-                      <td>
+                      <td className="admin-document-row-actions">
                         <button
                           className="moderation-action"
                           type="button"
                           onClick={() => openDocumentDetail(document)}
-                          disabled={Boolean(busyAction)}
+                          disabled={Boolean(busyAction) || refreshing}
                         >
                           {isModeration ? "Kiểm duyệt" : "Chi tiết"}
                         </button>
+                        {!isModeration && document.status === "PENDING" && (canApprove || canReject) && onOpenReview &&
+                          <button className="moderation-action is-review" type="button"
+                            onClick={() => onOpenReview(document.id, listState())}
+                            disabled={Boolean(busyAction) || refreshing}>Kiểm duyệt</button>}
                       </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={isModeration ? 11 : 10} className="admin-empty">
-                    Không tìm thấy tài liệu phù hợp.
+                  <td colSpan={isModeration ? 7 : 6} className="admin-empty">
+                    {refreshing ? "Đang cập nhật danh sách tài liệu…" : "Không tìm thấy tài liệu phù hợp."}
                   </td>
                 </tr>
               )}
@@ -697,6 +779,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
         </div>
         <Pagination page={page} total={total} size={10} onChange={setPage} />
       </section>
+      </>}
       {detail && (
         <div className="moderation-detail-backdrop" role="presentation">
           <section
@@ -709,9 +792,9 @@ export default function AdminDocumentsPage({ mode = "management" }) {
               <button
                 type="button"
                 className="moderation-back-button"
-                onClick={() => setDetail(null)}
+                onClick={() => { setDetail(null); onExit?.(); }}
               >
-                ← Quay lại danh sách
+                {onExit ? '← Quay lại' : '← Quay lại danh sách'}
               </button>
               <span className="moderation-detail-divider">/</span>
               <h2 id="moderation-detail-title">{detail.title}</h2>
@@ -728,11 +811,12 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                 type="button"
                 className="moderation-close-button"
                 aria-label="Đóng chi tiết"
-                onClick={() => setDetail(null)}
+                onClick={() => { setDetail(null); onExit?.(); }}
               >
                 ×
               </button>
             </header>
+            {mode === 'review' && error && <p role="alert" className="admin-error">{error}</p>}
             <div className="moderation-surface-tabs" role="tablist" aria-label="Khu vực duyệt tài liệu">
               <button type="button" role="tab" aria-selected={reviewSurface === "preview"}
                 className={reviewSurface === "preview" ? "is-active" : ""}
@@ -818,7 +902,7 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                   id="moderation-review-panel"
                   aria-labelledby={reviewTab === "ai" ? "moderation-ai-tab" : "moderation-info-tab"}>
                   {reviewTab === "ai" ? (
-                    <AiModerationPanel kind="document" targetId={detail.id} canRetry={isModeration && detail.status === "PENDING"} previewUrl={previewUrl} />
+                    <AiModerationPanel kind="document" targetId={detail.id} canRetry={isModeration && detail.status === "PENDING" && (canApprove || canReject)} previewUrl={previewUrl} />
                   ) : (
                     <div className="moderation-review-info">
                       <section className="moderation-info-card">
@@ -847,17 +931,17 @@ export default function AdminDocumentsPage({ mode = "management" }) {
                     </div>
                   )}
                 </div>
-                {isModeration && detail.status === "PENDING" && (
+                {isModeration && detail.status === "PENDING" && (canApprove || canReject) && (
                   <section className="moderation-info-actions" aria-label="Thao tác kiểm duyệt">
-                    <button type="button" className="moderation-reject-button"
+                    {canReject && <button type="button" className="moderation-reject-button"
                       onClick={() => openRejectDialog([detail.id], detail.title)}
-                      disabled={moderating}>Từ chối</button>
-                    <button type="button" className="admin-primary moderation-approve-button"
+                      disabled={moderating}>Từ chối</button>}
+                    {canApprove && <button type="button" className="admin-primary moderation-approve-button"
                       onClick={() => updateStatus([detail.id], "APPROVED")}
-                      disabled={detail.scan !== "CLEAN" || moderating}>Phê duyệt</button>
+                      disabled={detail.scan !== "CLEAN" || moderating}>Phê duyệt</button>}
                   </section>
                 )}
-                {isModeration && detail.status === "APPROVED" && (
+                {isModeration && canHide && detail.status === "APPROVED" && (
                   <section className="moderation-info-actions is-single" aria-label="Thao tác kiểm duyệt">
                     <button type="button" className="moderation-reject-button"
                       onClick={() => openRejectDialog([detail.id], detail.title, "HIDDEN")}

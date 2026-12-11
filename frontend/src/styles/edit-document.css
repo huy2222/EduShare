@@ -41,7 +41,8 @@
   background:#ffe0dd
 }
 
-.edit-document-status--pending {
+.edit-document-status--pending,
+.edit-document-status--draft {
   color:#ad6b00;
   background:#fff1d0
 }

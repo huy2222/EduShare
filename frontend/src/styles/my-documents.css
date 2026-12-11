@@ -271,7 +271,8 @@
   background:#d9f7eb
 }
 
-.my-document-status--pending {
+.my-document-status--pending,
+.my-document-status--unsubmitted {
   color:#bd7000;
   background:#fff0cf
 }
@@ -359,7 +360,8 @@
   background:var(--ed-surface-subtle)
 }
 
-.my-document-card--pending footer {
+.my-document-card--pending footer,
+.my-document-card--unsubmitted footer {
   background:#fffaf0
 }
 
@@ -378,7 +380,8 @@
   color:#3e4b5b
 }
 
-.my-document-footer-copy--pending {
+.my-document-footer-copy--pending,
+.my-document-footer-copy--unsubmitted {
   color:#c27600
 }
 

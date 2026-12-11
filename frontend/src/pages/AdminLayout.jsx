@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, Navigate, useParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Link, NavLink, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import brandMark from "../assets/brand-mark.svg";
 import AdminAccess from "../components/AdminAccess";
 import Catalog from "../components/AdminCatalog";
@@ -16,12 +16,18 @@ import { adminSections } from "./adminSections";
 import "../styles/admin.css";
 import NotificationBell from "../components/NotificationBell";
 
+const AdminDocumentDetailPage = lazy(() => import('./AdminDocumentDetailPage'));
+const documentListUrl = (state) => state?.filters?.statusFilter
+  ? `/admin/documents?status=${encodeURIComponent(state.filters.statusFilter)}` : '/admin/documents';
+
 export default function AdminLayout({
   onLogout,
   currentUser,
   authLoading = false,
 }) {
-  const { section = "overview" } = useParams();
+  const { section = "overview", documentId, action } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [user, setUser] = useState(currentUser || null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,6 +71,7 @@ export default function AdminLayout({
         <Link to="/">Về trang chủ</Link>
       </main>
     );
+  if (section === "moderation") return <Navigate to="/admin/documents?status=PENDING" replace />;
   if (!adminSections[section] || !allowed(section))
     return (
       <Navigate
@@ -157,7 +164,7 @@ export default function AdminLayout({
           </div>
         </header>
         <main id="admin-main-content" className="admin-main">
-          {section !== "postModeration" && <div className="admin-heading">
+          {section !== "postModeration" && !(section === "documents" && documentId) && <div className="admin-heading">
             <p>Quản trị / {adminSections[section]}</p>
             <h1>{adminSections[section]}</h1>
             <span>
@@ -169,8 +176,6 @@ export default function AdminLayout({
                     ? "Quản lý vai trò, cấu hình quyền và phân quyền người dùng"
                     : section === "documents"
                       ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ tài liệu trong hệ thống"
-                    : section === "moderation"
-                      ? "Xử lý hàng chờ, kiểm tra nội dung và phê duyệt tài liệu mới"
                       : section === "posts"
                         ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ bài viết trong hệ thống"
                       : section === "postModeration"
@@ -182,10 +187,28 @@ export default function AdminLayout({
           </div>}
           {section === "overview" ? (
             <AdminOverviewPage visibleSections={visible.map(([key]) => key)} />
+          ) : section === "documents" && documentId && action === "review" && !hasPermission(user, 'DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT') ? (
+            <Navigate to={`/admin/documents/${documentId}`} replace />
+          ) : section === "documents" && documentId && action === "review" ? (
+            <AdminDocumentsPage key={`review-${documentId}`} mode="review" reviewId={documentId}
+              permissions={{ canApprove: hasPermission(user, 'DOCUMENT_APPROVE', 'APPROVE_DOCUMENT'), canReject: hasPermission(user, 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT'), canHide: hasPermission(user, 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT') }}
+              onExit={() => {
+                const target = location.state?.returnTo || '/admin/documents';
+                const listState = location.state?.listState || {};
+                navigate(target, { state: target.split('?')[0] === '/admin/documents' ? listState : { listState }, replace: true });
+              }} />
+          ) : section === "documents" && documentId ? (
+            <Suspense fallback={<div className="admin-document-detail-skeleton admin-document-detail-skeleton--header" role="status" aria-label="Đang tải trang chi tiết tài liệu" />}><AdminDocumentDetailPage key={documentId} id={documentId}
+              permissions={{ canApprove: hasPermission(user, 'DOCUMENT_APPROVE', 'APPROVE_DOCUMENT'), canReject: hasPermission(user, 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT'), canHide: hasPermission(user, 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT'), canSeeReports: hasPermission(user, 'REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE') }}
+              onBack={() => navigate(documentListUrl(location.state?.listState), { state: location.state?.listState || {} })}
+              onReview={(id) => navigate(`/admin/documents/${id}/review`, { state: { returnTo: location.pathname, listState: location.state?.listState } })} /></Suspense>
           ) : section === "documents" ? (
-            <AdminDocumentsPage key="management" mode="management" />
-          ) : section === "moderation" ? (
-            <AdminDocumentsPage key="moderation" mode="moderation" />
+            <AdminDocumentsPage key="management" mode="management"
+              initialFilters={location.state?.filters || { statusFilter: new URLSearchParams(location.search).get('status') || '' }} restoreScrollY={location.state?.scrollY}
+              permissions={{ canApprove: hasPermission(user, 'DOCUMENT_APPROVE', 'APPROVE_DOCUMENT'), canReject: hasPermission(user, 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT'), canHide: hasPermission(user, 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT') }}
+              onStatusChange={(value) => navigate(value ? `/admin/documents?status=${encodeURIComponent(value)}` : '/admin/documents', { replace: true, state: null })}
+              onOpenDetail={(id, listState) => navigate(`/admin/documents/${id}`, { state: { listState } })}
+              onOpenReview={(id, listState) => navigate(`/admin/documents/${id}/review`, { state: { returnTo: location.pathname + location.search, listState } })} />
           ) : section === "posts" ? (
             <AdminPostsPage key="management" mode="management" />
           ) : section === "postModeration" ? (

@@ -5,7 +5,6 @@ export const sectionPermissions = {
   // DOCUMENT_VIEW is intentionally excluded: normal users need it for their
   // own document workspace, but it must not grant access to moderation.
   documents: ['DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE'],
-  moderation: ['DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE'],
   posts: ['POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE'],
   postModeration: ['POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE'],
   reports: ['REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE'],

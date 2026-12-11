@@ -18,6 +18,18 @@ describe('HttpOnly cookie session refresh', () => {
     vi.unstubAllGlobals()
   })
 
+  it('passes an abort signal to a GET request', async () => {
+    const fetchMock = vi.fn(async () => reply(200))
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+
+    await apiGet('/admin/documents', { signal: controller.signal })
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/documents', {
+      credentials: 'include', signal: controller.signal,
+    })
+  })
+
   it('renews the access cookie before expiry without showing the expiry dialog', async () => {
     vi.useFakeTimers()
     const expired = vi.fn()

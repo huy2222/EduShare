@@ -88,6 +88,13 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
 
     long countByStatus(DocumentStatus status);
 
+    long countByLatestVersionStatus(DocumentVersionStatus status);
+
+    long countByLatestVersionStatusAndStatusNotIn(
+            DocumentVersionStatus versionStatus, Collection<DocumentStatus> excludedStatuses);
+
+    long countByStatusAndLatestVersionStatus(DocumentStatus status, DocumentVersionStatus versionStatus);
+
     long countByLatestVersionIsNullAndStatus(DocumentStatus status);
 
     Page<Document> findAllByStatus(DocumentStatus status, Pageable pageable);
@@ -141,8 +148,12 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
             left join u.profile p
             join d.latestVersion lv
             join lv.subject s
-            where (:status is null or d.status = :status
-                   or (:versionStatus is not null and lv.status = :versionStatus))
+            where (:status is null or d.status = :status)
+              and (:versionStatus is null or lv.status = :versionStatus)
+              and (:versionStatus is null or d.status not in (
+                   org.example.edushare.feature.document.entity.DocumentStatus.HIDDEN,
+                   org.example.edushare.feature.document.entity.DocumentStatus.DELETED,
+                   org.example.edushare.feature.document.entity.DocumentStatus.ARCHIVED))
               and (:fileType is null or lv.fileType = :fileType)
               and (:subjectId is null or s.id = :subjectId)
               and (:createdFrom is null or d.createdAt >= :createdFrom)

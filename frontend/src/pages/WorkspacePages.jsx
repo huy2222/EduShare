@@ -110,7 +110,7 @@ export function MyDocumentsPage({ authenticated = false, currentUser, onLogout =
 }
 
 function normalizeMyDocument(item) {
-  const statusMap = { APPROVED: 'approved', PENDING: 'pending', REJECTED: 'rejected' }
+  const statusMap = { APPROVED: 'approved', PENDING: 'pending', REJECTED: 'rejected', DRAFT: 'unsubmitted' }
   const status = statusMap[item.status] || 'pending'
   return {
     ...item,
@@ -120,6 +120,8 @@ function normalizeMyDocument(item) {
       ? `Cập nhật: ${formatMyDocumentDate(item.updatedAt || item.createdAt)}`
       : status === 'rejected'
         ? `Từ chối: ${formatMyDocumentDate(item.updatedAt || item.createdAt)}`
+        : status === 'unsubmitted'
+          ? `Cập nhật: ${formatMyDocumentDate(item.updatedAt || item.createdAt)}`
         : `Gửi lúc: ${formatMyDocumentDate(item.createdAt)}`,
     pages: `${formatMyDocumentSize(item.fileSize)} ${item.fileType || ''}`.trim(),
     downloads: `${(item.downloadCount || 0).toLocaleString('vi-VN')} lượt tải`,
@@ -128,7 +130,7 @@ function normalizeMyDocument(item) {
     commentCount: item.commentCount || 0,
     viewCount: item.viewCount || 0,
     status,
-    statusLabel: status === 'approved' ? 'Đã duyệt' : status === 'rejected' ? 'Bị từ chối' : 'Chờ duyệt',
+    statusLabel: status === 'approved' ? 'Đã duyệt' : status === 'rejected' ? 'Bị từ chối' : status === 'unsubmitted' ? 'Cần gửi duyệt' : 'Chờ duyệt',
     reason: item.moderationReason || '',
     description: item.description || '',
     type: item.fileType || 'FILE',
