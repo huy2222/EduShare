@@ -20,17 +20,21 @@ export const saveCatalog = (type, data) =>
     ? apiPutJson(`/admin/${type}/${data.id}`, data)
     : apiPostJson(`/admin/${type}`, data)
 export const deleteCatalog = (type, id) => apiDelete(`/admin/${type}/${id}`)
-export const getModerationDocuments = (filters = {}) => {
+export const getModerationDocuments = (filters = {}, options = {}) => {
   const params = new URLSearchParams()
   Object.entries(filters).forEach(([key, value]) => {
     if (value !== '' && value !== undefined && value !== null) params.set(key, value)
   })
-  return apiGet(`/admin/documents?${params}`)
+  return apiGet(`/admin/documents?${params}`, options)
 }
 export const getModerationStats = () => apiGet('/admin/documents/stats')
 export const exportModerationDocuments = (filters = {}) =>
   apiGetBlob(`/admin/documents/export?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== '' && value !== undefined && value !== null))}`)
 export const getModerationDocument = (id) => apiGet(`/admin/documents/${id}`)
+export const getAdminDocumentVersions = (id) => apiGet(`/admin/documents/${id}/versions`)
+export const getAdminDocumentHistory = (id) => apiGet(`/admin/documents/${id}/history`)
+export const getAdminDocumentReports = (id) => apiGet(`/admin/reports/documents/${id}`)
+export const getAdminDocumentReportCount = (id) => apiGet(`/admin/reports/documents/${id}/count`)
 export const getDocumentAiModeration = (id) => apiGet(`/admin/documents/${id}/ai-moderation`)
 export const reanalyzeDocumentWithAi = (id) => apiPostJson(`/admin/documents/${id}/ai-moderation`, {})
 export const getModerationDocumentContent = (id) =>

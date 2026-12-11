@@ -18,6 +18,11 @@ vi.mock('../services/adminApi', () => ({
   getModerationDocuments: vi.fn(),
   getModerationStats: vi.fn(),
   getModerationDocument: vi.fn(),
+  getAdminDocumentVersions: vi.fn(),
+  getAdminDocumentHistory: vi.fn(),
+  getAdminDocumentReports: vi.fn(),
+  getAdminDocumentReportCount: vi.fn(),
+  getModerationDocumentContent: vi.fn(),
   getDocumentAiModeration: vi.fn(),
   reanalyzeDocumentWithAi: vi.fn(),
   getPostAiModeration: vi.fn(),
@@ -43,6 +48,7 @@ function open(path) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/admin/:section?" element={<AdminLayout />} />
+        <Route path="/admin/:section/:documentId/:action?" element={<AdminLayout />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -51,6 +57,10 @@ function open(path) {
 beforeEach(() => {
   vi.clearAllMocks()
   api.getDocumentAiModeration.mockResolvedValue({ result: null })
+  api.getAdminDocumentVersions.mockResolvedValue({ result: [] })
+  api.getAdminDocumentHistory.mockResolvedValue({ result: [] })
+  api.getAdminDocumentReports.mockResolvedValue({ result: [] })
+  api.getAdminDocumentReportCount.mockResolvedValue({ result: 0 })
   api.getPostAiModeration.mockResolvedValue({ result: null })
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
@@ -320,19 +330,14 @@ describe('Admin workspace', () => {
     api.getModerationDocument.mockResolvedValue({ result: document })
     api.moderateDocument.mockResolvedValue({})
 
-    const { container } = open('/admin/moderation')
-    expect(await screen.findByText('4.820')).toBeInTheDocument()
-    expect(container.querySelector('.moderation-file-type-badge')).toHaveTextContent('TXT')
+    open('/admin/documents')
+    expect(await screen.findByRole('button', { name: 'Kiểm duyệt' })).toBeInTheDocument()
     expect(screen.queryByText('Mô tả không được hiển thị trong danh sách')).not.toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'QUÉT VIRUS' })).not.toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'KHOA' })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'NGÀNH' })).toBeInTheDocument()
-    expect(screen.getByText('Khoa Công nghệ Thông tin')).toBeInTheDocument()
-    expect(screen.getByText('Kỹ thuật phần mềm')).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'KHOA' })).not.toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Kiểm duyệt' }))
     const moderationActions = await screen.findByLabelText('Thao tác kiểm duyệt')
     expect(moderationActions).toBeInTheDocument()
-    expect(container.querySelector('.moderation-review-bar')).not.toBeInTheDocument()
     fireEvent.click(within(moderationActions).getByRole('button', { name: /Từ chối/ }))
 
     expect(await screen.findByRole('dialog', { name: 'Lý do từ chối tài liệu' })).toBeInTheDocument()
@@ -373,7 +378,7 @@ describe('Admin workspace', () => {
       () => new Promise((resolve) => { resolveDetail = resolve }),
     )
 
-    open('/admin/moderation')
+    open('/admin/documents')
     fireEvent.click(await screen.findByRole('button', { name: 'Kiểm duyệt' }))
     expect(
       screen.getByRole('status', { name: 'Đang mở màn hình kiểm duyệt…' }),
@@ -386,7 +391,7 @@ describe('Admin workspace', () => {
     )
   })
 
-  it('keeps document management separate from the moderation workflow', async () => {
+  it('opens the new tabbed detail page from document management', async () => {
     const document = {
       id: 'doc-approved',
       title: 'Tài liệu đã xuất bản',
@@ -394,6 +399,7 @@ describe('Admin workspace', () => {
       fileType: 'TXT',
       scanStatus: 'CLEAN',
       status: 'APPROVED',
+      everPublished: true,
       previewStatus: 'NOT_REQUIRED',
     }
     api.getModerationDocuments.mockResolvedValue({
@@ -412,8 +418,34 @@ describe('Admin workspace', () => {
     expect(screen.queryByText('Duyệt đã chọn')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Chọn tất cả tài liệu an toàn')).not.toBeInTheDocument()
     fireEvent.click(detailButton)
-    expect(await screen.findByRole('dialog', { name: 'Tài liệu đã xuất bản' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Tài liệu đã xuất bản' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Tổng quan' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Nội dung' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Thao tác kiểm duyệt')).not.toBeInTheDocument()
+  })
+
+  it('returns from review to detail and preserves the selected list filter', async () => {
+    const document = {
+      id: 'doc-pending', title: 'Bài giảng cần duyệt', fileName: 'bai-giang.txt',
+      fileType: 'TXT', scanStatus: 'CLEAN', status: 'PENDING', previewStatus: 'NOT_REQUIRED',
+    }
+    api.getModerationDocuments.mockResolvedValue({ result: { items: [document], totalElements: 1 } })
+    api.getModerationStats.mockResolvedValue({ result: { pending: 1, approved: 0, rejected: 0, total: 1 } })
+    api.getModerationDocument.mockResolvedValue({ result: document })
+
+    open('/admin/documents')
+    fireEvent.click(await screen.findByRole('tab', { name: 'Chờ duyệt' }))
+    await waitFor(() => expect(api.getModerationDocuments).toHaveBeenCalledWith(
+      expect.objectContaining({ versionStatus: 'PENDING' }), expect.anything(),
+    ))
+    fireEvent.click(screen.getByRole('button', { name: 'Chi tiết' }))
+    expect(await screen.findByRole('heading', { name: 'Bài giảng cần duyệt' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Kiểm duyệt' }))
+    expect(await screen.findByRole('dialog', { name: 'Bài giảng cần duyệt' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '← Quay lại' }))
+    expect(await screen.findByRole('button', { name: /Quay lại danh sách/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Quay lại danh sách/ }))
+    expect(await screen.findByRole('tab', { name: 'Chờ duyệt' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('creates a subject with its selected faculty', async () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import AdminDocumentsPage from './AdminDocumentsPage'
 import { getDocumentAiModeration, getModerationDocument, getModerationDocuments, getModerationStats } from '../services/adminApi'
@@ -54,6 +54,120 @@ describe('AdminDocumentsPage automatic refresh', () => {
 
     expect(screen.getByText('Tài liệu vừa tải lên')).toBeInTheDocument()
     expect(getModerationDocuments).toHaveBeenCalledTimes(2)
+  })
+})
+
+it('opens a direct review without loading the document list or statistics', async () => {
+  vi.clearAllMocks()
+  getModerationDocument.mockResolvedValue({ result: {
+    id: 'doc-review', title: 'Tài liệu cần duyệt', fileName: 'review.txt',
+    fileType: 'TXT', scanStatus: 'CLEAN', status: 'PENDING', previewStatus: 'NOT_REQUIRED',
+  } })
+  getDocumentAiModeration.mockResolvedValue({ result: null })
+
+  render(<AdminDocumentsPage mode="review" reviewId="doc-review" onExit={vi.fn()} />)
+
+  expect(await screen.findByRole('dialog', { name: 'Tài liệu cần duyệt' })).toBeInTheDocument()
+  expect(getModerationDocuments).not.toHaveBeenCalled()
+  expect(getModerationStats).not.toHaveBeenCalled()
+})
+
+describe('AdminDocumentsPage management loading', () => {
+  const document = {
+    id: 'doc-1', title: 'Bài giảng React', fileName: 'react.pdf', fileType: 'PDF',
+    fileSize: 2048, scanStatus: 'CLEAN', status: 'APPROVED', previewStatus: 'NOT_REQUIRED',
+  }
+
+  it('shows the document list while statistics are still loading', async () => {
+    vi.clearAllMocks()
+    getModerationDocuments.mockResolvedValue({ result: { items: [document], totalElements: 1 } })
+    getModerationStats.mockReturnValue(new Promise(() => {}))
+
+    render(<AdminDocumentsPage mode="management" />)
+
+    expect(await screen.findByText('Bài giảng React')).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Đang tải danh sách tài liệu…' })).not.toBeInTheDocument()
+  })
+
+  it('does not reload statistics when a filter changes', async () => {
+    vi.clearAllMocks()
+    getModerationDocuments.mockResolvedValue({ result: { items: [document], totalElements: 1 } })
+    getModerationStats.mockResolvedValue({ result: { pending: 0, approved: 1, rejected: 0, total: 1 } })
+
+    render(<AdminDocumentsPage mode="management" />)
+    await screen.findByText('Bài giảng React')
+    await waitFor(() => expect(getModerationStats).toHaveBeenCalledTimes(1))
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Lọc định dạng' }), { target: { value: 'pdf' } })
+    await waitFor(() => expect(getModerationDocuments).toHaveBeenCalledTimes(2))
+    expect(getModerationStats).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the document list visible when statistics fail', async () => {
+    vi.clearAllMocks()
+    getModerationDocuments.mockResolvedValue({ result: { items: [document], totalElements: 1 } })
+    getModerationStats.mockRejectedValue(new Error('Không thể tải thống kê'))
+
+    render(<AdminDocumentsPage mode="management" />)
+
+    expect(await screen.findByText('Bài giảng React')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không thể tải thống kê')
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+    await waitFor(() => expect(getModerationStats).toHaveBeenCalledTimes(2))
+    expect(getModerationDocuments).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps current rows visible and blocks their actions while a new filter loads', async () => {
+    vi.clearAllMocks()
+    let resolveFiltered
+    const filteredDocument = { ...document, id: 'doc-2', title: 'Bài giảng Java' }
+    getModerationDocuments
+      .mockResolvedValueOnce({ result: { items: [document], totalElements: 1 } })
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFiltered = resolve }))
+    getModerationStats.mockResolvedValue({ result: { pending: 0, approved: 1, rejected: 0, total: 1 } })
+
+    render(<AdminDocumentsPage mode="management" />)
+    expect(await screen.findByText('Bài giảng React')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Lọc định dạng' }), { target: { value: 'pdf' } })
+    await waitFor(() => expect(getModerationDocuments).toHaveBeenCalledTimes(2))
+    expect(screen.getByText('Bài giảng React')).toBeInTheDocument()
+    expect(screen.getByText(/Đang cập nhật…/)).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Đang tải danh sách tài liệu…' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chi tiết' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Xuất báo cáo' })).toBeDisabled()
+
+    await act(async () => resolveFiltered({ result: { items: [filteredDocument], totalElements: 1 } }))
+    expect(await screen.findByText('Bài giảng Java')).toBeInTheDocument()
+    expect(screen.queryByText('Bài giảng React')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Chi tiết' })).toBeEnabled()
+  })
+
+  it('aborts an outdated filter request and ignores its late response', async () => {
+    vi.clearAllMocks()
+    let resolveOutdated
+    const newestDocument = { ...document, id: 'doc-3', title: 'Bài giảng Spring' }
+    getModerationDocuments
+      .mockResolvedValueOnce({ result: { items: [document], totalElements: 1 } })
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOutdated = resolve }))
+      .mockResolvedValueOnce({ result: { items: [newestDocument], totalElements: 1 } })
+    getModerationStats.mockResolvedValue({ result: { pending: 0, approved: 1, rejected: 0, total: 1 } })
+
+    render(<AdminDocumentsPage mode="management" />)
+    expect(await screen.findByText('Bài giảng React')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Lọc định dạng' }), { target: { value: 'pdf' } })
+    await waitFor(() => expect(getModerationDocuments).toHaveBeenCalledTimes(2))
+    const outdatedSignal = getModerationDocuments.mock.calls[1][1].signal
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Đã duyệt' }))
+    await waitFor(() => expect(getModerationDocuments).toHaveBeenCalledTimes(3))
+    expect(outdatedSignal.aborted).toBe(true)
+    expect(await screen.findByText('Bài giảng Spring')).toBeInTheDocument()
+
+    await act(async () => resolveOutdated({ result: { items: [{ ...document, title: 'Kết quả cũ' }], totalElements: 1 } }))
+    expect(screen.getByText('Bài giảng Spring')).toBeInTheDocument()
+    expect(screen.queryByText('Kết quả cũ')).not.toBeInTheDocument()
   })
 })
 

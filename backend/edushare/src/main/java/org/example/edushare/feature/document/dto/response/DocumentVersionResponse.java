@@ -46,8 +46,10 @@ public class DocumentVersionResponse {
                 .status(version.getStatus() == null ? null : version.getStatus().name())
                 .scanStatus(version.getScanStatus() == null ? null : version.getScanStatus().name())
                 .rejectionReason(version.getRejectionReason())
-                .reviewedBy(reviewer == null || reviewer.getProfile() == null
-                        ? null : reviewer.getProfile().getFullName())
+                .reviewedBy(reviewer == null ? null : reviewer.getProfile() == null
+                        || reviewer.getProfile().getFullName() == null
+                        || reviewer.getProfile().getFullName().isBlank()
+                        ? reviewer.getEmail() : reviewer.getProfile().getFullName())
                 .reviewedAt(version.getReviewedAt())
                 .createdAt(version.getCreatedAt())
                 .updatedAt(version.getUpdatedAt())

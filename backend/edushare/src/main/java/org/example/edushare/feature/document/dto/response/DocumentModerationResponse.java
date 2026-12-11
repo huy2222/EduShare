@@ -19,12 +19,16 @@ public class DocumentModerationResponse {
     String fileType;
     String documentType;
     String status;
+    String visibilityStatus;
+    boolean everPublished;
     String scanStatus;
     String previewStatus;
     String previewError;
     LocalDateTime createdAt;
+    LocalDateTime updatedAt;
     Long viewCount;
     Long downloadCount;
+    Double averageRating;
     String uploaderId;
     String uploaderName;
     String uploaderEmail;
@@ -50,14 +54,21 @@ public class DocumentModerationResponse {
                         : (version == null ? document.getFileType() : version.getFileType()).name())
                 .documentType((version == null ? document.getDocumentType() : version.getDocumentType()) == null ? null
                         : (version == null ? document.getDocumentType() : version.getDocumentType()).name())
-                .status(version == null ? document.getStatus().name()
+                .status(document.getStatus() == org.example.edushare.feature.document.entity.DocumentStatus.HIDDEN
+                        || document.getStatus() == org.example.edushare.feature.document.entity.DocumentStatus.DELETED
+                        || document.getStatus() == org.example.edushare.feature.document.entity.DocumentStatus.ARCHIVED
+                        ? document.getStatus().name() : version == null ? document.getStatus().name()
                         : moderationStatus(version.getStatus().name()))
+                .visibilityStatus(document.getStatus().name())
+                .everPublished(document.getPublishedVersion() != null)
+                .updatedAt(version == null ? document.getUpdatedAt() : version.getUpdatedAt())
                 .scanStatus((version == null ? document.getScanStatus() : version.getScanStatus()).name())
                 .previewStatus((version == null ? document.getPreviewStatus() : version.getPreviewStatus()).name())
                 .previewError(version == null ? document.getPreviewError() : version.getPreviewError())
                 .createdAt(version == null ? document.getCreatedAt() : version.getCreatedAt())
                 .viewCount(document.getViewCount())
                 .downloadCount(document.getDownloadCount())
+                .averageRating(document.getAverageRating())
                 .uploaderId(uploader == null ? null : uploader.getId())
                 .uploaderName(uploader == null || uploader.getProfile() == null
                         ? null : uploader.getProfile().getFullName())

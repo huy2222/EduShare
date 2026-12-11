@@ -16,6 +16,10 @@ import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.dto.response.DocumentModerationPageResponse;
 import org.example.edushare.feature.document.dto.response.DocumentModerationResponse;
 import org.example.edushare.feature.document.dto.response.DocumentModerationStatsResponse;
+import org.example.edushare.feature.document.dto.response.DocumentVersionResponse;
+import org.example.edushare.feature.document.dto.response.MyDocumentHistoryResponse;
+import org.example.edushare.feature.aimoderation.repository.AiModerationReportRepository;
+import org.example.edushare.feature.aimoderation.entity.ModerationStatus;
 import org.example.edushare.feature.document.repository.DocumentModerationRepository;
 import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.document.repository.DocumentVersionRepository;
@@ -31,6 +35,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -48,13 +54,14 @@ public class DocumentModerationService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final DocumentVersionRepository versionRepository;
+    private final AiModerationReportRepository aiReportRepository;
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
     public DocumentModerationPageResponse listPending(Pageable pageable) {
         return DocumentModerationPageResponse.from(
                 documentRepository.searchForAdministrationIncludingVersions(
-                        null, DocumentStatus.UNPUBLISHED, DocumentVersionStatus.PENDING,
+                        null, null, DocumentVersionStatus.PENDING,
                         null, null, null, pageable));
     }
 
@@ -67,9 +74,18 @@ public class DocumentModerationService {
             String subjectId,
             LocalDateTime createdFrom,
             Pageable pageable) {
-        return DocumentModerationPageResponse.from(documentRepository.searchForAdministrationIncludingVersions(
-                trimToNull(search), status,
+        return list(search, status,
                 status == DocumentStatus.UNPUBLISHED ? DocumentVersionStatus.PENDING : null,
+                fileType, subjectId, createdFrom, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    public DocumentModerationPageResponse list(
+            String search, DocumentStatus status, DocumentVersionStatus versionStatus,
+            FileType fileType, String subjectId, LocalDateTime createdFrom, Pageable pageable) {
+        return DocumentModerationPageResponse.from(documentRepository.searchForAdministrationIncludingVersions(
+                trimToNull(search), status, versionStatus,
                 fileType, trimToNull(subjectId), createdFrom, pageable));
     }
 
@@ -81,9 +97,18 @@ public class DocumentModerationService {
             FileType fileType,
             String subjectId,
             LocalDateTime createdFrom) {
+        return export(search, status,
+                status == DocumentStatus.UNPUBLISHED ? DocumentVersionStatus.PENDING : null,
+                fileType, subjectId, createdFrom);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    public List<DocumentModerationResponse> export(
+            String search, DocumentStatus status, DocumentVersionStatus versionStatus,
+            FileType fileType, String subjectId, LocalDateTime createdFrom) {
         return documentRepository.searchForAdministrationIncludingVersions(
-                        trimToNull(search), status,
-                        status == DocumentStatus.UNPUBLISHED ? DocumentVersionStatus.PENDING : null,
+                        trimToNull(search), status, versionStatus,
                         fileType, trimToNull(subjectId), createdFrom,
                         Pageable.unpaged(Sort.by(Sort.Direction.DESC, "createdAt")))
                 .getContent().stream()
@@ -97,9 +122,14 @@ public class DocumentModerationService {
         LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
         LocalDateTime startOfTomorrow = startOfToday.plusDays(1);
         return DocumentModerationStatsResponse.builder()
-                .pending(versionRepository.countByStatus(DocumentVersionStatus.PENDING))
-                .approved(documentRepository.countByStatus(DocumentStatus.PUBLISHED))
-                .rejected(versionRepository.countByStatus(DocumentVersionStatus.REJECTED))
+                .pending(documentRepository.countByLatestVersionStatusAndStatusNotIn(
+                        DocumentVersionStatus.PENDING,
+                        List.of(DocumentStatus.HIDDEN, DocumentStatus.DELETED, DocumentStatus.ARCHIVED)))
+                .approved(documentRepository.countByStatusAndLatestVersionStatus(
+                        DocumentStatus.PUBLISHED, DocumentVersionStatus.APPROVED))
+                .rejected(documentRepository.countByLatestVersionStatusAndStatusNotIn(
+                        DocumentVersionStatus.REJECTED,
+                        List.of(DocumentStatus.HIDDEN, DocumentStatus.DELETED, DocumentStatus.ARCHIVED)))
                 .approvedToday(moderationRepository
                         .countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
                                 ModerationAction.APPROVED, startOfToday, startOfTomorrow))
@@ -142,6 +172,25 @@ public class DocumentModerationService {
         }
 
         String reason = trimToNull(request.getReason());
+        if (document.getStatus() == DocumentStatus.DELETED) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        if (request.getAction() == ModerationAction.RESTORED) {
+            if (document.getStatus() != DocumentStatus.HIDDEN || document.getPublishedVersion() == null) {
+                throw new AppException(ErrorCode.INVALID_REQUEST);
+            }
+            version = document.getPublishedVersion();
+        } else if (document.getStatus() == DocumentStatus.HIDDEN) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        } else if (request.getAction() == ModerationAction.HIDDEN) {
+            if (document.getStatus() != DocumentStatus.PUBLISHED) {
+                throw new AppException(ErrorCode.INVALID_REQUEST);
+            }
+        } else if (version != null && version.getStatus() != DocumentVersionStatus.PENDING) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        } else if (version == null && document.getStatus() != DocumentStatus.UNPUBLISHED) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
         if (request.getAction() == ModerationAction.APPROVED
                 && (version == null ? document.getScanStatus() : version.getScanStatus()) != ScanStatus.CLEAN) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_CLEAN);
@@ -153,6 +202,8 @@ public class DocumentModerationService {
         if (version != null) {
             if (request.getAction() == ModerationAction.HIDDEN) {
                 document.setStatus(DocumentStatus.HIDDEN);
+            } else if (request.getAction() == ModerationAction.RESTORED) {
+                document.setStatus(DocumentStatus.PUBLISHED);
             } else {
                 version.setStatus(toVersionStatus(request.getAction()));
                 version.setRejectionReason(request.getAction() == ModerationAction.REJECTED ? reason : null);
@@ -236,7 +287,7 @@ public class DocumentModerationService {
         return switch (action) {
             case APPROVED -> DocumentVersionStatus.APPROVED;
             case REJECTED -> DocumentVersionStatus.REJECTED;
-            case HIDDEN -> throw new IllegalArgumentException("HIDDEN is a document lifecycle action");
+            case HIDDEN, RESTORED -> throw new IllegalArgumentException("Visibility is a document lifecycle action");
         };
     }
 
@@ -249,11 +300,60 @@ public class DocumentModerationService {
         return moderationRepository.findAllByDocumentIdOrderByCreatedAtDesc(documentId);
     }
 
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    public List<DocumentVersionResponse> versions(String documentId) {
+        if (!documentRepository.existsById(documentId)) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+        }
+        return versionRepository.findAllByDocumentIdOrderByVersionNumberDesc(documentId).stream()
+                .map(DocumentVersionResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    public List<MyDocumentHistoryResponse> activity(String documentId) {
+        Document document = documentRepository.findById(documentId)
+                .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));
+        List<MyDocumentHistoryResponse> activity = new ArrayList<>();
+        activity.add(MyDocumentHistoryResponse.builder()
+                .id(documentId + ":uploaded").action("UPLOADED")
+                .moderatorName(document.getUploader().getProfile() == null ? document.getUploader().getEmail()
+                        : document.getUploader().getProfile().getFullName())
+                .createdAt(document.getCreatedAt()).build());
+        for (DocumentVersion version : versionRepository.findAllByDocumentIdOrderByVersionNumberDesc(documentId)) {
+            if (version.getVersionNumber() != null && version.getVersionNumber() > 1) {
+                activity.add(MyDocumentHistoryResponse.builder()
+                        .id(version.getId() + ":updated").action("UPDATED")
+                        .moderatorName("Người tải lên").createdAt(version.getCreatedAt()).build());
+            }
+            if (version.getReviewSubmittedAt() != null) {
+                activity.add(MyDocumentHistoryResponse.builder()
+                        .id(version.getId() + ":submitted").action("PENDING_REVIEW")
+                        .moderatorName("Người tải lên").createdAt(version.getReviewSubmittedAt()).build());
+            }
+            aiReportRepository.findByDocumentVersionIdOrderByCreatedAtDesc(version.getId()).stream()
+                    .filter(report -> report.getStatus() == ModerationStatus.COMPLETED
+                            || report.getStatus() == ModerationStatus.PARTIAL)
+                    .forEach(report -> activity.add(MyDocumentHistoryResponse.builder()
+                            .id(report.getId()).action("AI_ANALYZED")
+                            .reason(report.getSummary()).moderatorName("AI · "
+                                    + (report.getModelUsed() == null ? report.getModel() : report.getModelUsed()))
+                            .createdAt(report.getUpdatedAt()).build()));
+        }
+        activity.addAll(moderationRepository.findAllByDocumentIdOrderByCreatedAtDesc(documentId).stream()
+                .map(MyDocumentHistoryResponse::from).toList());
+        activity.sort(Comparator.comparing(MyDocumentHistoryResponse::getCreatedAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
+        return activity;
+    }
+
     private DocumentStatus toDocumentStatus(ModerationAction action) {
         return switch (action) {
             case APPROVED -> DocumentStatus.PUBLISHED;
             case REJECTED -> DocumentStatus.UNPUBLISHED;
             case HIDDEN -> DocumentStatus.HIDDEN;
+            case RESTORED -> DocumentStatus.PUBLISHED;
         };
     }
 

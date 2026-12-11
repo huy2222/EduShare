@@ -4,12 +4,14 @@ import org.example.edushare.feature.document.dto.request.DocumentModerationReque
 import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentModeration;
 import org.example.edushare.feature.document.entity.DocumentStatus;
+import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.document.entity.ModerationAction;
 import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.entity.DocumentVersionStatus;
 import org.example.edushare.feature.document.repository.DocumentModerationRepository;
 import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.document.repository.DocumentVersionRepository;
+import org.example.edushare.feature.aimoderation.repository.AiModerationReportRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.feature.notification.service.NotificationService;
@@ -30,10 +32,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class DocumentModerationServiceTest {
@@ -48,13 +52,16 @@ class DocumentModerationServiceTest {
     private NotificationService notificationService;
     @Mock
     private DocumentVersionRepository versionRepository;
+    @Mock
+    private AiModerationReportRepository aiReportRepository;
 
     private DocumentModerationService moderationService;
 
     @BeforeEach
     void setUp() {
         moderationService = new DocumentModerationService(
-                documentRepository, moderationRepository, userRepository, notificationService, versionRepository
+                documentRepository, moderationRepository, userRepository, notificationService, versionRepository,
+                aiReportRepository
         );
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(
@@ -93,10 +100,60 @@ class DocumentModerationServiceTest {
     }
 
     @Test
+    void rejectsReviewWhenLatestVersionIsNoLongerPending() {
+        DocumentVersion version = DocumentVersion.builder().status(DocumentVersionStatus.APPROVED).build();
+        Document document = Document.builder().id("document-id")
+                .status(DocumentStatus.PUBLISHED).latestVersion(version).build();
+        when(documentRepository.findById("document-id")).thenReturn(Optional.of(document));
+
+        assertThrows(org.example.edushare.common.exception.AppException.class, () -> moderationService.moderate(
+                "document-id", new DocumentModerationRequest(ModerationAction.REJECTED, "Lý do")));
+        verify(moderationRepository, never()).save(any(DocumentModeration.class));
+    }
+
+    @Test
+    void restoresOnlyHiddenPublishedDocumentAndRecordsHistory() {
+        DocumentVersion published = DocumentVersion.builder().status(DocumentVersionStatus.APPROVED).build();
+        Document document = Document.builder().id("document-id")
+                .status(DocumentStatus.HIDDEN).publishedVersion(published).latestVersion(published).build();
+        User moderator = User.builder().id("moderator-id").email("moderator@example.com").build();
+        when(documentRepository.findById("document-id")).thenReturn(Optional.of(document));
+        when(userRepository.findByEmail("moderator@example.com")).thenReturn(Optional.of(moderator));
+        when(moderationRepository.save(any(DocumentModeration.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DocumentModeration result = moderationService.moderate("document-id",
+                new DocumentModerationRequest(ModerationAction.RESTORED, "Đã xác minh nội dung"));
+
+        assertEquals(DocumentStatus.PUBLISHED, document.getStatus());
+        assertEquals(DocumentVersionStatus.APPROVED, published.getStatus());
+        assertEquals(ModerationAction.RESTORED, result.getAction());
+        assertEquals("Đã xác minh nội dung", result.getReason());
+        assertEquals(moderator, result.getModerator());
+    }
+
+    @Test
+    void filtersRejectedDocumentsByLatestVersion() {
+        PageRequest pageable = PageRequest.of(0, 10);
+        when(documentRepository.searchForAdministrationIncludingVersions(
+                null, null, DocumentVersionStatus.REJECTED, null, null, null, pageable))
+                .thenReturn(Page.empty(pageable));
+
+        moderationService.list(null, null, DocumentVersionStatus.REJECTED,
+                null, null, null, pageable);
+
+        verify(documentRepository).searchForAdministrationIncludingVersions(
+                null, null, DocumentVersionStatus.REJECTED, null, null, null, pageable);
+    }
+
+    @Test
     void statsUseRepositoryCountsInsteadOfCurrentPageSize() {
-        when(versionRepository.countByStatus(DocumentVersionStatus.PENDING)).thenReturn(12L);
-        when(documentRepository.countByStatus(DocumentStatus.PUBLISHED)).thenReturn(1980L);
-        when(versionRepository.countByStatus(DocumentVersionStatus.REJECTED)).thenReturn(150L);
+        when(documentRepository.countByLatestVersionStatusAndStatusNotIn(
+                eq(DocumentVersionStatus.PENDING), any())).thenReturn(12L);
+        when(documentRepository.countByStatusAndLatestVersionStatus(
+                DocumentStatus.PUBLISHED, DocumentVersionStatus.APPROVED)).thenReturn(1980L);
+        when(documentRepository.countByLatestVersionStatusAndStatusNotIn(
+                eq(DocumentVersionStatus.REJECTED), any())).thenReturn(150L);
         when(documentRepository.count()).thenReturn(4820L);
         when(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
                 eq(ModerationAction.APPROVED), any(), any())).thenReturn(38L);

@@ -188,6 +188,35 @@ class ReportControllerIntegrationTest {
     }
 
     @Test
+    void restoresHiddenDocumentOnlyWithVisibilityPermission() throws Exception {
+        String endpoint = "/api/v1/admin/documents/" + publishedDoc.getId() + "/moderate";
+        mvc.perform(post(endpoint).with(user(moderator.getEmail())
+                        .authorities(new SimpleGrantedAuthority("DOCUMENT_HIDE"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"HIDDEN\",\"reason\":\"Cần xác minh\"}"))
+                .andExpect(status().isOk());
+        assertThat(documents.findById(publishedDoc.getId()).orElseThrow().getStatus())
+                .isEqualTo(DocumentStatus.HIDDEN);
+
+        mvc.perform(post(endpoint).with(user(moderator.getEmail())
+                        .authorities(new SimpleGrantedAuthority("DOCUMENT_APPROVE"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"RESTORED\",\"reason\":\"Đã xác minh\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(endpoint).with(user(moderator.getEmail())
+                        .authorities(new SimpleGrantedAuthority("DOCUMENT_HIDE"))).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"RESTORED\",\"reason\":\"Đã xác minh\"}"))
+                .andExpect(status().isOk());
+        assertThat(documents.findById(publishedDoc.getId()).orElseThrow().getStatus())
+                .isEqualTo(DocumentStatus.PUBLISHED);
+        mvc.perform(get("/api/v1/admin/documents/" + publishedDoc.getId() + "/history")
+                        .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("DOCUMENT_HIDE"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result[0].action").value("RESTORED"));
+    }
+
+    @Test
     void enforcesReportAdminPermissionsAndReviewWorkflow() throws Exception {
         String reportId = createViaApi(reporter1, "DOCUMENT", publishedDoc.getId(), "COPYRIGHT_INFRINGEMENT", "Vi phạm bản quyền");
 
@@ -201,6 +230,32 @@ class ReportControllerIntegrationTest {
 
         mvc.perform(get("/api/v1/admin/reports")
                         .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("REPORT_VIEW"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.totalElements").value(1));
+
+        mvc.perform(get("/api/v1/admin/reports/documents/" + publishedDoc.getId())
+                        .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("REPORT_VIEW"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result[0].id").value(reportId));
+        mvc.perform(get("/api/v1/admin/reports/documents/" + publishedDoc.getId() + "/count")
+                        .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("REPORT_VIEW"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value(1));
+        mvc.perform(get("/api/v1/admin/reports/documents/" + publishedDoc.getId())
+                        .with(user(reporter1.getEmail())))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/v1/admin/documents/" + publishedDoc.getId() + "/versions")
+                        .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("DOCUMENT_APPROVE"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result[0].status").value("APPROVED"));
+        mvc.perform(get("/api/v1/admin/documents/" + publishedDoc.getId() + "/history")
+                        .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("DOCUMENT_APPROVE"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result[0].action").exists());
+        mvc.perform(get("/api/v1/admin/documents")
+                        .param("status", "PUBLISHED").param("versionStatus", "APPROVED")
+                        .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("DOCUMENT_APPROVE"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.totalElements").value(1));
 

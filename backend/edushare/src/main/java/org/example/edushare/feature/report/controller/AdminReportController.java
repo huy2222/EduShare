@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.response.ApiResponse;
 import org.example.edushare.feature.report.dto.request.ResolveReportRequest;
 import org.example.edushare.feature.report.dto.response.AdminReportDetailResponse;
+import org.example.edushare.feature.report.dto.response.AdminReportListItemResponse;
 import org.example.edushare.feature.report.dto.response.AdminReportPageResponse;
 import org.example.edushare.feature.report.dto.response.AdminReportStatsResponse;
 import org.example.edushare.feature.report.entity.ReportReason;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/admin/reports")
@@ -51,6 +53,18 @@ public class AdminReportController {
         return ApiResponse.<AdminReportStatsResponse>builder()
                 .result(reportService.stats())
                 .build();
+    }
+
+    @GetMapping("/documents/{id}")
+    public ApiResponse<List<AdminReportListItemResponse>> documentReports(@PathVariable String id) {
+        return ApiResponse.<List<AdminReportListItemResponse>>builder()
+                .result(reportService.reportsForDocument(id)).build();
+    }
+
+    @GetMapping("/documents/{id}/count")
+    public ApiResponse<Long> documentReportCount(@PathVariable String id) {
+        return ApiResponse.<Long>builder()
+                .result(reportService.reportCountForDocument(id)).build();
     }
 
     @GetMapping("/{id}")

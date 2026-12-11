@@ -18,6 +18,11 @@ import java.util.Set;
 
 public interface ContentReportRepository extends JpaRepository<ContentReport, String> {
 
+    @EntityGraph(attributePaths = {"reporter", "reporter.profile", "document", "document.latestVersion",
+            "document.publishedVersion", "documentVersion", "reviewedBy", "reviewedBy.profile"})
+    List<ContentReport> findAllByTargetTypeAndTargetIdOrderByCreatedAtDesc(
+            ReportTargetType targetType, String targetId);
+
     boolean existsByReporterIdAndTargetTypeAndTargetIdAndStatusIn(
             String reporterId,
             ReportTargetType targetType,
@@ -49,6 +54,8 @@ public interface ContentReportRepository extends JpaRepository<ContentReport, St
     long countByStatus(ReportStatus status);
 
     long countByTargetType(ReportTargetType targetType);
+
+    long countByTargetTypeAndTargetId(ReportTargetType targetType, String targetId);
 
     long countByTargetTypeAndTargetIdAndStatusIn(
             ReportTargetType targetType,

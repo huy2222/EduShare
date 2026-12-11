@@ -210,6 +210,26 @@ public class ContentReportService {
 
     @Transactional(readOnly = true)
     @PreAuthorize("@adminAuthorization.has('REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE')")
+    public List<AdminReportListItemResponse> reportsForDocument(String documentId) {
+        if (!documentRepository.existsById(documentId)) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+        }
+        return reportRepository.findAllByTargetTypeAndTargetIdOrderByCreatedAtDesc(
+                        ReportTargetType.DOCUMENT, documentId).stream()
+                .map(report -> AdminReportListItemResponse.from(report, 0)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE')")
+    public long reportCountForDocument(String documentId) {
+        if (!documentRepository.existsById(documentId)) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+        }
+        return reportRepository.countByTargetTypeAndTargetId(ReportTargetType.DOCUMENT, documentId);
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE')")
     public AdminReportDetailResponse detail(String reportId) {
         return buildDetail(findDetailedReport(reportId));
     }
