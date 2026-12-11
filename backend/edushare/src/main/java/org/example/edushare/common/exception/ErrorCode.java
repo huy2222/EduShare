@@ -63,6 +63,8 @@ public enum ErrorCode {
     POST_DOCUMENT_NOT_ATTACHABLE(1053, "This document is not available for attachment", HttpStatus.FORBIDDEN),
     POST_NOT_FOUND(1054, "Post not found", HttpStatus.NOT_FOUND),
     POST_NOT_PENDING(1055, "Post is no longer waiting for moderation", HttpStatus.CONFLICT),
+    POST_REVIEW_INCOMPLETE(1056, "Review every required post component before approving", HttpStatus.CONFLICT),
+    POST_REVIEW_STALE(1057, "Post or attached document changed during review", HttpStatus.CONFLICT),
     PROFILE_AVATAR_INVALID(1056, "Ảnh đại diện phải là tệp JPG, PNG hoặc WEBP hợp lệ.", HttpStatus.BAD_REQUEST),
     PROFILE_AVATAR_TOO_LARGE(1057, "Ảnh đại diện không được vượt quá 5 MB.", HttpStatus.BAD_REQUEST),
     PROFILE_AVATAR_NOT_FOUND(1058, "Ảnh đại diện chưa được cập nhật.", HttpStatus.NOT_FOUND),

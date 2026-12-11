@@ -263,6 +263,10 @@ public class DocumentModerationService {
         if (version.getScanStatus() != ScanStatus.CLEAN) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_CLEAN);
         }
+        if (version.getStatus() != DocumentVersionStatus.PENDING
+                || document.getStatus() == DocumentStatus.HIDDEN) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
 
         LocalDateTime reviewedAt = LocalDateTime.now();
         version.setStatus(DocumentVersionStatus.APPROVED);
@@ -281,6 +285,30 @@ public class DocumentModerationService {
                 .action(ModerationAction.APPROVED)
                 .build());
         notificationService.notifyModerationResult(document, true, null);
+    }
+
+    /** Rejects only the still-pending version attached to a post in the caller's transaction. */
+    public void rejectAttachedDocument(Document document, String expectedVersionId, User moderator, String reason) {
+        if (document == null || document.getLatestVersion() == null
+                || !document.getLatestVersion().getId().equals(expectedVersionId)
+                || document.getLatestVersion().getStatus() != DocumentVersionStatus.PENDING
+                || document.getStatus() == DocumentStatus.HIDDEN
+                || document.getStatus() == DocumentStatus.DELETED
+                || !StringUtils.hasText(reason)) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        DocumentVersion version = document.getLatestVersion();
+        version.setStatus(DocumentVersionStatus.REJECTED);
+        version.setRejectionReason(reason.trim());
+        version.setReviewedBy(moderator);
+        version.setReviewedAt(LocalDateTime.now());
+        if (document.getPublishedVersion() == null) document.setStatus(DocumentStatus.UNPUBLISHED);
+        versionRepository.save(version);
+        documentRepository.save(document);
+        moderationRepository.save(DocumentModeration.builder()
+                .document(document).version(version).moderator(moderator)
+                .action(ModerationAction.REJECTED).reason(reason.trim()).build());
+        notificationService.notifyModerationResult(document, false, reason.trim());
     }
 
     private DocumentVersionStatus toVersionStatus(ModerationAction action) {

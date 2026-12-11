@@ -27,13 +27,22 @@ public class ModerationProcessingService {
     public record Outcome(ModerationStatus status, ModerationRisk risk, String summary, Map<String, ModerationCheck> checks,
                           List<ModerationResult.Finding> findings, String recommendation,
                           String limitation, Integer inputTokens, Integer outputTokens,
-                          List<DocumentOutcome> documents, String modelUsed) {
+                          List<DocumentOutcome> documents, String modelUsed,
+                          ModerationResult contentResult, ModerationStatus contentStatus,
+                          ModerationRisk contentRisk) {
         public Outcome(ModerationStatus status, ModerationRisk risk, String summary, Map<String, ModerationCheck> checks,
                        List<ModerationResult.Finding> findings, String recommendation,
                        String limitation, Integer inputTokens, Integer outputTokens,
                        List<DocumentOutcome> documents) {
             this(status, risk, summary, checks, findings, recommendation, limitation,
-                    inputTokens, outputTokens, documents, null);
+                    inputTokens, outputTokens, documents, null, null, null, null);
+        }
+        public Outcome(ModerationStatus status, ModerationRisk risk, String summary, Map<String, ModerationCheck> checks,
+                       List<ModerationResult.Finding> findings, String recommendation,
+                       String limitation, Integer inputTokens, Integer outputTokens,
+                       List<DocumentOutcome> documents, String modelUsed) {
+            this(status, risk, summary, checks, findings, recommendation, limitation,
+                    inputTokens, outputTokens, documents, modelUsed, null, null, null);
         }
     }
 
@@ -81,17 +90,29 @@ public class ModerationProcessingService {
         List<DocumentOutcome> documentOutcomes = new ArrayList<>();
         List<ModerationResult> valid = new ArrayList<>();
         List<String> limitations = new ArrayList<>();
+        ModerationResult contentResult = null;
+        ModerationStatus contentStatus = null;
+        ModerationRisk contentRisk = null;
         if (input.missingDocuments() > 0) {
             limitations.add(input.missingDocuments() + " tài liệu đính kèm không có phiên bản hiện hành");
         }
-        if (input.target() == ModerationTarget.POST && input.documents().isEmpty()
-                && input.missingDocuments() == 0) {
+        if (input.target() == ModerationTarget.POST) {
             if (!capability.supports(Capability.TEXT_INPUT) || input.postContent() == null
                     || input.postContent().isBlank()) {
+                contentStatus = ModerationStatus.UNSUPPORTED;
                 limitations.add("Không có văn bản hoặc mô hình không hỗ trợ văn bản");
             } else {
-                valid.add(provider.analyzeText(settings.getModel(), prompts.system(input.promptVersion()),
-                        prompts.user(Map.of("postContent", input.postContent()))));
+                try {
+                    contentResult = provider.analyzeText(settings.getModel(), prompts.system(input.promptVersion()),
+                            prompts.user(Map.of("postContent", input.postContent())));
+                    contentStatus = ModerationStatus.COMPLETED;
+                    contentRisk = risks.evaluate(List.of(contentResult), false);
+                    valid.add(contentResult);
+                } catch (ProviderFailure failure) {
+                    if (failure.retryable()) throw failure;
+                    contentStatus = ModerationStatus.FAILED;
+                    limitations.add("Không thể phân tích văn bản bài viết");
+                }
             }
         }
         for (DocumentInput document : input.documents()) {
@@ -130,18 +151,14 @@ public class ModerationProcessingService {
                 limitations.add("Một kết quả AI không hợp lệ");
             }
         }
-        if (valid.isEmpty() && input.target() == ModerationTarget.POST && input.postContent() != null
-                && !input.postContent().isBlank() && capability.supports(Capability.TEXT_INPUT)) {
-            valid.add(provider.analyzeText(settings.getModel(), prompts.system(input.promptVersion()),
-                    prompts.user(Map.of("postContent", input.postContent()))));
-            limitations.add("Chỉ phân tích được nội dung bài viết; tài liệu cần xem thủ công");
-        }
         if (valid.isEmpty()) {
-            ModerationStatus status = documentOutcomes.stream().anyMatch(item -> item.status() == ModerationStatus.FAILED)
+            ModerationStatus status = contentStatus == ModerationStatus.FAILED
+                    || documentOutcomes.stream().anyMatch(item -> item.status() == ModerationStatus.FAILED)
                     ? ModerationStatus.FAILED : documentOutcomes.stream().anyMatch(item -> item.status() == ModerationStatus.UNSUPPORTED)
                     ? ModerationStatus.UNSUPPORTED : ModerationStatus.SKIPPED;
             return new Outcome(status, ModerationRisk.UNKNOWN, null, Map.of(), List.of(), null,
-                    String.join("; ", limitations), null, null, documentOutcomes);
+                    String.join("; ", limitations), null, null, documentOutcomes, null,
+                    contentResult, contentStatus, contentRisk);
         }
         boolean incomplete = !limitations.isEmpty() || documentOutcomes.stream()
                 .anyMatch(item -> item.status() != ModerationStatus.COMPLETED);
@@ -167,7 +184,8 @@ public class ModerationProcessingService {
                 findings, String.join("\n", recommendations),
                 String.join("; ", limitations), hasInput ? inputTokens : null,
                 hasOutput ? outputTokens : null, documentOutcomes,
-                usedModels.size() == 1 ? usedModels.get(0) : null);
+                usedModels.size() == 1 ? usedModels.get(0) : null,
+                contentResult, contentStatus, contentRisk);
     }
 
     private static String reportSummary(List<String> summaries) {

@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.post.PostImageUrls;
+import org.example.edushare.feature.post.PostAttachmentSnapshot;
 import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.DocumentVersion;
@@ -18,6 +19,7 @@ import org.example.edushare.feature.post.dto.request.PostImageRequest;
 import org.example.edushare.feature.post.dto.response.CreatePostResponse;
 import org.example.edushare.feature.post.dto.response.PostImageUploadResponse;
 import org.example.edushare.feature.post.dto.response.PostFeedPageResponse;
+import org.example.edushare.feature.post.dto.response.PostFeedItemResponse;
 import org.example.edushare.feature.post.dto.response.MyPostPageResponse;
 import org.example.edushare.feature.post.dto.response.PostModerationDetailResponse;
 import org.example.edushare.feature.post.entity.Post;
@@ -28,6 +30,7 @@ import org.example.edushare.feature.post.entity.PostVersion;
 import org.example.edushare.feature.post.entity.PostVersionDocument;
 import org.example.edushare.feature.post.entity.PostVersionImage;
 import org.example.edushare.feature.post.entity.PostVersionStatus;
+import org.example.edushare.feature.post.entity.PostActivityEvent;
 import org.example.edushare.feature.post.entity.PostVisibility;
 import org.example.edushare.feature.post.repository.PostImageUploadRepository;
 import org.example.edushare.feature.post.repository.PostRepository;
@@ -35,6 +38,7 @@ import org.example.edushare.feature.post.repository.PostVersionDocumentRepositor
 import org.example.edushare.feature.post.repository.PostVersionImageRepository;
 import org.example.edushare.feature.post.repository.PostVersionRepository;
 import org.example.edushare.feature.post.repository.PostModerationRepository;
+import org.example.edushare.feature.post.repository.PostActivityEventRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -71,6 +75,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final PostVersionRepository postVersionRepository;
     private final PostModerationRepository moderationRepository;
+    private final PostActivityEventRepository activityEventRepository;
     private final PostVersionImageRepository imageRepository;
     private final PostVersionDocumentRepository documentLinkRepository;
     private final PostImageUploadRepository imageUploadRepository;
@@ -87,6 +92,17 @@ public class PostService {
         return PostFeedPageResponse.from(postRepository.findPublishedFeed(
                 PostStatus.PUBLISHED, PostVersionStatus.APPROVED,
                 PostVisibility.PUBLIC, pageable));
+    }
+
+    @Transactional(readOnly = true)
+    public PostFeedItemResponse publicFeedPost(String postId) {
+        Post post = postRepository.findDetailedById(postId)
+                .filter(item -> item.getStatus() == PostStatus.PUBLISHED
+                        && item.getVisibility() == PostVisibility.PUBLIC
+                        && item.getPublishedVersion() != null
+                        && item.getPublishedVersion().getStatus() == PostVersionStatus.APPROVED)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        return PostFeedItemResponse.from(post);
     }
 
     @Transactional(readOnly = true)
@@ -192,6 +208,10 @@ public class PostService {
             documentLinkRepository.save(PostVersionDocument.builder()
                     .postVersion(version)
                     .document(availableDocuments.get(item.getDocumentId()))
+                    .documentVersion(availableDocuments.get(item.getDocumentId()).getLatestVersion())
+                    .documentVersionLockVersion(availableDocuments.get(item.getDocumentId()).getLatestVersion().getLockVersion())
+                    .documentSnapshotHash(PostAttachmentSnapshot.fingerprint(
+                            availableDocuments.get(item.getDocumentId()).getLatestVersion()))
                     .displayOrder(item.getDisplayOrder())
                     .build());
         }
@@ -255,6 +275,11 @@ public class PostService {
                 ? Map.of() : resolveDocuments(documents, author);
         List<PostVersionImage> currentImages = new ArrayList<>(current.getImages());
         List<PostVersionDocument> currentDocuments = new ArrayList<>(current.getDocuments());
+        Set<String> previousDocumentVersions = currentDocuments.stream()
+                .map(link -> link.getDocument().getId() + ":" +
+                        (link.getDocumentVersion() == null ? "" : link.getDocumentVersion().getId()))
+                .collect(Collectors.toSet());
+        PostVersionStatus previousStatus = current.getStatus();
 
         boolean createNewVersion = post.getPublishedVersion() != null
                 && post.getPublishedVersion().getId().equals(current.getId())
@@ -322,6 +347,10 @@ public class PostService {
                 PostVersionDocument link = documentLinkRepository.save(PostVersionDocument.builder()
                         .postVersion(saved)
                         .document(availableDocuments.get(item.getDocumentId()))
+                        .documentVersion(availableDocuments.get(item.getDocumentId()).getLatestVersion())
+                        .documentVersionLockVersion(availableDocuments.get(item.getDocumentId()).getLatestVersion().getLockVersion())
+                        .documentSnapshotHash(PostAttachmentSnapshot.fingerprint(
+                                availableDocuments.get(item.getDocumentId()).getLatestVersion()))
                         .displayOrder(item.getDisplayOrder())
                         .build());
                 saved.getDocuments().add(link);
@@ -331,6 +360,10 @@ public class PostService {
                 PostVersionDocument copiedLink = documentLinkRepository.save(PostVersionDocument.builder()
                         .postVersion(saved)
                         .document(link.getDocument())
+                        .documentVersion(link.getDocument().getLatestVersion())
+                        .documentVersionLockVersion(link.getDocument().getLatestVersion().getLockVersion())
+                        .documentSnapshotHash(PostAttachmentSnapshot.fingerprint(
+                                link.getDocument().getLatestVersion()))
                         .displayOrder(link.getDisplayOrder())
                         .build());
                 saved.getDocuments().add(copiedLink);
@@ -352,6 +385,24 @@ public class PostService {
             }
         }
         postRepository.save(post);
+        activityEventRepository.save(PostActivityEvent.builder().post(post).postVersion(saved)
+                .actor(author).eventType("UPDATED").summary("Cập nhật nội dung bài viết")
+                .previousStatus(previousStatus.name()).newStatus(saved.getStatus().name()).build());
+        Set<String> updatedDocumentVersions = saved.getDocuments().stream()
+                .map(link -> link.getDocument().getId() + ":" +
+                        (link.getDocumentVersion() == null ? "" : link.getDocumentVersion().getId()))
+                .collect(Collectors.toSet());
+        if (!previousDocumentVersions.equals(updatedDocumentVersions)) {
+            Set<String> added = new HashSet<>(updatedDocumentVersions);
+            added.removeAll(previousDocumentVersions);
+            Set<String> removed = new HashSet<>(previousDocumentVersions);
+            removed.removeAll(updatedDocumentVersions);
+            activityEventRepository.save(PostActivityEvent.builder().post(post).postVersion(saved)
+                    .actor(author).eventType("ATTACHMENTS_CHANGED")
+                    .summary("Thay đổi tài liệu đính kèm: thêm " + added.size()
+                            + ", gỡ hoặc thay phiên bản " + removed.size())
+                    .previousStatus(previousStatus.name()).newStatus(saved.getStatus().name()).build());
+        }
         return toCreatePostResponse(post, saved);
     }
 
@@ -379,10 +430,14 @@ public class PostService {
                 && post.getPublishedVersion().getId().equals(version.getId())) {
             throw new AppException(ErrorCode.INVALID_REQUEST);
         }
+        if (version.getStatus() == PostVersionStatus.PENDING) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
         if (!StringUtils.hasText(version.getContent())
                 && version.getImages().isEmpty() && version.getDocuments().isEmpty()) {
             throw new AppException(ErrorCode.POST_EMPTY);
         }
+        PostVersionStatus previousStatus = version.getStatus();
         version.setStatus(PostVersionStatus.PENDING);
         version.setRejectionReason(null);
         version.setReviewedBy(null);
@@ -394,6 +449,9 @@ public class PostService {
         }
         postVersionRepository.save(version);
         postRepository.save(post);
+        activityEventRepository.save(PostActivityEvent.builder().post(post).postVersion(version)
+                .actor(author).eventType("SUBMITTED").summary("Gửi bài viết để kiểm duyệt")
+                .previousStatus(previousStatus.name()).newStatus(PostVersionStatus.PENDING.name()).build());
         return toCreatePostResponse(post, version);
     }
 

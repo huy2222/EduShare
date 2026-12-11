@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import { apiPostForm, apiPostJson } from '../services/apiClient'
 import { getAcademicCatalog } from '../services/academicApi'
-import { getFeedPosts, getMyFeedPosts } from '../services/postApi'
+import { getFeedPosts, getMyFeedPosts, getPublicPost, getPostComments, createPostComment } from '../services/postApi'
 import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
 import PortalFooter from '../components/PortalFooter'
 import Toast, { useToast } from '../components/Toast'
@@ -405,6 +405,13 @@ function PostCard({ post, userInitial, currentUser, reported = false, onReport, 
   const menuRef = useRef(null)
   const [comment, setComment] = useState('')
   const [comments, setComments] = useState([])
+  const [commentsLoaded, setCommentsLoaded] = useState(false)
+  const [commentsLoading, setCommentsLoading] = useState(false)
+  const [commentsError, setCommentsError] = useState('')
+  const [nextCommentPage, setNextCommentPage] = useState(0)
+  const [hasMoreComments, setHasMoreComments] = useState(false)
+  const [commentSubmitting, setCommentSubmitting] = useState(false)
+  const [addedCommentCount, setAddedCommentCount] = useState(0)
   const images = post.images || []
 
   useEffect(() => {
@@ -441,18 +448,43 @@ function PostCard({ post, userInitial, currentUser, reported = false, onReport, 
   }, [lightboxIndex, images.length])
 
   const isOwner = Boolean(post.authorId && currentUser?.id && post.authorId === currentUser.id)
-  const addComment = (event) => {
+  const loadComments = async (page = 0) => {
+    if (commentsLoading) return
+    setCommentsLoading(true)
+    setCommentsError('')
+    try {
+      const response = await getPostComments(post.id, page)
+      const result = response.result || { items: [], hasNext: false }
+      setComments((current) => page === 0 ? result.items : [...current, ...result.items])
+      setNextCommentPage(page + 1)
+      setHasMoreComments(result.hasNext)
+      setCommentsLoaded(true)
+    } catch (failure) { setCommentsError(failure.message || 'Không thể tải bình luận.') }
+    finally { setCommentsLoading(false) }
+  }
+  useEffect(() => {
+    if (showComments && !commentsLoaded && !commentsLoading && !commentsError) loadComments()
+  }, [showComments, commentsLoaded, commentsLoading, commentsError, post.id])
+  const addComment = async (event) => {
     event.preventDefault()
-    if (!comment.trim()) return
-    setComments((items) => [...items, { author: currentUser?.fullName || 'Nguyễn Văn An', text: comment.trim() }])
-    setComment('')
-    setShowComments(true)
+    if (!comment.trim() || commentSubmitting) return
+    setCommentSubmitting(true)
+    setCommentsError('')
+    try {
+      const response = await createPostComment(post.id, comment.trim())
+      setComments((items) => [response.result, ...items])
+      setAddedCommentCount((count) => count + 1)
+      setComment('')
+      setCommentsLoaded(true)
+      setShowComments(true)
+    } catch (failure) { setCommentsError(failure.message || 'Không thể gửi bình luận.') }
+    finally { setCommentSubmitting(false) }
   }
   const subjectLabel = post.subject && post.subject !== 'Bảng tin chung' ? post.subject : ''
   const visibleImages = images.slice(0, 4)
   const documents = post.documents || []
   const reactionCount = Number(post.reactions || 0) + (liked ? 1 : 0)
-  const commentCount = Number(post.comments || 0) + comments.length
+  const commentCount = Number(post.comments || 0) + addedCommentCount
   const shareCount = Number(post.shares || 0)
   const saveCount = Number(post.saves || 0) + (saved ? 1 : 0)
   const authorName = post.author || 'Thành viên EduShare'
@@ -558,23 +590,27 @@ function PostCard({ post, userInitial, currentUser, reported = false, onReport, 
       <button className={saved ? 'is-active' : ''} onClick={() => setSaved((value) => !value)} type="button"><Icon name={saved ? 'bookmarkFilled' : 'bookmark'} /> {saved ? 'Đã lưu' : 'Lưu lại'}</button>
     </div>
     {showComments && <div className="feed-comments">
-      {comments.map((item, index) => (
-        <div className="feed-comment" key={`${item.author}-${index}`}>
-          <Avatar initials={getInitials(item.author)} tone={getAvatarTone(item.author)} size="small" />
+      {commentsLoading && !commentsLoaded && <p role="status">Đang tải bình luận…</p>}
+      {commentsError && <p role="alert">{commentsError} <button type="button" onClick={() => loadComments(0)}>Thử lại</button></p>}
+      {commentsLoaded && comments.length === 0 && <p>Chưa có bình luận.</p>}
+      {comments.map((item) => (
+        <div className="feed-comment" key={item.id}>
+          <Avatar initials={getInitials(item.authorName)} tone={getAvatarTone(item.authorName)} size="small" />
           <div className="feed-comment__body">
             <div className="feed-comment__bubble">
-              <strong>{item.author}</strong>
-              <p>{item.text}</p>
+              <strong>{item.authorName}</strong>
+              <p>{item.content}</p>
             </div>
-            <span className="feed-comment__meta"><button type="button">Thích</button><button type="button">Trả lời</button><time>Vừa xong</time></span>
+            <span className="feed-comment__meta"><time>{item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : 'Vừa xong'}</time></span>
           </div>
         </div>
       ))}
+      {hasMoreComments && <button type="button" onClick={() => loadComments(nextCommentPage)} disabled={commentsLoading}>Tải thêm bình luận</button>}
       <form className="feed-comment-form" onSubmit={addComment}>
         <Avatar initials={userInitial} tone={getAvatarTone(activeUserName)} size="small" />
         <div className="feed-comment-form__pill">
           <label><span className="sr-only">Viết bình luận</span><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Viết bình luận công khai..." /></label>
-          <button disabled={!comment.trim()} type="submit" aria-label="Gửi bình luận"><Icon name="send" size={16} /></button>
+          <button disabled={!comment.trim() || commentSubmitting} type="submit" aria-label="Gửi bình luận"><Icon name="send" size={16} /></button>
         </div>
       </form>
     </div>}
@@ -668,17 +704,17 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   const [reportedPostIds, setReportedPostIds] = useState(() => new Set())
   const userName = currentUser?.fullName || 'Nguyễn Văn An'
   const activeView = new URLSearchParams(location.search).get('view') === 'mine' ? 'mine' : 'all'
+  const selectedPostId = new URLSearchParams(location.search).get('postId')
   useEffect(() => {
     let active = true
     setFeedError('')
     const loadPosts = activeView === 'mine' ? getMyFeedPosts : getFeedPosts
-    loadPosts(0, 10).then((response) => {
-      if (active) setFeed(response.result || { items: [] })
-    }).catch((error) => {
+    const request = selectedPostId ? getPublicPost(selectedPostId).then((response) => ({ items: [response.result] })) : loadPosts(0, 10).then((response) => response.result || { items: [] })
+    request.then((result) => { if (active) setFeed(result) }).catch((error) => {
       if (active) setFeedError(error.message || 'Không thể tải bảng tin.')
     })
     return () => { active = false }
-  }, [activeView, feedReload])
+  }, [activeView, feedReload, selectedPostId])
 
   const posts = feed?.items || []
   const filteredPosts = useMemo(() => {

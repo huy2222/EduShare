@@ -8,6 +8,7 @@ import org.example.edushare.feature.post.dto.request.PostEditRequest;
 import org.example.edushare.feature.post.dto.response.CreatePostResponse;
 import org.example.edushare.feature.post.dto.response.PostImageUploadResponse;
 import org.example.edushare.feature.post.dto.response.PostFeedPageResponse;
+import org.example.edushare.feature.post.dto.response.PostFeedItemResponse;
 import org.example.edushare.feature.post.dto.response.MyPostPageResponse;
 import org.example.edushare.feature.post.dto.response.PostModerationDetailResponse;
 import org.example.edushare.feature.post.service.PostService;
@@ -69,6 +70,12 @@ public class PostController {
             @RequestParam(defaultValue = "10") int size) {
         return ApiResponse.<PostFeedPageResponse>builder()
                 .result(postService.feed(page, size)).build();
+    }
+
+    @GetMapping("/{postId}/feed")
+    public ApiResponse<PostFeedItemResponse> publicFeedPost(@PathVariable String postId) {
+        return ApiResponse.<PostFeedItemResponse>builder()
+                .result(postService.publicFeedPost(postId)).build();
     }
 
     @GetMapping("/mine/feed")

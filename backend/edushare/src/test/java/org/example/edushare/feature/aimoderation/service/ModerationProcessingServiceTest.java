@@ -66,6 +66,8 @@ class ModerationProcessingServiceTest {
         when(prompts.user(any())).thenReturn("user");
         when(pdfs.prepare(eq(first), any())).thenReturn(new PreparedPdf(new byte[]{1}, "a", 1));
         when(pdfs.prepare(eq(second), any())).thenReturn(new PreparedPdf(new byte[]{2}, "b", 1));
+        when(provider.analyzeText(any(), any(), any()))
+                .thenReturn(result(ModerationCheck.PASS, "Nội dung bài viết").withModel("gemini-3.5-flash-lite"));
         when(provider.analyzePdf(any(), any(), any(), any()))
                 .thenReturn(result(ModerationCheck.PASS, "A".repeat(12_000)).withModel("gemini-3.5-flash-lite"),
                         result(ModerationCheck.FAIL, "B".repeat(12_000)).withModel("gemini-3.1-flash-lite"));
@@ -76,6 +78,8 @@ class ModerationProcessingServiceTest {
         assertEquals(ModerationRisk.HIGH, captured.getValue().risk());
         assertEquals(ModerationCheck.FAIL, captured.getValue().checks().get("spam"));
         assertEquals(2, captured.getValue().documents().size());
+        assertEquals(ModerationStatus.COMPLETED, captured.getValue().contentStatus());
+        assertEquals("Nội dung bài viết", captured.getValue().contentResult().summary());
         assertEquals(null, captured.getValue().modelUsed());
         assertEquals("gemini-3.5-flash-lite",
                 captured.getValue().documents().get(0).result().modelUsed());

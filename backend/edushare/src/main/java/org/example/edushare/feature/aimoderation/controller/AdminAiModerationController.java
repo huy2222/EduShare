@@ -23,6 +23,14 @@ public class AdminAiModerationController {
         return ApiResponse.<ModerationReportResponse>builder().result(service.post(id)).build();
     }
 
+    @GetMapping("/posts/{id}/ai-moderation/reports/{reportId}")
+    @PreAuthorize("@adminAuthorization.has('POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE')")
+    public ApiResponse<ModerationReportResponse> postReport(@PathVariable String id,
+                                                             @PathVariable String reportId) {
+        return ApiResponse.<ModerationReportResponse>builder()
+                .result(service.postReport(id, reportId)).build();
+    }
+
     @PostMapping("/posts/{id}/ai-moderation")
     @PreAuthorize("@adminAuthorization.has('POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE')")
     public ApiResponse<ModerationReportResponse> reanalyzePost(@PathVariable String id) {

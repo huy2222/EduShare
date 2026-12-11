@@ -10,6 +10,14 @@ import org.example.edushare.feature.post.entity.PostVersion;
 import org.example.edushare.feature.post.entity.PostVersionStatus;
 import org.example.edushare.feature.post.repository.PostModerationRepository;
 import org.example.edushare.feature.post.repository.PostRepository;
+import org.example.edushare.feature.post.repository.PostVersionRepository;
+import org.example.edushare.feature.post.repository.PostReviewDecisionRepository;
+import org.example.edushare.feature.post.repository.PostReviewEventRepository;
+import org.example.edushare.feature.post.repository.PostActivityEventRepository;
+import org.example.edushare.feature.document.repository.DocumentModerationRepository;
+import org.example.edushare.feature.aimoderation.repository.AiModerationReportRepository;
+import org.example.edushare.feature.document.service.DocumentPreviewService;
+import org.example.edushare.feature.notification.service.NotificationService;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -40,13 +48,23 @@ class PostModerationServiceTest {
     @Mock private PostModerationRepository moderationRepository;
     @Mock private UserRepository userRepository;
     @Mock private DocumentModerationService documentModerationService;
+    @Mock private PostVersionRepository versionRepository;
+    @Mock private PostReviewDecisionRepository decisionRepository;
+    @Mock private PostReviewEventRepository eventRepository;
+    @Mock private PostActivityEventRepository activityEventRepository;
+    @Mock private DocumentModerationRepository documentModerationRepository;
+    @Mock private AiModerationReportRepository aiReportRepository;
+    @Mock private DocumentPreviewService previewService;
+    @Mock private NotificationService notificationService;
 
     private PostModerationService service;
 
     @BeforeEach
     void setUp() {
         service = new PostModerationService(
-                postRepository, moderationRepository, userRepository, documentModerationService);
+                postRepository, moderationRepository, userRepository, documentModerationService,
+                versionRepository, decisionRepository, eventRepository, activityEventRepository, documentModerationRepository,
+                aiReportRepository, previewService, notificationService);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("moderator@example.com", "", List.of()));
     }
@@ -61,14 +79,14 @@ class PostModerationServiceTest {
         LocalDateTime createdFrom = LocalDateTime.of(2026, 12, 1, 0, 0);
         PageRequest pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"));
         when(postRepository.searchForAdministration(
-                "cloud", PostStatus.PUBLISHED, null, createdFrom, PostStatus.DELETED, pageable))
+                "cloud", PostStatus.PUBLISHED, PostVersionStatus.APPROVED, createdFrom, PostStatus.DELETED, pageable))
                 .thenReturn(Page.empty(pageable));
 
         var result = service.list(" cloud ", "PUBLISHED", createdFrom, 0, 10);
 
         assertEquals(0, result.getTotalElements());
         verify(postRepository).searchForAdministration(
-                "cloud", PostStatus.PUBLISHED, null, createdFrom, PostStatus.DELETED, pageable);
+                "cloud", PostStatus.PUBLISHED, PostVersionStatus.APPROVED, createdFrom, PostStatus.DELETED, pageable);
     }
 
     @Test
@@ -83,7 +101,7 @@ class PostModerationServiceTest {
                 .latestVersion(version)
                 .build();
         User moderator = User.builder().id("moderator-id").email("moderator@example.com").build();
-        when(postRepository.findDetailedById("post-id")).thenReturn(Optional.of(post));
+        when(postRepository.findForReviewUpdate("post-id")).thenReturn(Optional.of(post));
         when(userRepository.findByEmail("moderator@example.com")).thenReturn(Optional.of(moderator));
 
         service.moderate("post-id", new PostModerationRequest(

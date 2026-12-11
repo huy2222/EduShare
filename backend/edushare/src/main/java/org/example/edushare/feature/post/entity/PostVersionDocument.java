@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.hibernate.annotations.Check;
 
 @Entity
@@ -62,6 +63,16 @@ public class PostVersionDocument {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "document_id", nullable = false)
     private Document document;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "document_version_id")
+    private DocumentVersion documentVersion;
+
+    @Column(name = "document_version_lock_version")
+    private Long documentVersionLockVersion;
+
+    @Column(name = "document_snapshot_hash", length = 64)
+    private String documentSnapshotHash;
 
     @Column(name = "display_order", nullable = false)
     private Integer displayOrder;

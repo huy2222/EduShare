@@ -18,4 +18,11 @@ public class PostModerationRequest {
 
     @Size(max = 1000, message = "Moderation reason must not exceed 1000 characters")
     private String reason;
+
+    private String expectedVersionId;
+
+    public PostModerationRequest(PostModerationAction action, String reason) {
+        this.action = action;
+        this.reason = reason;
+    }
 }

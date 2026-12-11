@@ -1,13 +1,15 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import FeedPage from './FeedPage'
-import { getFeedPosts, getMyFeedPosts } from '../services/postApi'
+import { getFeedPosts, getMyFeedPosts, getPostComments, createPostComment } from '../services/postApi'
 import { submitReport } from '../services/reportApi'
 
 vi.mock('../services/postApi', () => ({
   getFeedPosts: vi.fn(),
   getMyFeedPosts: vi.fn(),
+  getPostComments: vi.fn(),
+  createPostComment: vi.fn(),
 }))
 vi.mock('../services/reportApi', async (importOriginal) => {
   const actual = await importOriginal()
@@ -33,6 +35,7 @@ describe('feed post composer', () => {
     }
     getFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
     getMyFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
+    getPostComments.mockResolvedValue({ result: { items: [], hasNext: false, totalElements: 0 } })
   })
 
   it('shows the personal post tab and loads the same feed card shape', async () => {
@@ -64,6 +67,25 @@ describe('feed post composer', () => {
     expect(screen.getByRole('link', { name: 'Bài viết của tôi' })).toHaveClass('is-active')
     expect(await screen.findByText('Bài viết của tôi trong bảng tin')).toBeInTheDocument()
     expect(getMyFeedPosts).toHaveBeenCalledWith(0, 10)
+  })
+
+  it('loads and saves comments through the post API', async () => {
+    getFeedPosts.mockResolvedValueOnce({ result: { items: [{ id: 'post-1', author: 'Tác giả',
+      content: 'Bài đã công khai', createdAt: '2026-12-10T10:00:00', reactions: 0,
+      comments: 1, shares: 0, saves: 0, images: [], documents: [] }], hasNext: false } })
+    getPostComments.mockResolvedValue({ result: { items: [{ id: 'comment-1', authorName: 'Bình',
+      content: 'Bình luận cũ', createdAt: '2026-12-10T11:00:00' }], hasNext: false } })
+    createPostComment.mockResolvedValue({ result: { id: 'comment-2', authorName: 'Nguyễn Văn An',
+      content: 'Bình luận mới', createdAt: '2026-12-10T12:00:00' } })
+    renderFeed()
+    expect(await screen.findByText('Bài đã công khai')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Bình luận' }))
+    expect(await screen.findByText('Bình luận cũ')).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText('Viết bình luận công khai...'),
+      { target: { value: 'Bình luận mới' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi bình luận' }))
+    await waitFor(() => expect(createPostComment).toHaveBeenCalledWith('post-1', 'Bình luận mới'))
+    expect(await screen.findByText('Bình luận mới')).toBeInTheDocument()
   })
 
   it('opens an empty initial composer from the prompt', () => {

@@ -44,19 +44,29 @@ export const getModerationDocumentPreview = (id) =>
 export const moderateDocument = (id, action, reason = '') =>
   apiPostJson(`/admin/documents/${id}/moderate`, { action, reason })
 
-export const getModerationPosts = (filters = {}) => {
+export const getModerationPosts = (filters = {}, options = {}) => {
   const params = new URLSearchParams()
   Object.entries(filters).forEach(([key, value]) => {
     if (value !== '' && value !== undefined && value !== null) params.set(key, value)
   })
-  return apiGet(`/admin/posts?${params}`)
+  return apiGet(`/admin/posts?${params}`, options)
 }
 export const getModerationPostStats = () => apiGet('/admin/posts/stats')
 export const getModerationPost = (id) => apiGet(`/admin/posts/${id}`)
+export const getAdminPostHistory = (id) => apiGet(`/admin/posts/${id}/history`)
+export const getAdminPostReports = (id) => apiGet(`/admin/reports/posts/${id}`)
+export const getAdminPostReportCount = (id) => apiGet(`/admin/reports/posts/${id}/count`)
+export const getPostAiReport = (id, reportId) => apiGet(`/admin/posts/${id}/ai-moderation/reports/${reportId}`)
+export const savePostReviewDecision = (id, payload) => apiPutJson(`/admin/posts/${id}/review-decision`, payload)
+export const getPostAttachment = (postId, documentId) => apiGet(`/admin/posts/${postId}/documents/${documentId}`)
+export const getPostAttachmentPreview = (postId, documentId) => apiGetBlob(`/admin/posts/${postId}/documents/${documentId}/preview`)
+export const getPostAttachmentContent = (postId, documentId) => apiGetBlob(`/admin/posts/${postId}/documents/${documentId}/content`)
+export const getPostAttachmentAi = (postId, documentId) => apiGet(`/admin/posts/${postId}/documents/${documentId}/ai-moderation`)
+export const reanalyzePostAttachmentAi = (postId, documentId) => apiPostJson(`/admin/posts/${postId}/documents/${documentId}/ai-moderation`, {})
 export const getPostAiModeration = (id) => apiGet(`/admin/posts/${id}/ai-moderation`)
 export const reanalyzePostWithAi = (id) => apiPostJson(`/admin/posts/${id}/ai-moderation`, {})
-export const moderatePost = (id, action, reason = '') =>
-  apiPostJson(`/admin/posts/${id}/moderate`, { action, reason })
+export const moderatePost = (id, action, reason = '', expectedVersionId) =>
+  apiPostJson(`/admin/posts/${id}/moderate`, { action, reason, expectedVersionId })
 
 export const getAdminReports = (filters = {}) => {
   const params = new URLSearchParams()

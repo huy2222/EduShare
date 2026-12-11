@@ -2,7 +2,6 @@ export const adminSections = {
   overview: "Tổng quan",
   documents: "Quản lý tài liệu",
   posts: "Quản lý bài viết",
-  postModeration: "Kiểm duyệt bài viết",
   reports: "Báo cáo vi phạm",
   users: "Quản lý người dùng",
   faculties: "Khoa & ngành",
