@@ -48,9 +48,9 @@ public final class PermissionCatalog {
         new Item("USER_UPDATE", "Cập nhật hồ sơ người dùng khác", "Chưa triển khai", "Chưa có API sửa hồ sơ của người dùng khác", false),
         new Item("DOCUMENT_EDIT_OWN", "Sửa tài liệu của mình", "Tài liệu", "Chỉnh sửa phiên bản tài liệu do chính mình tải lên", true),
         new Item("DOCUMENT_DOWNLOAD", "Tải tài liệu xuống", "Chưa triển khai", "Chưa có API tải file tài liệu xuống", false),
-        new Item("REPORT_VIEW", "Xem báo cáo vi phạm", "Báo cáo vi phạm", "Chưa có phân hệ báo cáo vi phạm", false),
-        new Item("REPORT_REVIEW", "Thẩm định báo cáo", "Báo cáo vi phạm", "Chưa có phân hệ báo cáo vi phạm", false),
-        new Item("REPORT_RESOLVE", "Xử lý báo cáo", "Báo cáo vi phạm", "Chưa có phân hệ báo cáo vi phạm", false)
+        new Item("REPORT_VIEW", "Xem báo cáo vi phạm", "Báo cáo vi phạm", "Xem danh sách, thống kê và chi tiết báo cáo vi phạm", true),
+        new Item("REPORT_REVIEW", "Thẩm định báo cáo", "Báo cáo vi phạm", "Đánh dấu báo cáo đang được xem xét", true),
+        new Item("REPORT_RESOLVE", "Xử lý báo cáo", "Báo cáo vi phạm", "Xác nhận ẩn nội dung vi phạm hoặc từ chối báo cáo", true)
     );
     public static Set<String> availableCodes() {
         return ITEMS.stream().filter(Item::available).map(Item::code).collect(Collectors.toSet());

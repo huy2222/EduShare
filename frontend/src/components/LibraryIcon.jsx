@@ -59,6 +59,12 @@ export default function LibraryIcon({ name, size = 16, filled = false }) {
     star: (
       <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.9 6.6 19.8l1-6.1-4.4-4.3 6.1-.9L12 3Z" />
     ),
+    flag: (
+      <>
+        <path d="M4 21V4" />
+        <path d="M4 4h12l-1.5 4L16 12H4" />
+      </>
+    ),
   }
 
   return (

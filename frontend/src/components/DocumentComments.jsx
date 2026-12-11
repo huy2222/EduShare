@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { formatDocumentDate } from '../services/documentDisplay'
 import { getDocumentComments, postDocumentComment, setDocumentCommentLike } from '../services/libraryApi'
 import { DocumentPagination } from './DocumentCards'
+import ReportModal from './ReportModal'
 
 function useCommentPage(documentId, authenticated, parentId, enabled = true) {
   const [page, setPage] = useState(0)
@@ -70,11 +71,12 @@ function CommentForm({ documentId, parentId, onPosted, onCancel, notify }) {
   )
 }
 
-function CommentItem({ documentId, comment, authenticated, loginLink, onReply, notify }) {
+function CommentItem({ documentId, comment, authenticated, loginLink, onReply, onReport, reportedIds, notify }) {
   const [likes, setLikes] = useState(null)
   const [pending, setPending] = useState(false)
   const liked = likes?.liked ?? comment.liked ?? false
   const likeCount = likes?.likeCount ?? comment.likeCount ?? 0
+  const isReported = Boolean(comment.reported) || reportedIds?.has(comment.id)
 
   async function toggleLike() {
     if (pending) return
@@ -107,6 +109,15 @@ function CommentItem({ documentId, comment, authenticated, loginLink, onReply, n
           {onReply && (authenticated
             ? <button type="button" onClick={onReply}>Trả lời</button>
             : loginLink('Trả lời'))}
+          {authenticated && !comment.isOwner && onReport && (
+            <button
+              type="button"
+              disabled={isReported}
+              onClick={() => onReport(comment)}
+            >
+              {isReported ? 'Đã báo cáo' : 'Báo cáo'}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -122,7 +133,7 @@ function CommentPageStatus({ pagination, loading }) {
   return !pagination.result && <p role="status">{loading}</p>
 }
 
-function CommentThread({ documentId, comment, authenticated, loginLink, notify }) {
+function CommentThread({ documentId, comment, authenticated, loginLink, onReport, reportedIds, notify }) {
   const [replying, setReplying] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [addedReplies, setAddedReplies] = useState(0)
@@ -133,7 +144,7 @@ function CommentThread({ documentId, comment, authenticated, loginLink, notify }
   return (
     <li>
       <CommentItem documentId={documentId} comment={comment} authenticated={authenticated} loginLink={loginLink} notify={notify}
-        onReply={() => setReplying(true)} />
+        onReply={() => setReplying(true)} onReport={onReport} reportedIds={reportedIds} />
       {replying && authenticated && (
         <div className="reader-comment-thread">
           <CommentForm documentId={documentId} parentId={comment.id} notify={notify}
@@ -160,7 +171,8 @@ function CommentThread({ documentId, comment, authenticated, loginLink, notify }
               <ul className="reader-comments">
                 {replies.result.items.map((reply) => (
                   <li key={reply.id}>
-                    <CommentItem documentId={documentId} comment={reply} authenticated={authenticated} loginLink={loginLink} notify={notify} />
+                    <CommentItem documentId={documentId} comment={reply} authenticated={authenticated} loginLink={loginLink}
+                      onReport={onReport} reportedIds={reportedIds} notify={notify} />
                   </li>
                 ))}
               </ul>
@@ -175,6 +187,8 @@ function CommentThread({ documentId, comment, authenticated, loginLink, notify }
 
 export default function DocumentComments({ documentId, authenticated, loginLink, notify }) {
   const comments = useCommentPage(documentId, authenticated)
+  const [reportingComment, setReportingComment] = useState(null)
+  const [reportedIds, setReportedIds] = useState(() => new Set())
 
   return (
     <section className="reader-panel" aria-labelledby="document-comments-title">
@@ -189,12 +203,26 @@ export default function DocumentComments({ documentId, authenticated, loginLink,
           <ul className="reader-comments">
             {comments.result.items.map((comment) => (
               <CommentThread key={comment.id} documentId={documentId} comment={comment}
-                authenticated={authenticated} loginLink={loginLink} notify={notify} />
+                authenticated={authenticated} loginLink={loginLink}
+                onReport={setReportingComment} reportedIds={reportedIds} notify={notify} />
             ))}
           </ul>
           <DocumentPagination page={comments.page} hasNext={comments.result.hasNext} onChange={comments.changePage} />
         </>
       )}
+      <ReportModal
+        open={Boolean(reportingComment)}
+        targetType="COMMENT"
+        targetId={reportingComment?.id}
+        targetLabel={reportingComment?.body || ''}
+        onClose={() => setReportingComment(null)}
+        onSubmitted={() => {
+          if (reportingComment?.id) {
+            setReportedIds((previous) => new Set([...previous, reportingComment.id]))
+          }
+          notify('Đã gửi báo cáo bình luận. Cảm ơn bạn đã góp ý.')
+        }}
+      />
     </section>
   )
 }

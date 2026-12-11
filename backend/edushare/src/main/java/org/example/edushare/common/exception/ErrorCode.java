@@ -66,6 +66,12 @@ public enum ErrorCode {
     PROFILE_AVATAR_INVALID(1056, "Ảnh đại diện phải là tệp JPG, PNG hoặc WEBP hợp lệ.", HttpStatus.BAD_REQUEST),
     PROFILE_AVATAR_TOO_LARGE(1057, "Ảnh đại diện không được vượt quá 5 MB.", HttpStatus.BAD_REQUEST),
     PROFILE_AVATAR_NOT_FOUND(1058, "Ảnh đại diện chưa được cập nhật.", HttpStatus.NOT_FOUND),
+    REPORT_NOT_FOUND(1059, "Báo cáo vi phạm không tồn tại.", HttpStatus.NOT_FOUND),
+    REPORT_ALREADY_EXISTS(1060, "Bạn đã gửi báo cáo cho nội dung này và báo cáo đang chờ xử lý.", HttpStatus.CONFLICT),
+    REPORT_SELF_FORBIDDEN(1061, "Bạn không thể tự báo cáo nội dung của chính mình.", HttpStatus.FORBIDDEN),
+    REPORT_ALREADY_PROCESSED(1062, "Báo cáo này đã được xử lý trước đó.", HttpStatus.CONFLICT),
+    REPORT_DESCRIPTION_REQUIRED(1063, "Vui lòng nhập mô tả chi tiết khi chọn lý do khác.", HttpStatus.BAD_REQUEST),
+    COMMENT_NOT_FOUND(1064, "Bình luận không tồn tại hoặc đã bị ẩn.", HttpStatus.NOT_FOUND),
 
     @Deprecated
     INVALID_OTP(1010, "Invalid verification code", HttpStatus.BAD_REQUEST),

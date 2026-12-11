@@ -20,7 +20,6 @@ import outlineImg from '../assets/categories/outline.jpg'
 import projectImg from '../assets/categories/project.jpg'
 import '../styles/home.css'
 import NotificationBell from '../components/NotificationBell'
-import ThemeToggle from '../components/ThemeToggle'
 
 const DOCUMENT_SHELVES = [
   { key: 'TEXTBOOK', label: 'Giáo trình', hint: 'Tài liệu nền tảng theo môn', variant: 'TEXTBOOK', image: textbookImg, alt: 'Chồng sách giáo trình học tập' },
@@ -233,8 +232,6 @@ export function HomeHeader({
             )}
 
             {authenticated && <NotificationBell />}
-
-            <ThemeToggle />
 
             {authenticated ? (
               <div

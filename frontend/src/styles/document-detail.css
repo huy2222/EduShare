@@ -233,6 +233,18 @@
   cursor: default;
 }
 
+.reader-button--subtle {
+  background: var(--ed-surface);
+  color: var(--ed-ink);
+  border-color: var(--ed-border-strong);
+}
+
+.reader-button--subtle:hover:not(:disabled) {
+  border-color: var(--ed-danger-border);
+  background: var(--ed-danger-bg);
+  color: var(--ed-danger);
+}
+
 .reader-columns {
   display: grid;
   grid-template-columns: minmax(0, 2.1fr) minmax(300px, 1fr);

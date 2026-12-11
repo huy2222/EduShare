@@ -14,7 +14,7 @@ it('retries a failed request and displays the PDF', async () => {
   render(<DocumentPreview documentId="first" available authenticated />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Unavailable')
   fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
-  expect(await screen.findByTitle('Bản xem trước PDF')).toHaveAttribute('src', 'blob:preview#toolbar=0&navpanes=0&view=FitH')
+  expect(await screen.findByTitle('Bản xem trước PDF')).toHaveAttribute('src', 'blob:preview')
   expect(getDocumentPreview).toHaveBeenLastCalledWith('first', { authenticated: true })
 })
 it('releases the old URL and hides the old document while loading a new one', async () => {

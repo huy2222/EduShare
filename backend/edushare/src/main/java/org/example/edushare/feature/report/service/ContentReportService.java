@@ -1,0 +1,372 @@
+package org.example.edushare.feature.report.service;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.example.edushare.common.exception.AppException;
+import org.example.edushare.common.exception.ErrorCode;
+import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentComment;
+import org.example.edushare.feature.document.entity.DocumentModeration;
+import org.example.edushare.feature.document.entity.DocumentStatus;
+import org.example.edushare.feature.document.entity.DocumentVersion;
+import org.example.edushare.feature.document.entity.ModerationAction;
+import org.example.edushare.feature.document.repository.DocumentCommentRepository;
+import org.example.edushare.feature.document.repository.DocumentModerationRepository;
+import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.document.service.DocumentPreviewService;
+import org.example.edushare.feature.post.entity.Post;
+import org.example.edushare.feature.post.entity.PostModeration;
+import org.example.edushare.feature.post.entity.PostModerationAction;
+import org.example.edushare.feature.post.entity.PostStatus;
+import org.example.edushare.feature.post.entity.PostVersion;
+import org.example.edushare.feature.post.entity.PostVisibility;
+import org.example.edushare.feature.post.repository.PostModerationRepository;
+import org.example.edushare.feature.post.repository.PostRepository;
+import org.example.edushare.feature.report.dto.request.CreateReportRequest;
+import org.example.edushare.feature.report.dto.request.ResolveReportRequest;
+import org.example.edushare.feature.report.dto.response.AdminReportDetailResponse;
+import org.example.edushare.feature.report.dto.response.AdminReportListItemResponse;
+import org.example.edushare.feature.report.dto.response.AdminReportPageResponse;
+import org.example.edushare.feature.report.dto.response.AdminReportStatsResponse;
+import org.example.edushare.feature.report.dto.response.ReportSubmissionResponse;
+import org.example.edushare.feature.report.entity.ContentReport;
+import org.example.edushare.feature.report.entity.ReportReason;
+import org.example.edushare.feature.report.entity.ReportResolutionAction;
+import org.example.edushare.feature.report.entity.ReportStatus;
+import org.example.edushare.feature.report.entity.ReportTargetType;
+import org.example.edushare.feature.report.repository.ContentReportRepository;
+import org.example.edushare.feature.user.entity.User;
+import org.example.edushare.feature.user.repository.UserRepository;
+import org.example.edushare.infrastructure.storage.R2StorageService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.validation.annotation.Validated;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@Validated
+@RequiredArgsConstructor
+public class ContentReportService {
+
+    public record PreviewFile(String fileName, byte[] bytes) {
+    }
+
+    private final ContentReportRepository reportRepository;
+    private final DocumentRepository documentRepository;
+    private final DocumentModerationRepository documentModerationRepository;
+    private final PostRepository postRepository;
+    private final PostModerationRepository postModerationRepository;
+    private final DocumentCommentRepository commentRepository;
+    private final UserRepository userRepository;
+    private final DocumentPreviewService documentPreviewService;
+    private final R2StorageService storageService;
+
+    @Transactional
+    public ReportSubmissionResponse createReport(@Valid CreateReportRequest request) {
+        User reporter = currentUser();
+        String targetId = request.targetId().trim();
+        String description = trimToNull(request.description());
+
+        if (request.reason() == ReportReason.OTHER && description == null) {
+            throw new AppException(ErrorCode.REPORT_DESCRIPTION_REQUIRED);
+        }
+
+        if (reportRepository.existsByReporterIdAndTargetTypeAndTargetIdAndStatusIn(
+                reporter.getId(), request.targetType(), targetId, ReportStatus.OPEN_STATUSES)) {
+            throw new AppException(ErrorCode.REPORT_ALREADY_EXISTS);
+        }
+
+        ContentReport.ContentReportBuilder builder = ContentReport.builder()
+                .targetType(request.targetType())
+                .targetId(targetId)
+                .reporter(reporter)
+                .reason(request.reason())
+                .description(description)
+                .status(ReportStatus.PENDING);
+
+        switch (request.targetType()) {
+            case DOCUMENT -> {
+                Document document = documentRepository.findDetailedById(targetId)
+                        .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));
+                if (document.getStatus() != DocumentStatus.PUBLISHED || document.getPublishedVersion() == null) {
+                    throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+                }
+                if (document.getUploader().getId().equals(reporter.getId())) {
+                    throw new AppException(ErrorCode.REPORT_SELF_FORBIDDEN);
+                }
+                builder.document(document);
+                builder.documentVersion(document.getPublishedVersion());
+            }
+            case POST -> {
+                Post post = postRepository.findDetailedById(targetId)
+                        .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+                if (post.getStatus() != PostStatus.PUBLISHED || post.getVisibility() != PostVisibility.PUBLIC) {
+                    throw new AppException(ErrorCode.POST_NOT_FOUND);
+                }
+                if (post.getAuthor().getId().equals(reporter.getId())) {
+                    throw new AppException(ErrorCode.REPORT_SELF_FORBIDDEN);
+                }
+                builder.post(post);
+                builder.postVersion(post.getPublishedVersion() != null ? post.getPublishedVersion() : post.getLatestVersion());
+            }
+            case COMMENT -> {
+                DocumentComment comment = commentRepository.findDetailedById(targetId)
+                        .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+                if (comment.isHidden() || comment.getDocument() == null
+                        || comment.getDocument().getStatus() != DocumentStatus.PUBLISHED) {
+                    throw new AppException(ErrorCode.COMMENT_NOT_FOUND);
+                }
+                if (comment.getAuthor().getId().equals(reporter.getId())) {
+                    throw new AppException(ErrorCode.REPORT_SELF_FORBIDDEN);
+                }
+                builder.comment(comment);
+                builder.document(comment.getDocument());
+            }
+        }
+
+        return ReportSubmissionResponse.from(reportRepository.save(builder.build()));
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE')")
+    public AdminReportPageResponse list(
+            String search,
+            ReportStatus status,
+            ReportTargetType targetType,
+            ReportReason reason,
+            int page,
+            int size
+    ) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+
+        Page<ContentReport> result = reportRepository.searchForAdministration(
+                trimToNull(search), status, targetType, reason, pageable);
+        if (result.isEmpty()) {
+            return AdminReportPageResponse.from(result.map(item -> AdminReportListItemResponse.from(item, 0L)));
+        }
+
+        List<String> targetIds = result.getContent().stream()
+                .map(ContentReport::getTargetId)
+                .distinct()
+                .toList();
+        Map<String, Long> openCounts = new HashMap<>();
+        reportRepository.countOpenByTargetIds(targetIds, ReportStatus.OPEN_STATUSES)
+                .forEach(row -> openCounts.put(row.getTargetType() + ":" + row.getTargetId(), row.getTotal()));
+
+        return AdminReportPageResponse.from(result.map(report -> AdminReportListItemResponse.from(
+                report,
+                openCounts.getOrDefault(report.getTargetType() + ":" + report.getTargetId(), 0L)
+        )));
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE')")
+    public AdminReportStatsResponse stats() {
+        return new AdminReportStatsResponse(
+                reportRepository.countByStatus(ReportStatus.PENDING),
+                reportRepository.countByStatus(ReportStatus.IN_REVIEW),
+                reportRepository.countByStatus(ReportStatus.RESOLVED),
+                reportRepository.countByStatus(ReportStatus.DISMISSED),
+                reportRepository.count(),
+                reportRepository.countByTargetType(ReportTargetType.DOCUMENT),
+                reportRepository.countByTargetType(ReportTargetType.POST),
+                reportRepository.countByTargetType(ReportTargetType.COMMENT)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE')")
+    public AdminReportDetailResponse detail(String reportId) {
+        return buildDetail(findDetailedReport(reportId));
+    }
+
+    @Transactional(readOnly = true)
+    @PreAuthorize("@adminAuthorization.has('REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE')")
+    public PreviewFile previewDocument(String reportId) {
+        ContentReport report = findDetailedReport(reportId);
+        if (report.getTargetType() != ReportTargetType.DOCUMENT || report.getDocument() == null) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        Document document = report.getDocument();
+        DocumentVersion version = report.getDocumentVersion() != null
+                ? report.getDocumentVersion()
+                : (document.getPublishedVersion() != null ? document.getPublishedVersion() : document.getLatestVersion());
+        String previewKey = version != null
+                ? documentPreviewService.resolvePreviewObjectKey(version)
+                : documentPreviewService.resolvePreviewObjectKey(document);
+        if (previewKey == null) {
+            return null;
+        }
+        String fileName = version != null ? version.getFileName() : document.getFileName();
+        byte[] bytes = storageService.getObjectBytes(previewKey).asByteArray();
+        return new PreviewFile(fileName, bytes);
+    }
+
+    @Transactional
+    @PreAuthorize("@adminAuthorization.has('REPORT_REVIEW', 'REPORT_RESOLVE')")
+    public AdminReportDetailResponse startReview(String reportId) {
+        ContentReport report = findDetailedReport(reportId);
+        if (!report.getStatus().isOpen()) {
+            throw new AppException(ErrorCode.REPORT_ALREADY_PROCESSED);
+        }
+        if (report.getStatus() == ReportStatus.PENDING) {
+            report.setStatus(ReportStatus.IN_REVIEW);
+            report.setReviewedBy(currentUser());
+            report.setReviewedAt(LocalDateTime.now());
+            reportRepository.save(report);
+        }
+        return buildDetail(report);
+    }
+
+    @Transactional
+    @PreAuthorize("@adminAuthorization.has('REPORT_RESOLVE')")
+    public AdminReportDetailResponse resolve(String reportId, @Valid ResolveReportRequest request) {
+        ContentReport report = findDetailedReport(reportId);
+        if (!report.getStatus().isOpen()) {
+            throw new AppException(ErrorCode.REPORT_ALREADY_PROCESSED);
+        }
+
+        String note = trimToNull(request.resolutionNote());
+        if (note == null) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+
+        User moderator = currentUser();
+        LocalDateTime now = LocalDateTime.now();
+
+        report.setReviewedBy(moderator);
+        report.setReviewedAt(now);
+        report.setResolutionAction(request.action());
+        report.setResolutionNote(note);
+
+        if (request.action() == ReportResolutionAction.DISMISS) {
+            report.setStatus(ReportStatus.DISMISSED);
+            reportRepository.save(report);
+            return buildDetail(report);
+        }
+
+        report.setStatus(ReportStatus.RESOLVED);
+        hideReportedTarget(report, moderator, note);
+        reportRepository.save(report);
+
+        if (!Boolean.FALSE.equals(request.closeOtherOpenReports())) {
+            List<ContentReport> others = reportRepository.findAllByTargetTypeAndTargetIdAndStatusInOrderByCreatedAtDesc(
+                    report.getTargetType(), report.getTargetId(), ReportStatus.OPEN_STATUSES);
+            for (ContentReport other : others) {
+                if (other.getId().equals(report.getId())) {
+                    continue;
+                }
+                other.setStatus(ReportStatus.RESOLVED);
+                other.setResolutionAction(ReportResolutionAction.HIDE_TARGET);
+                other.setResolutionNote(note);
+                other.setReviewedBy(moderator);
+                other.setReviewedAt(now);
+                reportRepository.save(other);
+            }
+        }
+
+        return buildDetail(report);
+    }
+
+    private void hideReportedTarget(ContentReport report, User moderator, String note) {
+        switch (report.getTargetType()) {
+            case DOCUMENT -> {
+                Document document = report.getDocument();
+                if (document == null) {
+                    throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
+                }
+                if (document.getStatus() != DocumentStatus.HIDDEN && document.getStatus() != DocumentStatus.DELETED) {
+                    document.setStatus(DocumentStatus.HIDDEN);
+                    documentRepository.save(document);
+                    DocumentVersion version = report.getDocumentVersion() != null
+                            ? report.getDocumentVersion()
+                            : (document.getPublishedVersion() != null
+                            ? document.getPublishedVersion()
+                            : document.getLatestVersion());
+                    documentModerationRepository.save(DocumentModeration.builder()
+                            .document(document)
+                            .version(version)
+                            .moderator(moderator)
+                            .action(ModerationAction.HIDDEN)
+                            .reason(note)
+                            .build());
+                }
+            }
+            case POST -> {
+                Post post = report.getPost();
+                if (post == null) {
+                    throw new AppException(ErrorCode.POST_NOT_FOUND);
+                }
+                if (post.getStatus() != PostStatus.HIDDEN && post.getStatus() != PostStatus.DELETED) {
+                    post.setStatus(PostStatus.HIDDEN);
+                    postRepository.save(post);
+                    PostVersion version = report.getPostVersion() != null
+                            ? report.getPostVersion()
+                            : (post.getPublishedVersion() != null
+                            ? post.getPublishedVersion()
+                            : post.getLatestVersion());
+                    postModerationRepository.save(PostModeration.builder()
+                            .post(post)
+                            .version(version)
+                            .moderator(moderator)
+                            .action(PostModerationAction.HIDDEN)
+                            .reason(note)
+                            .build());
+                }
+            }
+            case COMMENT -> {
+                DocumentComment comment = report.getComment();
+                if (comment == null) {
+                    throw new AppException(ErrorCode.COMMENT_NOT_FOUND);
+                }
+                if (!comment.isHidden()) {
+                    comment.hide(moderator, note);
+                    commentRepository.save(comment);
+                }
+            }
+        }
+    }
+
+    private AdminReportDetailResponse buildDetail(ContentReport report) {
+        List<ContentReport> openForTarget = reportRepository.findAllByTargetTypeAndTargetIdAndStatusInOrderByCreatedAtDesc(
+                report.getTargetType(), report.getTargetId(), ReportStatus.OPEN_STATUSES);
+        List<ContentReport> related = openForTarget.stream()
+                .filter(item -> !item.getId().equals(report.getId()))
+                .toList();
+        return AdminReportDetailResponse.from(report, related, openForTarget.size());
+    }
+
+    private ContentReport findDetailedReport(String reportId) {
+        return reportRepository.findDetailedById(reportId)
+                .orElseThrow(() -> new AppException(ErrorCode.REPORT_NOT_FOUND));
+    }
+
+    private User currentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+        return userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+    }
+
+    private String trimToNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
+    }
+}

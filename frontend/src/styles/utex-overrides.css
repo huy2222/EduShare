@@ -1,7 +1,6 @@
 /* System-wide Warm Editorial harmonization for Feed, Upload, Profile,
    Favorites, Downloads, My Documents, My Posts, Notifications, and Sessions */
 
-.feed-page,
 .upload-page,
 .profile-page,
 .public-profile-page {
@@ -15,81 +14,6 @@
 .workspace-modal-backdrop,
 .admin-modal-backdrop {
   backdrop-filter: none !important;
-}
-
-/* Feed surfaces & navigation */
-.feed-layout {
-  width: min(100%, var(--utex-container));
-  padding: 24px 24px 64px;
-}
-
-.feed-profile-card,
-.feed-side-nav,
-.feed-subjects-card,
-.feed-composer,
-.feed-filters,
-.feed-post,
-.feed-widget,
-.feed-empty {
-  border: 1px solid var(--ed-border);
-  border-radius: var(--utex-radius-md);
-  background: var(--ed-surface);
-  box-shadow: none;
-}
-
-.feed-subjects-card header strong {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ed-ink);
-}
-
-.feed-avatar {
-  background: var(--ed-accent);
-}
-
-.feed-side-nav a,
-.feed-side-nav button {
-  border-radius: var(--utex-radius-sm);
-  color: var(--ed-ink-secondary);
-  font-weight: 400;
-}
-
-.feed-side-nav a:hover,
-.feed-side-nav button:hover {
-  color: var(--ed-ink);
-  background: var(--ed-surface-subtle);
-}
-
-.feed-side-nav .is-active,
-.feed-side-nav .feed-side-nav__active,
-.feed-side-nav [aria-current='page'] {
-  color: var(--ed-accent);
-  background: var(--ed-accent-soft);
-  font-weight: 500;
-}
-
-.feed-composer__submit,
-.feed-submit,
-.feed-primary-button {
-  border-radius: var(--utex-radius-sm);
-  background: var(--ed-accent);
-  color: #ffffff;
-  font-weight: 500;
-}
-
-.feed-composer__submit:hover:not(:disabled),
-.feed-submit:hover:not(:disabled),
-.feed-primary-button:hover:not(:disabled) {
-  background: var(--ed-accent-hover);
-}
-
-.feed-filters button[aria-pressed='true'],
-.feed-tab--active {
-  border-color: var(--ed-accent);
-  background: var(--ed-accent);
-  color: #ffffff;
 }
 
 /* Upload & Edit Document */
@@ -260,51 +184,6 @@
 .notifications-mark-all:hover {
   background: var(--ed-accent-hover);
   border-color: var(--ed-accent-hover);
-}
-
-/* Feed right-sidebar summary & guidelines */
-.feed-summary-list {
-  margin: 12px 0 0;
-  display: grid;
-  gap: 8px;
-}
-
-.feed-summary-list > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border: 1px solid var(--ed-border);
-  border-radius: var(--utex-radius-sm);
-  background: var(--ed-surface-subtle);
-  font-size: 13px;
-}
-
-.feed-summary-list dt {
-  color: var(--ed-ink-muted);
-}
-
-.feed-summary-list dd {
-  margin: 0;
-  color: var(--ed-ink);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.feed-guide-list {
-  margin: 12px 0 0;
-  padding-left: 16px;
-  display: grid;
-  gap: 8px;
-  color: var(--ed-ink-secondary);
-  font-size: 13px;
-  line-height: 1.55;
-}
-
-.feed-post__stats > span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .doc-icon--green {
