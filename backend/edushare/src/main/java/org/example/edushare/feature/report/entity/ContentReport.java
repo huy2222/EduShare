@@ -26,6 +26,7 @@ import org.example.edushare.feature.document.entity.DocumentComment;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostVersion;
+import org.example.edushare.feature.quiz.entity.Quiz;
 import org.example.edushare.feature.user.entity.User;
 
 import java.time.LocalDateTime;
@@ -74,6 +75,10 @@ public class ContentReport {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "comment_id", foreignKey = @ForeignKey(name = "fk_content_report_comment"))
     private DocumentComment comment;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "quiz_id", foreignKey = @ForeignKey(name = "fk_content_report_quiz"))
+    private Quiz quiz;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "reporter_id", nullable = false, foreignKey = @ForeignKey(name = "fk_content_report_reporter"))

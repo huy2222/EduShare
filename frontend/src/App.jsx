@@ -16,6 +16,12 @@ import SessionsPage from './pages/SessionsPage'
 import RegisterPage from './pages/RegisterPage'
 import LegalPage from './pages/LegalPage'
 import UploadPage from './pages/UploadPage'
+import QuizExplorePage from './pages/QuizExplorePage'
+import QuizEditorPage from './pages/QuizEditorPage'
+import QuizDetailPage from './pages/QuizDetailPage'
+import QuizPlayPage from './pages/QuizPlayPage'
+import QuizResultPage from './pages/QuizResultPage'
+import MyQuizzesPage from './pages/MyQuizzesPage'
 import {
   ForgotPasswordPage,
   PasswordResetOtpPage,
@@ -214,6 +220,48 @@ export default function App() {
       <Route path="/documents/:id" element={<DocumentDetailPage {...sharedProps} />} />
       <Route path="/subjects" element={<SubjectsPage {...sharedProps} />} />
       <Route path="/subjects/:id" element={<SubjectDetailPage {...sharedProps} />} />
+      <Route path="/quizzes" element={protectedPage(
+        <QuizExplorePage {...sharedProps} />,
+        'Đăng nhập để khám phá trắc nghiệm',
+        'Đăng nhập tài khoản EduShare để tìm và luyện tập các bộ câu hỏi theo môn học.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/quizzes/new" element={protectedPage(
+        <QuizEditorPage {...sharedProps} />,
+        'Đăng nhập để tạo bộ Quiz',
+        'Đăng nhập để soạn câu hỏi trắc nghiệm và chia sẻ với cộng đồng sinh viên.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/quizzes/:id/edit" element={protectedPage(
+        <QuizEditorPage {...sharedProps} />,
+        'Đăng nhập để chỉnh sửa bộ Quiz',
+        'Đăng nhập để cập nhật nội dung bộ câu hỏi của bạn.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/quizzes/:id/play" element={protectedPage(
+        <QuizPlayPage {...sharedProps} />,
+        'Đăng nhập để làm bài trắc nghiệm',
+        'Đăng nhập để tiếp tục lượt làm bài trắc nghiệm của bạn.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/quizzes/attempts/:attemptId" element={protectedPage(
+        <QuizResultPage {...sharedProps} />,
+        'Đăng nhập để xem kết quả làm bài',
+        'Đăng nhập để xem điểm số và đáp án chi tiết lượt làm bài.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/quizzes/:id" element={protectedPage(
+        <QuizDetailPage {...sharedProps} />,
+        'Đăng nhập để xem bộ Quiz',
+        'Đăng nhập để xem thông tin chi tiết và bắt đầu làm bài trắc nghiệm.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/my-quizzes" element={protectedPage(
+        <MyQuizzesPage {...sharedProps} />,
+        'Đăng nhập để xem Quiz của tôi',
+        'Đăng nhập để quản lý bộ quiz bạn đã tạo và lịch sử làm bài.',
+        '/my-quizzes',
+      )} />
       <Route
         path="/login"
         element={loginElement}

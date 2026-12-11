@@ -2544,6 +2544,14 @@
   padding: 4px 8px;
 }
 
+.moderation-file-type-badge.report-type-quiz {
+  background: var(--ed-success-bg);
+  color: var(--ed-success);
+  border: 1px solid var(--ed-success-border);
+  width: auto;
+  padding: 4px 8px;
+}
+
 .moderation-pill.status-in-review {
   background: var(--ed-accent-soft);
   color: var(--ed-accent);
@@ -2903,6 +2911,86 @@
   font-size: 13px;
   color: var(--ed-ink-secondary);
   cursor: pointer;
+}
+
+.admin-report-quiz-questions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.admin-report-quiz-question {
+  padding: 12px 14px;
+  border: 1px solid var(--ed-border);
+  border-radius: 12px;
+  background: var(--ed-surface-subtle);
+  display: grid;
+  gap: 8px;
+}
+
+.admin-report-quiz-question__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ed-ink-secondary);
+}
+
+.admin-report-quiz-question__content {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ed-ink);
+  white-space: pre-wrap;
+}
+
+.admin-report-quiz-question__image {
+  margin: 0;
+}
+
+.admin-report-quiz-question__image img {
+  max-width: 240px;
+  max-height: 160px;
+  border-radius: 8px;
+  border: 1px solid var(--ed-border);
+  object-fit: contain;
+  background: var(--ed-surface);
+}
+
+.admin-report-quiz-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.admin-report-quiz-options li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+  font-size: 13px;
+}
+
+.admin-report-quiz-options li.is-correct {
+  border-color: var(--ed-success-border);
+  background: var(--ed-success-bg);
+  color: var(--ed-success);
+  font-weight: 500;
+}
+
+.admin-report-quiz-question__exp {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ed-ink-secondary);
 }
 
 @media (max-width: 960px) {

@@ -4,9 +4,11 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import HomePage from './HomePage'
 import DocumentDetailPage from './DocumentDetailPage'
 import * as library from '../services/libraryApi'
+import * as quizApi from '../services/quizApi'
 import * as reportApi from '../services/reportApi'
 
 vi.mock('../services/libraryApi')
+vi.mock('../services/quizApi')
 vi.mock('../services/reportApi', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, submitReport: vi.fn() }
@@ -57,6 +59,9 @@ beforeEach(() => {
   library.getDocumentComments.mockResolvedValue(page([]))
   library.getDocumentViewer.mockResolvedValue({
     result: { favorite: false, rating: null, isOwner: false, reported: false },
+  })
+  quizApi.getQuizzes.mockResolvedValue({
+    result: { items: [], totalElements: 0, hasNext: false },
   })
 })
 

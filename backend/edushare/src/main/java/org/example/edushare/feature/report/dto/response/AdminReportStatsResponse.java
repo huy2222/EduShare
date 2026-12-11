@@ -8,6 +8,7 @@ public record AdminReportStatsResponse(
         long total,
         long documentCount,
         long postCount,
-        long commentCount
+        long commentCount,
+        long quizCount
 ) {
 }

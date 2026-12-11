@@ -22,12 +22,14 @@ const TARGET_TYPE_LABELS = {
   DOCUMENT: 'Tài liệu',
   POST: 'Bài viết',
   COMMENT: 'Bình luận',
+  QUIZ: 'Bộ quiz',
 }
 
 const TARGET_BADGE_LABELS = {
   DOCUMENT: 'TÀI LIỆU',
   POST: 'BÀI VIẾT',
   COMMENT: 'BÌNH LUẬN',
+  QUIZ: 'QUIZ',
 }
 
 const REPORT_STATUS_META = {
@@ -41,9 +43,22 @@ const TARGET_STATUS_LABELS = {
   PUBLISHED: 'Đang hiển thị',
   VISIBLE: 'Đang hiển thị',
   HIDDEN: 'Đã ẩn',
+  DRAFT: 'Bản nháp',
   UNPUBLISHED: 'Chưa công khai',
   DELETED: 'Đã xóa',
   ARCHIVED: 'Đã lưu trữ',
+}
+
+const QUIZ_DIFFICULTY_LABELS = {
+  BASIC: 'Cơ bản',
+  INTERMEDIATE: 'Trung bình',
+  ADVANCED: 'Nâng cao',
+}
+
+const QUIZ_QUESTION_TYPE_LABELS = {
+  SINGLE_CHOICE: 'Một đáp án đúng',
+  MULTIPLE_CHOICE: 'Nhiều đáp án đúng',
+  TRUE_FALSE: 'Đúng / Sai',
 }
 
 const POST_VISIBILITY_LABELS = {
@@ -332,6 +347,76 @@ export default function AdminReportsPage({ currentUser }) {
       )
     }
 
+    if (detail.targetType === 'QUIZ') {
+      const quiz = detail.quiz
+      return (
+        <div className="admin-report-target">
+          <div className="admin-report-target__meta">
+            <h3>{quiz?.title || detail.targetTitle}</h3>
+            <dl className="admin-report-dl">
+              <div><dt>Môn học</dt><dd>{quiz?.subjectCode ? `${quiz.subjectCode} · ${quiz.subjectName}` : '—'}</dd></div>
+              <div><dt>Khoa</dt><dd>{quiz?.facultyName || '—'}</dd></div>
+              <div><dt>Tác giả</dt><dd>{detail.targetAuthorName} ({detail.targetAuthorEmail})</dd></div>
+              <div><dt>Độ khó</dt><dd>{QUIZ_DIFFICULTY_LABELS[quiz?.difficulty] || quiz?.difficulty || '—'}</dd></div>
+              <div><dt>Quy mô</dt><dd className="tabular-nums">{quiz?.questionCount ?? 0} câu hỏi · {quiz?.attemptCount ?? 0} lượt làm</dd></div>
+              <div><dt>Trạng thái hiện tại</dt><dd>{TARGET_STATUS_LABELS[quiz?.status || detail.targetStatus] || detail.targetStatus}</dd></div>
+            </dl>
+            {quiz?.description && (
+              <p className="admin-report-target__desc">{quiz.description}</p>
+            )}
+            {quiz?.hiddenReason && (
+              <p className="admin-report-muted">Lý do ẩn hiện tại: {quiz.hiddenReason}</p>
+            )}
+          </div>
+
+          <div className="admin-report-media-block">
+            <h4>Danh sách câu hỏi ({quiz?.questions?.length || 0})</h4>
+            {quiz?.questions?.length ? (
+              <ol className="admin-report-quiz-questions">
+                {quiz.questions.map((question, qIndex) => (
+                  <li key={question.id || qIndex} className="admin-report-quiz-question">
+                    <div className="admin-report-quiz-question__head">
+                      <strong>Câu {qIndex + 1}</strong>
+                      <span>
+                        {QUIZ_QUESTION_TYPE_LABELS[question.questionType] || question.questionType} · {question.points} điểm
+                      </span>
+                    </div>
+                    <p className="admin-report-quiz-question__content">{question.content}</p>
+                    {question.imageUrl && (
+                      <figure className="admin-report-quiz-question__image">
+                        <img
+                          src={question.imageUrl}
+                          alt={question.imageAlt || `Ảnh minh họa câu ${qIndex + 1}`}
+                        />
+                      </figure>
+                    )}
+                    <ul className="admin-report-quiz-options">
+                      {(question.options || []).map((opt, optIdx) => (
+                        <li
+                          key={opt.id || optIdx}
+                          className={opt.correct ? 'is-correct' : ''}
+                        >
+                          <span>{String.fromCharCode(65 + optIdx)}. {opt.content}</span>
+                          {opt.correct && <b>Đáp án đúng</b>}
+                        </li>
+                      ))}
+                    </ul>
+                    {question.explanation && (
+                      <p className="admin-report-quiz-question__exp">
+                        <b>Giải thích:</b> {question.explanation}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="admin-report-muted">Bộ quiz chưa có câu hỏi nào.</p>
+            )}
+          </div>
+        </div>
+      )
+    }
+
     const comment = detail.comment
     return (
       <div className="admin-report-target">
@@ -430,6 +515,7 @@ export default function AdminReportsPage({ currentUser }) {
               <option value="DOCUMENT">Tài liệu ({formatStat(stats?.documentCount)})</option>
               <option value="POST">Bài viết ({formatStat(stats?.postCount)})</option>
               <option value="COMMENT">Bình luận ({formatStat(stats?.commentCount)})</option>
+              <option value="QUIZ">Bộ quiz ({formatStat(stats?.quizCount)})</option>
             </select>
             <select
               aria-label="Lọc trạng thái báo cáo"

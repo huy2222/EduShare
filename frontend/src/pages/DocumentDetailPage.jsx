@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import DocumentComments from '../components/DocumentComments'
 import DocumentPreview from '../components/DocumentPreview'
 import DocumentSidebar from '../components/DocumentSidebar'
+import RelatedQuizzesSection from '../components/RelatedQuizzesSection'
 import LibraryIcon from '../components/LibraryIcon'
 import PortalFooter from '../components/PortalFooter'
 import ReportModal from '../components/ReportModal'
@@ -54,9 +55,20 @@ function Ratings({ summary, authenticated, value, onChange, onSubmit, busy, logi
           <fieldset disabled={busy}>
             <legend>Đánh giá của bạn</legend>
             {[...stars].reverse().map((star) => (
-              <label key={star} className={value === star ? 'reader-star--selected' : ''}>
-                <input type="radio" name="rating" value={star} checked={value === star} onChange={() => onChange(star)} />
-                {star === 0 ? '0 sao' : `${star} ★`}
+              <label key={star} className={`reader-star-pill${value === star ? ' reader-star--selected' : ''}`}>
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name="rating"
+                  value={star}
+                  aria-label={`${star} sao`}
+                  checked={value === star}
+                  onChange={() => onChange(star)}
+                />
+                <span aria-hidden="true" className="reader-star-pill__content">
+                  <span>{star}</span>
+                  <LibraryIcon name="star" size={14} filled={value === star} />
+                </span>
               </label>
             ))}
           </fieldset>
@@ -237,7 +249,7 @@ function DocumentDetail({ id, authenticated, currentUser, onLogout }) {
                     {authenticated && viewer && !viewer.isOwner && (
                       <button
                         type="button"
-                        className="reader-button reader-button--subtle"
+                        className={`reader-button ${viewer.reported ? 'reader-button--reported' : 'reader-button--subtle'}`}
                         disabled={Boolean(viewer.reported) || Boolean(pending)}
                         onClick={() => setReportOpen(true)}
                       >
@@ -259,6 +271,13 @@ function DocumentDetail({ id, authenticated, currentUser, onLogout }) {
                     onChange={setSelectedRating} onSubmit={submitRating} busy={!viewer || Boolean(pending)} loginLink={loginLink} />
                   <DocumentComments key={currentUser?.id ?? (authenticated ? 'signed-in' : 'guest')}
                     documentId={id} authenticated={authenticated} loginLink={loginLink} notify={notify} />
+                  <RelatedQuizzesSection
+                    authenticated={authenticated}
+                    documentId={id}
+                    subjectId={document.subjectId}
+                    documentTitle={document.title}
+                    returnTo={`/documents/${id}`}
+                  />
                 </div>
                 <DocumentSidebar document={document} uploader={detail.uploader} relatedDocuments={detail.relatedDocuments} />
               </div>

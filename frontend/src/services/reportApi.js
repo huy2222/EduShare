@@ -4,6 +4,7 @@ export const REPORT_TARGET_LABELS = {
   DOCUMENT: 'tài liệu',
   POST: 'bài viết',
   COMMENT: 'bình luận',
+  QUIZ: 'bộ quiz',
 }
 
 export const REPORT_REASONS = [
@@ -131,12 +132,45 @@ export const REPORT_REASONS_BY_TYPE = {
       hint: 'Nhập mô tả cụ thể để quản trị viên dễ kiểm tra.',
     },
   ],
+  QUIZ: [
+    {
+      value: 'INCORRECT_INFORMATION',
+      label: 'Sai đáp án / kiến thức',
+      hint: 'Câu hỏi hoặc đáp án đúng/giải thích trong bộ quiz bị sai kiến thức.',
+    },
+    {
+      value: 'WRONG_CATEGORY',
+      label: 'Sai môn học / độ khó',
+      hint: 'Gắn nhầm môn học, tài liệu nguồn hoặc mức độ khó.',
+    },
+    {
+      value: 'INAPPROPRIATE_CONTENT',
+      label: 'Nội dung không phù hợp / xúc phạm',
+      hint: 'Câu hỏi hoặc hình ảnh minh họa chứa nội dung phản cảm, công kích.',
+    },
+    {
+      value: 'SPAM_OR_DUPLICATE',
+      label: 'Spam hoặc trùng lặp',
+      hint: 'Bộ quiz rác, nội dung vô nghĩa hoặc tạo trùng lặp nhiều lần.',
+    },
+    {
+      value: 'COPYRIGHT_INFRINGEMENT',
+      label: 'Vi phạm bản quyền',
+      hint: 'Sao chép nguyên văn bộ đề có bản quyền khi chưa được phép.',
+    },
+    {
+      value: 'OTHER',
+      label: 'Lý do khác',
+      hint: 'Nhập mô tả cụ thể để quản trị viên dễ kiểm tra.',
+    },
+  ],
 }
 
 export const REPORT_PLACEHOLDERS_BY_TYPE = {
   DOCUMENT: 'Ví dụ: Trang 5 sai công thức, gắn nhầm môn học hoặc tệp bị thiếu trang…',
   POST: 'Ví dụ: Bài viết quảng cáo bán hàng hoặc chứa thông tin sai về lịch thi…',
   COMMENT: 'Ví dụ: Bình luận dùng lời lẽ công kích cá nhân hoặc gắn liên kết spam…',
+  QUIZ: 'Ví dụ: Câu số 3 chọn sai đáp án đúng hoặc ảnh minh họa không phù hợp…',
 }
 
 export const REPORT_REASON_LABELS = Object.fromEntries(
