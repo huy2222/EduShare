@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -260,5 +261,39 @@ class DocumentServiceTest {
         assertEquals(2, document.getLatestVersion().getVersionNumber());
         assertEquals("documents/v1.pdf", document.getPublishedVersion().getFileUrl());
         assertEquals(false, document.getLatestVersion().isAutoModerationPending());
+        assertEquals("PENDING", result.getStatus());
+        assertNotNull(document.getLatestVersion().getReviewSubmittedAt());
+    }
+
+    @Test
+    void editingRejectedDocumentSubmitsItForReviewWithoutCreatingDraft() throws IOException {
+        User uploader = User.builder().id("user-id").email("student@example.com").build();
+        Subject subject = Subject.builder().id("subject-id").code("INT1301").name("Data Structures").credits(3).build();
+        Document document = Document.builder().id("document-id")
+                .status(org.example.edushare.feature.document.entity.DocumentStatus.UNPUBLISHED)
+                .uploader(uploader).build();
+        DocumentVersion version = DocumentVersion.builder().id("version-id").document(document)
+                .versionNumber(1).title("Old title").subject(subject)
+                .documentType(DocumentType.LECTURE_NOTE).fileUrl("documents/v1.pdf").fileName("v1.pdf")
+                .fileSize(4L).fileType(FileType.PDF).status(DocumentVersionStatus.REJECTED)
+                .scanStatus(ScanStatus.CLEAN).previewStatus(PreviewStatus.NOT_REQUIRED).build();
+        document.setLatestVersion(version);
+        when(documentRepository.findById(document.getId())).thenReturn(Optional.of(document));
+        when(userRepository.findByEmail("student@example.com")).thenReturn(Optional.of(uploader));
+        when(facultyRepository.existsById("faculty-id")).thenReturn(true);
+        when(majorRepository.findByIdAndFacultyId("major-id", "faculty-id"))
+                .thenReturn(Optional.of(Major.builder().id("major-id").build()));
+        when(subjectRepository.findByIdAndMajorId("subject-id", "major-id")).thenReturn(Optional.of(subject));
+        when(versionRepository.saveAndFlush(any(DocumentVersion.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        DocumentEditRequest request = DocumentEditRequest.builder().title("Corrected title")
+                .documentType(DocumentType.LECTURE_NOTE)
+                .facultyId("faculty-id").majorId("major-id").subjectId("subject-id").build();
+        var result = documentService.updateCurrentUserDocument(document.getId(), request, null);
+
+        assertEquals("PENDING", result.getStatus());
+        assertEquals(DocumentVersionStatus.PENDING, version.getStatus());
+        assertNotNull(version.getReviewSubmittedAt());
     }
 }

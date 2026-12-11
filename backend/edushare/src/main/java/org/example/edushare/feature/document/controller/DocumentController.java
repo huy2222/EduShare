@@ -84,7 +84,7 @@ public class DocumentController {
             @RequestPart(value = "file", required = false) MultipartFile file) throws IOException {
         return ApiResponse.<DocumentVersionResponse>builder()
                 .result(documentService.updateCurrentUserDocument(id, request, file))
-                .message("Document version saved as draft")
+                .message("Document submitted for review")
                 .build();
     }
 

@@ -132,6 +132,7 @@
 }
 
 .my-document-footer-copy--pending,
+.my-document-footer-copy--unsubmitted,
 .my-document-footer-copy--rejected {
   color: var(--ed-ink-muted);
 }
