@@ -17,8 +17,12 @@ import "../styles/admin.css";
 import NotificationBell from "../components/NotificationBell";
 
 const AdminDocumentDetailPage = lazy(() => import('./AdminDocumentDetailPage'));
+const AdminPostDetailPage = lazy(() => import('./AdminPostDetailPage'));
+const AdminPostReviewPage = lazy(() => import('./AdminPostReviewPage'));
 const documentListUrl = (state) => state?.filters?.statusFilter
   ? `/admin/documents?status=${encodeURIComponent(state.filters.statusFilter)}` : '/admin/documents';
+const postListUrl = (state) => state?.filters?.statusFilter
+  ? `/admin/posts?status=${encodeURIComponent(state.filters.statusFilter)}` : '/admin/posts';
 
 export default function AdminLayout({
   onLogout,
@@ -72,6 +76,7 @@ export default function AdminLayout({
       </main>
     );
   if (section === "moderation") return <Navigate to="/admin/documents?status=PENDING" replace />;
+  if (section === "postModeration") return <Navigate to="/admin/posts?status=PENDING" replace />;
   if (!adminSections[section] || !allowed(section))
     return (
       <Navigate
@@ -164,7 +169,7 @@ export default function AdminLayout({
           </div>
         </header>
         <main id="admin-main-content" className="admin-main">
-          {section !== "postModeration" && !(section === "documents" && documentId) && <div className="admin-heading">
+          {!(section === "documents" && documentId) && !(section === "posts" && documentId) && <div className="admin-heading">
             <p>Quản trị / {adminSections[section]}</p>
             <h1>{adminSections[section]}</h1>
             <span>
@@ -178,8 +183,6 @@ export default function AdminLayout({
                       ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ tài liệu trong hệ thống"
                       : section === "posts"
                         ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ bài viết trong hệ thống"
-                      : section === "postModeration"
-                        ? "Xem nội dung, kiểm tra tệp đính kèm và xử lý bài viết đang chờ duyệt"
                       : section === "reports"
                         ? "Kiểm tra và xử lý báo cáo vi phạm đối với tài liệu, bài viết và bình luận"
                       : "Quản lý danh mục đào tạo và tổ chức tài liệu học tập"}
@@ -209,10 +212,25 @@ export default function AdminLayout({
               onStatusChange={(value) => navigate(value ? `/admin/documents?status=${encodeURIComponent(value)}` : '/admin/documents', { replace: true, state: null })}
               onOpenDetail={(id, listState) => navigate(`/admin/documents/${id}`, { state: { listState } })}
               onOpenReview={(id, listState) => navigate(`/admin/documents/${id}/review`, { state: { returnTo: location.pathname + location.search, listState } })} />
+          ) : section === "posts" && documentId && action === "review" && !hasPermission(user, 'POST_APPROVE', 'POST_REJECT', 'APPROVE_POST') ? (
+            <Navigate to={`/admin/posts/${documentId}`} replace />
+          ) : section === "posts" && documentId && action === "review" ? (
+            <Suspense fallback={<div role="status">Đang tải phiên kiểm duyệt…</div>}><AdminPostReviewPage key={documentId} id={documentId}
+              permissions={{ canApprove: hasPermission(user, 'POST_APPROVE', 'APPROVE_POST'), canReject: hasPermission(user, 'POST_REJECT', 'APPROVE_POST'), canReviewDocuments: hasPermission(user, 'DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT') }}
+              onExit={() => { const target = location.state?.returnTo || '/admin/posts'; navigate(target, { state: target.startsWith('/admin/posts/') ? { listState: location.state?.listState } : location.state?.listState || {}, replace: true }) }}
+              onFinished={() => navigate(postListUrl(location.state?.listState), { state: location.state?.listState || {}, replace: true })} /></Suspense>
+          ) : section === "posts" && documentId ? (
+            <Suspense fallback={<div role="status">Đang tải chi tiết bài viết…</div>}><AdminPostDetailPage key={documentId} id={documentId}
+              permissions={{ canApprove: hasPermission(user, 'POST_APPROVE', 'APPROVE_POST'), canReject: hasPermission(user, 'POST_REJECT', 'APPROVE_POST'), canHide: hasPermission(user, 'POST_HIDE', 'APPROVE_POST'), canViewDocuments: hasPermission(user, 'DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT'), canSeeReports: hasPermission(user, 'REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE') }}
+              onBack={() => navigate(postListUrl(location.state?.listState), { state: location.state?.listState || {} })}
+              onReview={(id) => navigate(`/admin/posts/${id}/review`, { state: { returnTo: location.pathname, listState: location.state?.listState } })} /></Suspense>
           ) : section === "posts" ? (
-            <AdminPostsPage key="management" mode="management" />
-          ) : section === "postModeration" ? (
-            <AdminPostsPage key="moderation" mode="moderation" />
+            <AdminPostsPage key="management"
+              initialFilters={location.state?.filters || { statusFilter: new URLSearchParams(location.search).get('status') || '' }} restoreScrollY={location.state?.scrollY}
+              permissions={{ canApprove: hasPermission(user, 'POST_APPROVE', 'APPROVE_POST'), canReject: hasPermission(user, 'POST_REJECT', 'APPROVE_POST') }}
+              onStatusChange={(value) => navigate(value ? `/admin/posts?status=${encodeURIComponent(value)}` : '/admin/posts', { replace: true, state: null })}
+              onOpenDetail={(id, listState) => navigate(`/admin/posts/${id}`, { state: { listState } })}
+              onOpenReview={(id, listState) => navigate(`/admin/posts/${id}/review`, { state: { returnTo: location.pathname + location.search, listState } })} />
           ) : section === "reports" ? (
             <AdminReportsPage currentUser={user} />
           ) : section === "users" ? (

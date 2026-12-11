@@ -67,6 +67,17 @@ public class AdminReportController {
                 .result(reportService.reportCountForDocument(id)).build();
     }
 
+    @GetMapping("/posts/{id}")
+    public ApiResponse<List<AdminReportListItemResponse>> postReports(@PathVariable String id) {
+        return ApiResponse.<List<AdminReportListItemResponse>>builder()
+                .result(reportService.reportsForPost(id)).build();
+    }
+
+    @GetMapping("/posts/{id}/count")
+    public ApiResponse<Long> postReportCount(@PathVariable String id) {
+        return ApiResponse.<Long>builder().result(reportService.reportCountForPost(id)).build();
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<AdminReportDetailResponse> detail(@PathVariable String id) {
         return ApiResponse.<AdminReportDetailResponse>builder()

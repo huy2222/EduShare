@@ -35,7 +35,7 @@ public final class PermissionCatalog {
         new Item("DOCUMENT_HIDE", "Ẩn/khôi phục tài liệu", "Tài liệu", "Ẩn hoặc khôi phục hiển thị tài liệu kèm lý do", true),
         new Item("POST_APPROVE", "Phê duyệt bài viết", "Bài viết", "Chuyển bài viết sang trạng thái công khai", true),
         new Item("POST_REJECT", "Từ chối bài viết", "Bài viết", "Từ chối bài viết kèm lý do", true),
-        new Item("POST_HIDE", "Ẩn bài viết", "Bài viết", "Ẩn bài viết đã công khai", true),
+        new Item("POST_HIDE", "Ẩn/khôi phục bài viết", "Bài viết", "Ẩn hoặc khôi phục bài viết kèm lý do", true),
         new Item("APPROVE_POST", "Toàn bộ thao tác kiểm duyệt bài viết", "Quyền gộp tương thích", "Bao gồm phê duyệt, từ chối và ẩn bài viết", true),
         new Item("ACCESS_ROLE_VIEW", "Xem vai trò", "Vai trò và phân quyền", "Xem danh sách vai trò và các quyền đã cấp", true),
         new Item("ACCESS_ROLE_CREATE", "Tạo vai trò", "Vai trò và phân quyền", "Tạo vai trò mới chưa có quyền", true),

@@ -35,6 +35,13 @@ public class AiModerationReport {
     @Column(name = "findings_json", columnDefinition = "TEXT") private String findingsJson;
     @Column(columnDefinition = "TEXT") private String recommendation;
     @Column(name = "scope_json", columnDefinition = "TEXT") private String scopeJson;
+    @Enumerated(EnumType.STRING) @Column(name = "content_status", length = 20) private ModerationStatus contentStatus;
+    @Enumerated(EnumType.STRING) @Column(name = "content_risk_level", length = 20) private ModerationRisk contentRiskLevel;
+    @Column(name = "content_summary", columnDefinition = "TEXT") private String contentSummary;
+    @Column(name = "content_checks_json", columnDefinition = "TEXT") private String contentChecksJson;
+    @Column(name = "content_findings_json", columnDefinition = "TEXT") private String contentFindingsJson;
+    @Column(name = "content_recommendation", columnDefinition = "TEXT") private String contentRecommendation;
+    @Column(name = "content_model_used", length = 100) private String contentModelUsed;
     @Column(columnDefinition = "TEXT") private String limitations;
     @Column(name = "error_message", length = 500) private String errorMessage;
     @Column(name = "input_tokens") private Integer inputTokens;

@@ -4,6 +4,7 @@ import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentVersion;
+import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.notification.entity.Notification;
 import org.example.edushare.feature.notification.entity.NotificationType;
 import org.example.edushare.feature.notification.repository.NotificationRepository;
@@ -100,5 +101,20 @@ class NotificationServiceTest {
         TransactionSynchronizationManager.getSynchronizations()
                 .forEach(synchronization -> synchronization.afterCommit());
         verify(socket).send(org.mockito.ArgumentMatchers.eq(owner.getEmail()), any());
+    }
+
+    @Test
+    void postRejectionNotifiesAuthorWithPostIdAndReason() {
+        Post post = Post.builder().id("post-id").author(owner).build();
+        when(notifications.save(any(Notification.class))).thenAnswer(call -> call.getArgument(0));
+
+        service.notifyPostModerationResult(post, false, "Tài liệu sai: Nội dung không phù hợp");
+
+        ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
+        verify(notifications).save(saved.capture());
+        assertThat(saved.getValue().getType()).isEqualTo(NotificationType.POST_REJECTED);
+        assertThat(saved.getValue().getPostId()).isEqualTo("post-id");
+        assertThat(saved.getValue().getMessage()).contains("Tài liệu sai", "Nội dung không phù hợp");
+        assertThat(saved.getValue().getRecipient()).isSameAs(owner);
     }
 }

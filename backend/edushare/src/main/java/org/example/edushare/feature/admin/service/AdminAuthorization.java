@@ -34,7 +34,13 @@ public class AdminAuthorization {
         return has("APPROVE_POST", switch (action) {
             case APPROVED -> "POST_APPROVE";
             case REJECTED -> "POST_REJECT";
-            case HIDDEN -> "POST_HIDE";
+            case HIDDEN, RESTORED -> "POST_HIDE";
         });
+    }
+
+    public boolean postReviewDecision(org.example.edushare.feature.post.entity.PostReviewDecision.Decision decision) {
+        if (decision == null) return false;
+        return has("APPROVE_POST", decision == org.example.edushare.feature.post.entity.PostReviewDecision.Decision.ACCEPTED
+                ? "POST_APPROVE" : "POST_REJECT");
     }
 }

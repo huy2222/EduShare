@@ -254,7 +254,7 @@ export function NotificationsPage({ authenticated = false, currentUser, onLogout
 
   const display = (notification) => {
     const pending = notification.type === 'DOCUMENT_PENDING_REVIEW'
-    const rejected = ['DOCUMENT_REJECTED', 'DOCUMENT_REJECTED_VIRUS'].includes(notification.type)
+    const rejected = ['DOCUMENT_REJECTED', 'DOCUMENT_REJECTED_VIRUS', 'POST_REJECTED'].includes(notification.type)
     return {
       type: pending ? 'update' : rejected ? 'warning' : 'approved',
     }

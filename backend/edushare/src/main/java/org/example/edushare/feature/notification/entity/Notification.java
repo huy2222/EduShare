@@ -54,6 +54,9 @@ public class Notification {
     @Column(name = "document_id")
     private String documentId;
 
+    @Column(name = "post_id")
+    private String postId;
+
     @Column(name = "is_read", nullable = false)
     @Builder.Default
     private boolean read = false;

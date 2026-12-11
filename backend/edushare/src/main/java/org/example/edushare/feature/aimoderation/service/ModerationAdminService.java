@@ -10,6 +10,7 @@ import org.example.edushare.feature.aimoderation.entity.AiModerationReport;
 import org.example.edushare.feature.aimoderation.repository.AiModerationReportRepository;
 import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.post.repository.PostRepository;
+import org.example.edushare.feature.post.repository.PostVersionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
@@ -17,6 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class ModerationAdminService {
     private final PostRepository posts;
+    private final PostVersionRepository postVersions;
     private final DocumentRepository documents;
     private final AiModerationReportRepository reports;
     private final AiModerationDocumentResultRepository results;
@@ -25,11 +27,11 @@ public class ModerationAdminService {
     private final ModerationSettings settings;
     private final ObjectMapper mapper;
 
-    public ModerationAdminService(PostRepository posts, DocumentRepository documents,
+    public ModerationAdminService(PostRepository posts, PostVersionRepository postVersions, DocumentRepository documents,
             AiModerationReportRepository reports, AiModerationDocumentResultRepository results,
             ModerationSnapshotService snapshots, ModerationQueueService queue,
             ModerationSettings settings, ObjectMapper mapper) {
-        this.posts = posts; this.documents = documents; this.reports = reports;
+        this.posts = posts; this.postVersions = postVersions; this.documents = documents; this.reports = reports;
         this.results = results; this.snapshots = snapshots; this.queue = queue;
         this.settings = settings; this.mapper = mapper;
     }
@@ -55,6 +57,18 @@ public class ModerationAdminService {
         return reports.findByDocumentVersionIdOrderByCreatedAtDesc(version.getId()).stream()
                 .filter(item -> item.getSnapshotHash().equals(fingerprint))
                 .findFirst().map(this::toResponse).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public ModerationReportResponse postReport(String postId, String reportId) {
+        posts.findDetailedById(postId).orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        var report = reports.findById(reportId).orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST));
+        boolean belongs = postVersions.findAllByPostIdOrderByVersionNumberDesc(postId).stream()
+                .anyMatch(version -> version.getId().equals(report.getPostVersionId())
+                        || version.getDocuments().stream().anyMatch(link -> link.getDocumentVersion() != null
+                                && link.getDocumentVersion().getId().equals(report.getDocumentVersionId())));
+        if (!belongs) throw new AppException(ErrorCode.INVALID_REQUEST);
+        return toResponse(report);
     }
 
     @Transactional
@@ -96,7 +110,12 @@ public class ModerationAdminService {
                 parse(report.getChecksJson()), parse(report.getFindingsJson()),
                 report.getRecommendation(), parse(report.getScopeJson()), report.getLimitations(),
                 report.getErrorMessage(), report.getInputTokens(), report.getOutputTokens(),
-                report.getProcessingMillis(), report.getCreatedAt(), report.getUpdatedAt(), items);
+                report.getProcessingMillis(), report.getCreatedAt(), report.getUpdatedAt(), items,
+                report.getContentStatus() == null ? null
+                        : new ModerationReportResponse.ContentResult(report.getContentStatus(),
+                        report.getContentRiskLevel(), report.getContentSummary(),
+                        parse(report.getContentChecksJson()), parse(report.getContentFindingsJson()),
+                        report.getContentRecommendation(), report.getContentModelUsed()));
     }
 
     private Object parse(String json) { return json == null ? null : mapper.readValue(json, Object.class); }

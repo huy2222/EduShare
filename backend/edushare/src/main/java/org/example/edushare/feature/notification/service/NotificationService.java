@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.notification.dto.NotificationResponse;
 import org.example.edushare.feature.notification.entity.Notification;
 import org.example.edushare.feature.notification.entity.NotificationType;
@@ -97,13 +98,29 @@ public class NotificationService {
                 document.getId());
     }
 
+    @Transactional
+    public void notifyPostModerationResult(Post post, boolean approved, String reason) {
+        String message = approved
+                ? "Bài viết của bạn đã được phê duyệt và công khai trên hệ thống."
+                : "Bài viết của bạn đã bị từ chối. Lý do: " + reason;
+        create(post.getAuthor(), approved ? NotificationType.POST_APPROVED : NotificationType.POST_REJECTED,
+                approved ? "Bài viết đã được phê duyệt" : "Bài viết đã bị từ chối",
+                message, null, post.getId());
+    }
+
     private void create(User recipient, NotificationType type, String title, String message, String documentId) {
+        create(recipient, type, title, message, documentId, null);
+    }
+
+    private void create(User recipient, NotificationType type, String title, String message,
+                        String documentId, String postId) {
         Notification saved = notificationRepository.save(Notification.builder()
                 .recipient(recipient)
                 .type(type)
                 .title(title)
                 .message(message)
                 .documentId(documentId)
+                .postId(postId)
                 .build());
         NotificationResponse response = NotificationResponse.from(saved);
         Runnable publish = () -> webSocketHandler.send(recipient.getEmail(), response);
