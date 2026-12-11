@@ -18,9 +18,10 @@ const stats = {
   resolved: 4,
   dismissed: 2,
   total: 10,
-  documentCount: 5,
+  documentCount: 4,
   postCount: 3,
   commentCount: 2,
+  quizCount: 1,
 }
 
 const sampleReport = {
@@ -145,5 +146,83 @@ describe('AdminReportsPage', () => {
     expect(await screen.findByText(/chỉ có quyền xem/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Xác nhận ẩn tài liệu' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Từ chối báo cáo' })).not.toBeInTheDocument()
+  })
+
+  it('displays reported quiz questions and allows hiding a reported quiz', async () => {
+    const quizReport = {
+      ...sampleReport,
+      id: 'rep-quiz-1',
+      targetType: 'QUIZ',
+      targetId: 'quiz-1',
+      targetTitle: 'Quiz Java Chương 1',
+      targetContext: 'IT101 · Lập trình Java',
+      openReportCount: 1,
+    }
+    const quizDetail = {
+      ...quizReport,
+      quiz: {
+        id: 'quiz-1',
+        title: 'Quiz Java Chương 1',
+        description: 'Ôn tập OOP',
+        subjectCode: 'IT101',
+        subjectName: 'Lập trình Java',
+        facultyName: 'CNTT',
+        difficulty: 'BASIC',
+        visibility: 'PUBLIC',
+        status: 'PUBLISHED',
+        questionCount: 1,
+        attemptCount: 4,
+        questions: [
+          {
+            id: 'q1',
+            orderIndex: 0,
+            questionType: 'SINGLE_CHOICE',
+            content: '1 + 1 bằng mấy?',
+            explanation: 'Phép cộng cơ bản',
+            points: 1,
+            options: [
+              { id: 'o1', content: '3', correct: true },
+              { id: 'o2', content: '2', correct: false },
+            ],
+          },
+        ],
+      },
+      relatedOpenReports: [],
+    }
+    api.getAdminReports.mockResolvedValue({
+      result: { items: [quizReport], page: 0, size: 10, totalElements: 1 },
+    })
+    api.getAdminReport.mockResolvedValue({ result: quizDetail })
+    api.resolveAdminReport.mockResolvedValue({
+      result: {
+        ...quizDetail,
+        status: 'RESOLVED',
+        resolutionAction: 'HIDE_TARGET',
+        resolutionNote: 'Đáp án sai.',
+        quiz: { ...quizDetail.quiz, status: 'HIDDEN', hiddenReason: 'Đáp án sai.' },
+      },
+    })
+
+    render(<AdminReportsPage currentUser={{ roles: ['ADMIN'] }} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem & xử lý' }))
+    expect(await screen.findByText('1 + 1 bằng mấy?')).toBeInTheDocument()
+    expect(screen.getByText('Đáp án đúng')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận ẩn bộ quiz' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Xác nhận ẩn bộ quiz' })
+    fireEvent.change(within(dialog).getByLabelText(/Ghi chú xử lý/), {
+      target: { value: 'Đáp án sai.' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận ẩn' }))
+
+    await waitFor(() =>
+      expect(api.resolveAdminReport).toHaveBeenCalledWith('rep-quiz-1', {
+        action: 'HIDE_TARGET',
+        resolutionNote: 'Đáp án sai.',
+        closeOtherOpenReports: true,
+      }),
+    )
+    expect(await screen.findByText('Đã xác nhận vi phạm và ẩn bộ quiz.')).toBeInTheDocument()
   })
 })

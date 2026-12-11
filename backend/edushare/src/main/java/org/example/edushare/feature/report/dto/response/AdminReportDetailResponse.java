@@ -9,6 +9,10 @@ import org.example.edushare.feature.document.entity.PreviewStatus;
 import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostVersion;
+import org.example.edushare.feature.quiz.QuizImageUrls;
+import org.example.edushare.feature.quiz.entity.Quiz;
+import org.example.edushare.feature.quiz.entity.QuizQuestion;
+import org.example.edushare.feature.quiz.service.QuizSupport;
 import org.example.edushare.feature.report.entity.ContentReport;
 import org.example.edushare.feature.report.entity.ReportReason;
 import org.example.edushare.feature.report.entity.ReportResolutionAction;
@@ -43,6 +47,7 @@ public record AdminReportDetailResponse(
         DocumentSnapshot document,
         PostSnapshot post,
         CommentSnapshot comment,
+        QuizSnapshot quiz,
         List<RelatedReportItem> relatedOpenReports
 ) {
     public record DocumentSnapshot(
@@ -101,6 +106,40 @@ public record AdminReportDetailResponse(
     ) {
     }
 
+    public record QuizOptionSnapshot(String id, String content, boolean correct) {
+    }
+
+    public record QuizQuestionSnapshot(
+            String id,
+            int orderIndex,
+            String questionType,
+            String content,
+            String explanation,
+            String imageUrl,
+            String imageAlt,
+            int points,
+            List<QuizOptionSnapshot> options
+    ) {
+    }
+
+    public record QuizSnapshot(
+            String id,
+            String title,
+            String description,
+            String subjectCode,
+            String subjectName,
+            String facultyName,
+            String difficulty,
+            String visibility,
+            String status,
+            int questionCount,
+            long attemptCount,
+            String hiddenReason,
+            LocalDateTime createdAt,
+            List<QuizQuestionSnapshot> questions
+    ) {
+    }
+
     public record RelatedReportItem(
             String id,
             String reporterName,
@@ -117,6 +156,15 @@ public record AdminReportDetailResponse(
             List<ContentReport> relatedOpenReports,
             long openReportCount
     ) {
+        return from(report, relatedOpenReports, openReportCount, List.of());
+    }
+
+    public static AdminReportDetailResponse from(
+            ContentReport report,
+            List<ContentReport> relatedOpenReports,
+            long openReportCount,
+            List<QuizSupport.QuestionWithOptions> quizQuestions
+    ) {
         User targetAuthor = AdminReportListItemResponse.resolveTargetAuthor(report);
         DocumentSnapshot docSnapshot = report.getTargetType() == ReportTargetType.DOCUMENT
                 ? toDocumentSnapshot(report.getDocument(), report.getDocumentVersion())
@@ -126,6 +174,9 @@ public record AdminReportDetailResponse(
                 : null;
         CommentSnapshot commentSnapshot = report.getTargetType() == ReportTargetType.COMMENT
                 ? toCommentSnapshot(report.getComment())
+                : null;
+        QuizSnapshot quizSnapshot = report.getTargetType() == ReportTargetType.QUIZ
+                ? toQuizSnapshot(report.getQuiz(), quizQuestions)
                 : null;
 
         return new AdminReportDetailResponse(
@@ -151,6 +202,7 @@ public record AdminReportDetailResponse(
                 docSnapshot,
                 postSnapshot,
                 commentSnapshot,
+                quizSnapshot,
                 relatedOpenReports.stream()
                         .map(item -> new RelatedReportItem(
                                 item.getId(),
@@ -255,6 +307,52 @@ public record AdminReportDetailResponse(
                 doc == null ? null : doc.getId(),
                 doc == null ? null : doc.getTitle(),
                 subject == null ? null : subject.getCode()
+        );
+    }
+
+    private static QuizSnapshot toQuizSnapshot(Quiz quiz, List<QuizSupport.QuestionWithOptions> quizQuestions) {
+        if (quiz == null) {
+            return null;
+        }
+        var subject = quiz.getSubject();
+        var faculty = subject != null ? subject.getFaculty() : null;
+        List<QuizQuestionSnapshot> questions = (quizQuestions == null ? List.<QuizSupport.QuestionWithOptions>of() : quizQuestions)
+                .stream()
+                .map(entry -> {
+                    QuizQuestion q = entry.question();
+                    String uploadId = q.getImageUpload() != null ? q.getImageUpload().getId() : null;
+                    List<QuizOptionSnapshot> opts = entry.options().stream()
+                            .map(opt -> new QuizOptionSnapshot(opt.getId(), opt.getContent(), opt.isCorrect()))
+                            .toList();
+                    return new QuizQuestionSnapshot(
+                            q.getId(),
+                            q.getOrderIndex(),
+                            q.getQuestionType().name(),
+                            q.getContent(),
+                            q.getExplanation(),
+                            QuizImageUrls.forUpload(uploadId),
+                            q.getImageAlt(),
+                            q.getPoints(),
+                            opts
+                    );
+                })
+                .toList();
+
+        return new QuizSnapshot(
+                quiz.getId(),
+                quiz.getTitle(),
+                quiz.getDescription(),
+                subject == null ? null : subject.getCode(),
+                subject == null ? null : subject.getName(),
+                faculty == null ? null : faculty.getName(),
+                quiz.getDifficulty().name(),
+                quiz.getVisibility().name(),
+                quiz.getStatus().name(),
+                quiz.getQuestionCount(),
+                quiz.getAttemptCount(),
+                quiz.getHiddenReason(),
+                quiz.getCreatedAt(),
+                questions
         );
     }
 }

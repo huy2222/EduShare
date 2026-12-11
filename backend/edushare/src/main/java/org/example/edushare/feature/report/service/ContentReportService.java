@@ -22,6 +22,11 @@ import org.example.edushare.feature.post.entity.PostVersion;
 import org.example.edushare.feature.post.entity.PostVisibility;
 import org.example.edushare.feature.post.repository.PostModerationRepository;
 import org.example.edushare.feature.post.repository.PostRepository;
+import org.example.edushare.feature.quiz.entity.Quiz;
+import org.example.edushare.feature.quiz.entity.QuizStatus;
+import org.example.edushare.feature.quiz.entity.QuizVisibility;
+import org.example.edushare.feature.quiz.repository.QuizRepository;
+import org.example.edushare.feature.quiz.service.QuizSupport;
 import org.example.edushare.feature.report.dto.request.CreateReportRequest;
 import org.example.edushare.feature.report.dto.request.ResolveReportRequest;
 import org.example.edushare.feature.report.dto.response.AdminReportDetailResponse;
@@ -70,6 +75,8 @@ public class ContentReportService {
     private final PostRepository postRepository;
     private final PostModerationRepository postModerationRepository;
     private final DocumentCommentRepository commentRepository;
+    private final QuizRepository quizRepository;
+    private final QuizSupport quizSupport;
     private final UserRepository userRepository;
     private final DocumentPreviewService documentPreviewService;
     private final R2StorageService storageService;
@@ -135,6 +142,17 @@ public class ContentReportService {
                 builder.comment(comment);
                 builder.document(comment.getDocument());
             }
+            case QUIZ -> {
+                Quiz quiz = quizRepository.findDetailedById(targetId, QuizStatus.DELETED)
+                        .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+                if (quiz.getStatus() != QuizStatus.PUBLISHED || quiz.getVisibility() != QuizVisibility.PUBLIC) {
+                    throw new AppException(ErrorCode.QUIZ_NOT_FOUND);
+                }
+                if (quiz.getCreator().getId().equals(reporter.getId())) {
+                    throw new AppException(ErrorCode.REPORT_SELF_FORBIDDEN);
+                }
+                builder.quiz(quiz);
+            }
         }
 
         return ReportSubmissionResponse.from(reportRepository.save(builder.build()));
@@ -185,7 +203,8 @@ public class ContentReportService {
                 reportRepository.count(),
                 reportRepository.countByTargetType(ReportTargetType.DOCUMENT),
                 reportRepository.countByTargetType(ReportTargetType.POST),
-                reportRepository.countByTargetType(ReportTargetType.COMMENT)
+                reportRepository.countByTargetType(ReportTargetType.COMMENT),
+                reportRepository.countByTargetType(ReportTargetType.QUIZ)
         );
     }
 
@@ -339,6 +358,16 @@ public class ContentReportService {
                     commentRepository.save(comment);
                 }
             }
+            case QUIZ -> {
+                Quiz quiz = report.getQuiz();
+                if (quiz == null) {
+                    throw new AppException(ErrorCode.QUIZ_NOT_FOUND);
+                }
+                if (quiz.getStatus() != QuizStatus.HIDDEN && quiz.getStatus() != QuizStatus.DELETED) {
+                    quiz.hide(moderator, note);
+                    quizRepository.save(quiz);
+                }
+            }
         }
     }
 
@@ -348,7 +377,11 @@ public class ContentReportService {
         List<ContentReport> related = openForTarget.stream()
                 .filter(item -> !item.getId().equals(report.getId()))
                 .toList();
-        return AdminReportDetailResponse.from(report, related, openForTarget.size());
+        List<QuizSupport.QuestionWithOptions> quizQuestions =
+                report.getTargetType() == ReportTargetType.QUIZ && report.getQuiz() != null
+                        ? quizSupport.loadQuestionsWithOptions(report.getQuiz().getId())
+                        : List.of();
+        return AdminReportDetailResponse.from(report, related, openForTarget.size(), quizQuestions);
     }
 
     private ContentReport findDetailedReport(String reportId) {
