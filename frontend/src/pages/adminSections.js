@@ -4,6 +4,7 @@ export const adminSections = {
   moderation: "Kiểm duyệt tài liệu",
   posts: "Quản lý bài viết",
   postModeration: "Kiểm duyệt bài viết",
+  reports: "Báo cáo vi phạm",
   users: "Quản lý người dùng",
   faculties: "Khoa & ngành",
   subjects: "Quản lý môn học",

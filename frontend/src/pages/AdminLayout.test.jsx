@@ -25,6 +25,12 @@ vi.mock('../services/adminApi', () => ({
   getModerationDocumentPreview: vi.fn(),
   exportModerationDocuments: vi.fn(),
   moderateDocument: vi.fn(),
+  getAdminReports: vi.fn(),
+  getAdminReportStats: vi.fn(),
+  getAdminReport: vi.fn(),
+  getAdminReportPreview: vi.fn(),
+  startAdminReportReview: vi.fn(),
+  resolveAdminReport: vi.fn(),
 }))
 
 const pageResponse = (items) =>
@@ -501,5 +507,19 @@ describe('Admin workspace', () => {
       'Khoa còn môn học.',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('exposes the report management route only to authorized roles', async () => {
+    getCurrentUser.mockResolvedValue({
+      result: { id: 'mod', fullName: 'Mod', roles: ['MODERATOR'], permissions: ['REPORT_VIEW'] },
+    })
+    api.getAdminReports.mockResolvedValue({ result: { items: [], totalElements: 0 } })
+    api.getAdminReportStats.mockResolvedValue({
+      result: { pending: 0, inReview: 0, resolved: 0, dismissed: 0, documentCount: 0, postCount: 0, commentCount: 0 },
+    })
+
+    open('/admin/reports')
+    expect(await screen.findByRole('heading', { name: 'Báo cáo vi phạm' })).toBeInTheDocument()
+    await waitFor(() => expect(api.getAdminReports).toHaveBeenCalled())
   })
 })

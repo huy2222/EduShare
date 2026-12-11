@@ -7,15 +7,18 @@ import { getFeedPosts, getMyFeedPosts } from '../services/postApi'
 import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
 import PortalFooter from '../components/PortalFooter'
 import Toast, { useToast } from '../components/Toast'
+import ReportModal from '../components/ReportModal'
 import '../styles/feed.css'
 
 function Icon({ name, size = 18 }) {
+  const filledIcons = new Set(['likeFilled', 'bookmarkFilled'])
   const paths = {
     feed: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h4M7 12h10M7 16h7" /></>,
     post: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h5M8 17h8" /></>,
     book: <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" /></>,
     file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M8 13h8M8 17h6" /></>,
     bookmark: <path d="M6 3h12v18l-6-4-6 4Z" />,
+    bookmarkFilled: <path d="M6 3h12v18l-6-4-6 4V3Z" />,
     users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
     image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></>,
     paperclip: <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />,
@@ -23,43 +26,88 @@ function Icon({ name, size = 18 }) {
     globe: <><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" /></>,
     more: <><circle cx="5" cy="12" r="1" fill="currentColor" /><circle cx="12" cy="12" r="1" fill="currentColor" /><circle cx="19" cy="12" r="1" fill="currentColor" /></>,
     like: <path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z" />,
+    likeFilled: <path d="M7 10v12H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h3Zm2 12V10l3.7-7.4A1.5 1.5 0 0 1 15.5 3.3L14.5 9h5.3a2.2 2.2 0 0 1 2.1 2.8l-2.1 8A2.2 2.2 0 0 1 17.7 22H9Z" />,
     comment: <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />,
     share: <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.59 13.51 6.83 3.98M15.41 6.51 8.59 10.49" /></>,
     send: <><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>,
     download: <><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 21h14" /></>,
     fire: <path d="M12 22c4.4 0 8-3.4 8-7.8 0-3.1-1.7-5.9-4.7-8.5.1 2.2-1 3.8-2.5 4.5.2-3.7-2-6.4-5.2-8.2.2 3.6-3.6 6.2-3.6 11.9C4 18.4 7.6 22 12 22Z" />,
     chevron: <path d="m9 18 6-6-6-6" />,
+    chevronLeft: <path d="m15 18-6-6 6-6" />,
     check: <path d="m5 12 4 4L19 6" />,
     close: <><path d="m18 6-12 12" /><path d="m6 6 12 12" /></>,
     plus: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
     trash: <><path d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6" /></>,
     collapse: <path d="m18 15-6-6-6 6" />,
     expand: <path d="m6 9 6 6 6-6" />,
+    flag: <><path d="M4 21V4" /><path d="M4 4h12l-1.5 4L16 12H4" /></>,
   }
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
+  const isFilled = filledIcons.has(name)
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={isFilled ? 'currentColor' : 'none'}
+      stroke={isFilled ? 'none' : 'currentColor'}
+      strokeWidth={isFilled ? undefined : '2'}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths[name]}
+    </svg>
+  )
 }
 
-function Avatar({ initials, tone = 'blue', online = false, size = 'normal' }) {
-  return <span className={`feed-avatar feed-avatar--${tone} feed-avatar--${size}`}><span>{initials}</span>{online && <i aria-label="Đang trực tuyến" />}</span>
+function getInitials(name) {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return 'A'
+  if (words.length === 1) return words[0].slice(0, 1).toUpperCase()
+  return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase()
+}
+
+const AVATAR_TONES = ['fb-blue', 'fb-indigo', 'fb-teal', 'fb-emerald', 'fb-amber', 'fb-rose']
+
+function getAvatarTone(name) {
+  const text = String(name || '').trim()
+  if (!text) return 'fb-blue'
+  let sum = 0
+  for (let index = 0; index < text.length; index += 1) {
+    sum += text.charCodeAt(index)
+  }
+  return AVATAR_TONES[sum % AVATAR_TONES.length]
+}
+
+function Avatar({ initials, tone = 'fb-blue', online = false, size = 'normal' }) {
+  return (
+    <span className={`feed-avatar feed-avatar--${tone} feed-avatar--${size}`}>
+      <span className="feed-avatar__text">{initials}</span>
+      {online && <i className="feed-avatar__status" aria-label="Đang trực tuyến" />}
+    </span>
+  )
 }
 
 function LeftSidebar({ userName, userSubtitle, activeView }) {
   const isMyPosts = activeView === 'mine'
   return <aside className="feed-sidebar feed-sidebar--left" aria-label="Điều hướng bảng tin">
-    <section className="feed-profile-card">
-      <Avatar initials={(userName || 'A').slice(0, 1).toUpperCase()} online />
-      <div><strong>{userName}</strong><span>{userSubtitle}</span></div>
-    </section>
+    <Link className="feed-profile-card" to="/profile">
+      <Avatar initials={getInitials(userName)} tone={getAvatarTone(userName)} online />
+      <div className="feed-profile-card__info">
+        <strong>{userName}</strong>
+        <span className="feed-profile-card__sub">{userSubtitle}</span>
+      </div>
+    </Link>
     <nav className="feed-side-nav">
-      <Link className={!isMyPosts ? 'is-active' : ''} aria-current={!isMyPosts ? 'page' : undefined} to="/feed"><Icon name="feed" /> Bảng tin chung</Link>
-      <Link className={isMyPosts ? 'is-active' : ''} aria-current={isMyPosts ? 'page' : undefined} to="/feed?view=mine"><Icon name="post" /> Bài viết của tôi</Link>
-      <Link to="/subjects"><Icon name="book" /> Danh mục môn học</Link>
-      <Link to="/my-documents"><Icon name="file" /> Tài liệu của tôi</Link>
-      <Link to="/favorites"><Icon name="bookmark" /> Tài liệu yêu thích</Link>
-      <Link to="/my-posts"><Icon name="users" /> Quản lý bài viết</Link>
+      <Link className={!isMyPosts ? 'is-active' : ''} aria-current={!isMyPosts ? 'page' : undefined} to="/feed"><span className="feed-nav-icon feed-nav-icon--blue"><Icon name="feed" size={17} /></span> Bảng tin chung</Link>
+      <Link className={isMyPosts ? 'is-active' : ''} aria-current={isMyPosts ? 'page' : undefined} to="/feed?view=mine"><span className="feed-nav-icon feed-nav-icon--sky"><Icon name="post" size={17} /></span> Bài viết của tôi</Link>
+      <Link to="/subjects"><span className="feed-nav-icon feed-nav-icon--teal"><Icon name="book" size={17} /></span> Danh mục môn học</Link>
+      <Link to="/my-documents"><span className="feed-nav-icon feed-nav-icon--orange"><Icon name="file" size={17} /></span> Tài liệu của tôi</Link>
+      <Link to="/favorites"><span className="feed-nav-icon feed-nav-icon--purple"><Icon name="bookmark" size={17} /></span> Tài liệu yêu thích</Link>
+      <Link to="/my-posts"><span className="feed-nav-icon feed-nav-icon--green"><Icon name="users" size={17} /></span> Quản lý bài viết</Link>
     </nav>
     <section className="feed-subjects-card">
-      <header><strong>Thao tác nhanh</strong><Link to="/explore">Tất cả</Link></header>
+      <header><strong>Lối tắt của bạn</strong><Link to="/explore">Tất cả</Link></header>
       <div>
         <Link to="/upload">
           <span className="feed-subject-icon feed-subject-icon--blue"><Icon name="plus" size={16} /></span>
@@ -81,7 +129,7 @@ function LeftSidebar({ userName, userSubtitle, activeView }) {
 function Composer({ userName, onOpen }) {
   return <section className="feed-composer">
     <div className="feed-composer__entry">
-      <Avatar initials={(userName || 'A').slice(0, 1).toUpperCase()} />
+      <Avatar initials={getInitials(userName)} tone={getAvatarTone(userName)} />
       <button className="feed-composer__prompt" onClick={() => onOpen('base')} type="button">{userName}, bạn đang thắc mắc hay muốn chia sẻ tài liệu gì?</button>
     </div>
     <div className="feed-composer__actions">
@@ -292,7 +340,7 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
       <form onSubmit={submit}>
         <div className="post-composer-modal__body">
           <div className="post-composer-author">
-            <Avatar initials={(userName || 'A').slice(0, 1).toUpperCase()} />
+            <Avatar initials={getInitials(userName)} tone={getAvatarTone(userName)} />
             <div><strong>{userName}</strong><label><span className="sr-only">Quyền riêng tư bài viết</span><Icon name="globe" size={12} /><select value={visibility} onChange={(event) => setVisibility(event.target.value)}><option>Công khai sinh viên</option><option>Chỉ người theo dõi</option><option>Chỉ mình tôi</option></select></label></div>
           </div>
           <label className="post-composer-content"><span className="sr-only">Nội dung bài viết</span><textarea autoFocus value={content} onChange={(event) => setContent(event.target.value)} placeholder="Bạn đang thắc mắc hay muốn chia sẻ tài liệu gì?" rows="4" /></label>
@@ -348,50 +396,232 @@ function PostComposerModal({ mode, userName, onClose, onSubmit }) {
   </div>
 }
 
-function PostCard({ post, userInitial }) {
+function PostCard({ post, userInitial, currentUser, reported = false, onReport, onShare }) {
   const [liked, setLiked] = useState(false)
   const [saved, setSaved] = useState(false)
   const [showComments, setShowComments] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState(null)
+  const menuRef = useRef(null)
   const [comment, setComment] = useState('')
   const [comments, setComments] = useState([])
+  const images = post.images || []
+
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const handlePointerDown = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false)
+      }
+    }
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [menuOpen])
+
+  useEffect(() => {
+    if (lightboxIndex === null) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setLightboxIndex(null)
+      if (event.key === 'ArrowRight' && images.length > 1) {
+        setLightboxIndex((index) => (index === null ? null : (index + 1) % images.length))
+      }
+      if (event.key === 'ArrowLeft' && images.length > 1) {
+        setLightboxIndex((index) => (index === null ? null : (index - 1 + images.length) % images.length))
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [lightboxIndex, images.length])
+
+  const isOwner = Boolean(post.authorId && currentUser?.id && post.authorId === currentUser.id)
   const addComment = (event) => {
     event.preventDefault()
     if (!comment.trim()) return
-    setComments((items) => [...items, { author: 'Nguyễn Văn An', text: comment.trim() }])
+    setComments((items) => [...items, { author: currentUser?.fullName || 'Nguyễn Văn An', text: comment.trim() }])
     setComment('')
     setShowComments(true)
   }
-  const subjectLabel = post.subject || 'Bảng tin chung'
-  const images = post.images || []
+  const subjectLabel = post.subject && post.subject !== 'Bảng tin chung' ? post.subject : ''
+  const visibleImages = images.slice(0, 4)
   const documents = post.documents || []
   const reactionCount = Number(post.reactions || 0) + (liked ? 1 : 0)
   const commentCount = Number(post.comments || 0) + comments.length
   const shareCount = Number(post.shares || 0)
   const saveCount = Number(post.saves || 0) + (saved ? 1 : 0)
+  const authorName = post.author || 'Thành viên EduShare'
+  const authorInitials = post.authorInitial || post.initials || getInitials(post.author) || userInitial
+  const authorTone = getAvatarTone(authorName)
+  const activeUserName = currentUser?.fullName || 'Nguyễn Văn An'
+
   return <article className="feed-post">
     <header className="feed-post__header">
-      <Link className="feed-post__author-link" to={`/feed/profile/${post.authorSlug || 'member'}`}><Avatar initials={post.authorInitial || post.initials || userInitial} /></Link>
-      <div>
-        <strong className="feed-post__context"><Link to={post.subjectId ? `/subjects/${post.subjectId}` : '/subjects'}>{subjectLabel}</Link></strong>
-        <span className="feed-post__meta"><Link className="feed-post__meta-author" to={`/feed/profile/${post.authorSlug || 'member'}`}>{post.author || 'Thành viên EduShare'}</Link> · {formatPostTime(post.createdAt)}</span>
-        <small><Icon name="globe" size={11} /> {post.audience || 'Công khai sinh viên'}</small>
+      <Link className="feed-post__author-link" to={`/feed/profile/${post.authorSlug || 'member'}`}><Avatar initials={authorInitials} tone={authorTone} /></Link>
+      <div className="feed-post__identity">
+        <div className="feed-post__author-row">
+          <Link className="feed-post__author-name" to={`/feed/profile/${post.authorSlug || 'member'}`}>{authorName}</Link>
+          {subjectLabel && (
+            <>
+              <span className="feed-post__subject-sep" aria-hidden="true">▸</span>
+              <Link className="feed-post__subject-tag" to={post.subjectId ? `/subjects/${post.subjectId}` : '/subjects'}>{subjectLabel}</Link>
+            </>
+          )}
+        </div>
+        <div className="feed-post__submeta">
+          <time className="feed-post__time">{formatPostTime(post.createdAt)}</time>
+          <span className="feed-post__dot" aria-hidden="true">·</span>
+          <span className="feed-post__audience"><Icon name="globe" size={12} /> {post.audience || 'Công khai sinh viên'}</span>
+        </div>
       </div>
-      <button className="feed-icon-button" type="button" aria-label="Tùy chọn bài viết"><Icon name="more" /></button>
+      <div className="feed-post__menu-wrap" ref={menuRef}>
+        <button
+          className="feed-icon-button"
+          type="button"
+          aria-label="Tùy chọn bài viết"
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <Icon name="more" />
+        </button>
+        {menuOpen && (
+          <div className="feed-post__menu" role="menu">
+            {isOwner ? (
+              <Link
+                className="feed-post__menu-item"
+                role="menuitem"
+                to={`/my-posts/${post.id}`}
+                onClick={() => setMenuOpen(false)}
+              >
+                <Icon name="post" size={15} />
+                <span>Quản lý bài viết</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="feed-post__menu-item is-danger"
+                role="menuitem"
+                disabled={reported}
+                onClick={() => {
+                  setMenuOpen(false)
+                  onReport?.(post)
+                }}
+              >
+                <Icon name="flag" size={15} />
+                <span>{reported ? 'Đã báo cáo bài viết' : 'Báo cáo bài viết'}</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </header>
     {(post.content || post.question) && <div className="feed-post__copy">{post.content && <p>{post.content}</p>}{post.question && <div className="feed-question"><Icon name="question" /><span><small>Câu hỏi thảo luận</small><strong>{post.question}</strong></span></div>}</div>}
-    {images.length > 0 && <div className={`feed-post-images feed-post-images--${Math.min(images.length, 4)}`}>{images.map((image, index) => <img key={image.id || image.imageUrl || index} src={image.imageUrl} alt={`Ảnh đính kèm ${index + 1}`} loading="lazy" />)}</div>}
+    {visibleImages.length > 0 && (
+      <div className={`feed-post-images feed-post-images--${Math.min(images.length, 4)}`}>
+        {visibleImages.map((image, index) => (
+          <button
+            key={image.id || image.imageUrl || index}
+            type="button"
+            className="feed-post-images__tile"
+            onClick={() => setLightboxIndex(index)}
+            aria-label={`Xem ảnh ${index + 1}`}
+          >
+            <img src={image.imageUrl} alt={`Ảnh đính kèm ${index + 1}`} loading="lazy" />
+            {images.length > 4 && index === 3 && (
+              <span className="feed-post-images__more">+{images.length - 4}</span>
+            )}
+          </button>
+        ))}
+      </div>
+    )}
     {documents.length > 0 && <section className="feed-post-uploads" aria-label="Tài liệu đính kèm"><header><span><Icon name="paperclip" size={15} /></span><strong>Tài liệu đính kèm</strong><small>{documents.length} tệp</small></header>{documents.map((document) => { const fileType = getDocumentType(document); const metadata = [fileType, Number.isFinite(Number(document.fileSize)) ? formatFileSize(Number(document.fileSize)) : null, document.subjectCode || document.subjectName].filter(Boolean).join(' · '); return <Link className="feed-document-link" key={document.id} to={`/documents/${document.id}`}><span className={`feed-document-link__type feed-document-link__type--${fileType.toLowerCase()}`}>{fileType}</span><span className="feed-document-link__body"><b>{document.title || document.fileName || 'Tài liệu học tập'}</b><small>{document.fileName || 'Tệp tài liệu'}</small><em>{metadata}</em></span><span className="feed-document-link__open">Mở tài liệu</span></Link>})}</section>}
-    <div className="feed-post__stats"><span><Icon name="like" size={14} /> {reactionCount} lượt thích</span><span>{commentCount} bình luận · {shareCount} lượt chia sẻ · {saveCount} lượt lưu</span></div>
+    <div className="feed-post__stats">
+      <span className="feed-post__reactions"><span className="feed-post__like-badge" aria-hidden="true"><Icon name="likeFilled" size={11} /></span> {reactionCount} lượt thích</span>
+      <span className="feed-post__counts">
+        <button type="button" className="feed-post__stat-btn" onClick={() => setShowComments((value) => !value)}>{commentCount} bình luận</button>
+        <span aria-hidden="true">·</span>
+        <span>{shareCount} lượt chia sẻ</span>
+        <span aria-hidden="true">·</span>
+        <span>{saveCount} lượt lưu</span>
+      </span>
+    </div>
     <div className="feed-post__actions">
-      <button className={liked ? 'is-active' : ''} onClick={() => setLiked((value) => !value)} type="button"><Icon name="like" /> {liked ? 'Đã thích' : 'Thích'}</button>
+      <button className={liked ? 'is-active' : ''} onClick={() => setLiked((value) => !value)} type="button"><Icon name={liked ? 'likeFilled' : 'like'} /> {liked ? 'Đã thích' : 'Thích'}</button>
       <button onClick={() => setShowComments((value) => !value)} type="button"><Icon name="comment" /> Bình luận</button>
-      <button type="button"><Icon name="share" /> Chia sẻ</button>
-      <button className={saved ? 'is-active' : ''} onClick={() => setSaved((value) => !value)} type="button"><Icon name="bookmark" /> {saved ? 'Đã lưu' : 'Lưu lại'}</button>
+      <button onClick={() => onShare?.(post)} type="button"><Icon name="share" /> Chia sẻ</button>
+      <button className={saved ? 'is-active' : ''} onClick={() => setSaved((value) => !value)} type="button"><Icon name={saved ? 'bookmarkFilled' : 'bookmark'} /> {saved ? 'Đã lưu' : 'Lưu lại'}</button>
     </div>
     {showComments && <div className="feed-comments">
-      {comments.map((item, index) => <div className="feed-comment" key={`${item.author}-${index}`}><Avatar initials={item.author.slice(0, 1)} size="small" /><div><strong>{item.author}</strong><p>{item.text}</p><span><button type="button">Thích</button><button type="button">Trả lời</button><time>1 giờ trước</time></span></div></div>)}
-      <form className="feed-comment-form" onSubmit={addComment}><Avatar initials={userInitial} size="small" /><label><span className="sr-only">Viết bình luận</span><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Viết phản hồi học thuật hoặc thảo luận..." /></label><button disabled={!comment.trim()} type="submit" aria-label="Gửi bình luận"><Icon name="send" size={16} /></button></form>
+      {comments.map((item, index) => (
+        <div className="feed-comment" key={`${item.author}-${index}`}>
+          <Avatar initials={getInitials(item.author)} tone={getAvatarTone(item.author)} size="small" />
+          <div className="feed-comment__body">
+            <div className="feed-comment__bubble">
+              <strong>{item.author}</strong>
+              <p>{item.text}</p>
+            </div>
+            <span className="feed-comment__meta"><button type="button">Thích</button><button type="button">Trả lời</button><time>Vừa xong</time></span>
+          </div>
+        </div>
+      ))}
+      <form className="feed-comment-form" onSubmit={addComment}>
+        <Avatar initials={userInitial} tone={getAvatarTone(activeUserName)} size="small" />
+        <div className="feed-comment-form__pill">
+          <label><span className="sr-only">Viết bình luận</span><input value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Viết bình luận công khai..." /></label>
+          <button disabled={!comment.trim()} type="submit" aria-label="Gửi bình luận"><Icon name="send" size={16} /></button>
+        </div>
+      </form>
     </div>}
+    {lightboxIndex !== null && images[lightboxIndex] && (
+      <div
+        className="feed-lightbox-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Trình xem ảnh bài viết"
+        onMouseDown={(event) => event.target === event.currentTarget && setLightboxIndex(null)}
+      >
+        <div className="feed-lightbox">
+          <button
+            type="button"
+            className="feed-lightbox__close"
+            aria-label="Đóng trình xem ảnh"
+            onClick={() => setLightboxIndex(null)}
+          >
+            <Icon name="close" size={20} />
+          </button>
+          {images.length > 1 && (
+            <button
+              type="button"
+              className="feed-lightbox__nav feed-lightbox__nav--prev"
+              aria-label="Ảnh trước"
+              onClick={() => setLightboxIndex((index) => (index - 1 + images.length) % images.length)}
+            >
+              <Icon name="chevronLeft" size={22} />
+            </button>
+          )}
+          <img src={images[lightboxIndex].imageUrl} alt={`Ảnh đính kèm ${lightboxIndex + 1}`} />
+          {images.length > 1 && (
+            <button
+              type="button"
+              className="feed-lightbox__nav feed-lightbox__nav--next"
+              aria-label="Ảnh tiếp theo"
+              onClick={() => setLightboxIndex((index) => (index + 1) % images.length)}
+            >
+              <Icon name="chevron" size={22} />
+            </button>
+          )}
+          {images.length > 1 && (
+            <div className="feed-lightbox__counter">{lightboxIndex + 1} / {images.length}</div>
+          )}
+        </div>
+      </div>
+    )}
   </article>
 }
 
@@ -402,9 +632,9 @@ function RightSidebar({ posts = [] }) {
     <section className="feed-widget feed-summary-widget">
       <header><h2><Icon name="feed" size={17} /> Tóm tắt bảng tin</h2></header>
       <dl className="feed-summary-list">
-        <div><dt>Bài viết đang hiển thị</dt><dd className="tabular-nums">{posts.length}</dd></div>
-        <div><dt>Có tài liệu đính kèm</dt><dd className="tabular-nums">{withDocs}</dd></div>
-        <div><dt>Có câu hỏi thảo luận</dt><dd className="tabular-nums">{withQuestions}</dd></div>
+        <div><dt>Bài viết</dt><dd className="tabular-nums">{posts.length}</dd></div>
+        <div><dt>Có tài liệu</dt><dd className="tabular-nums">{withDocs}</dd></div>
+        <div><dt>Câu hỏi</dt><dd className="tabular-nums">{withQuestions}</dd></div>
       </dl>
     </section>
     <section className="feed-widget feed-hot-docs">
@@ -434,6 +664,8 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   const [feedError, setFeedError] = useState('')
   const [feedReload, setFeedReload] = useState(0)
   const [composerMode, setComposerMode] = useState(null)
+  const [reportingPost, setReportingPost] = useState(null)
+  const [reportedPostIds, setReportedPostIds] = useState(() => new Set())
   const userName = currentUser?.fullName || 'Nguyễn Văn An'
   const activeView = new URLSearchParams(location.search).get('view') === 'mine' ? 'mine' : 'all'
   useEffect(() => {
@@ -512,6 +744,16 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
     notify(visibilityValue === 'PRIVATE' ? 'Bài viết riêng tư đã được lưu.' : 'Bài viết đã được gửi kiểm duyệt thành công.')
   }
   const submitSearch = (event) => { event.preventDefault(); if (searchInput.trim()) navigate(`/explore?query=${encodeURIComponent(searchInput.trim())}`) }
+  const handleSharePost = async () => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText && typeof window !== 'undefined') {
+        await navigator.clipboard.writeText(window.location.href)
+      }
+    } catch {
+      // Clipboard may be unavailable in restricted contexts; still confirm action to user
+    }
+    notify('Đã sao chép liên kết bài viết.')
+  }
 
   return <div className="feed-page">
     <HomeHeader activePage="feed" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout} searchInput={searchInput} onSearchChange={(event) => setSearchInput(event.target.value)} onSearchSubmit={submitSearch} />
@@ -520,12 +762,25 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
       <section className="feed-stream" aria-label={activeView === 'mine' ? 'Bài viết của tôi' : 'Bảng tin học tập'}>
         <Composer userName={userName} onOpen={setComposerMode} />
         <div className="feed-filters" role="tablist" aria-label="Bộ lọc bài viết">{[['all', 'Tất cả thảo luận'], ['attachment', 'Có tài liệu đính kèm'], ['question', 'Có câu hỏi']].map(([value, label]) => <button className={activeFilter === value ? 'is-active' : ''} onClick={() => setActiveFilter(value)} role="tab" aria-selected={activeFilter === value} type="button" key={value}>{label}</button>)}</div>
-        {feedError ? <div className="feed-empty feed-empty--error" role="alert"><Icon name="feed" size={28} /><strong>Không thể tải bảng tin</strong><span>{feedError}</span><button type="button" onClick={() => setFeedReload((value) => value + 1)}>Thử lại</button></div> : !feed ? <div className="feed-empty" role="status"><span>Đang tải bài viết…</span></div> : filteredPosts.length ? filteredPosts.map((post) => <PostCard post={post} userInitial={userName.slice(0, 1).toUpperCase()} key={post.id} />) : <div className="feed-empty"><Icon name="feed" size={28} /><strong>Chưa có bài viết phù hợp</strong><span>Hãy thử một bộ lọc khác hoặc bắt đầu cuộc thảo luận mới.</span></div>}
+        {feedError ? <div className="feed-empty feed-empty--error" role="alert"><Icon name="feed" size={28} /><strong>Không thể tải bảng tin</strong><span>{feedError}</span><button type="button" onClick={() => setFeedReload((value) => value + 1)}>Thử lại</button></div> : !feed ? <div className="feed-empty" role="status"><span>Đang tải bài viết…</span></div> : filteredPosts.length ? filteredPosts.map((post) => <PostCard post={post} userInitial={getInitials(userName)} currentUser={currentUser} reported={reportedPostIds.has(post.id)} onReport={setReportingPost} onShare={handleSharePost} key={post.id} />) : <div className="feed-empty"><Icon name="feed" size={28} /><strong>Chưa có bài viết phù hợp</strong><span>Hãy thử một bộ lọc khác hoặc bắt đầu cuộc thảo luận mới.</span></div>}
       </section>
       <RightSidebar posts={feed?.items || []} />
     </main>
     <PortalFooter authenticated={authenticated} />
     <PostComposerModal mode={composerMode} userName={userName} onClose={() => setComposerMode(null)} onSubmit={createPost} />
+    <ReportModal
+      open={Boolean(reportingPost)}
+      targetType="POST"
+      targetId={reportingPost?.id}
+      targetLabel={reportingPost?.content || 'Bài viết có tệp đính kèm'}
+      onClose={() => setReportingPost(null)}
+      onSubmitted={() => {
+        if (reportingPost?.id) {
+          setReportedPostIds((previous) => new Set([...previous, reportingPost.id]))
+        }
+        notify('Đã gửi báo cáo bài viết. Cảm ơn bạn đã góp ý.')
+      }}
+    />
     <Toast toast={toast} onDismiss={dismiss} />
   </div>
 }

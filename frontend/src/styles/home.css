@@ -215,29 +215,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.home-theme-toggle {
-  display: inline-flex;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: var(--utex-radius-pill);
-  color: #d2d2d7;
-  background: rgb(255 255 255 / 8%);
-  cursor: pointer;
-  transition: border-color var(--utex-duration-fast) var(--utex-ease),
-    color var(--utex-duration-fast) var(--utex-ease),
-    background-color var(--utex-duration-fast) var(--utex-ease);
-}
-
-.home-theme-toggle:hover {
-  border-color: rgb(255 255 255 / 36%);
-  color: #ffffff;
-  background: rgb(255 255 255 / 16%);
-}
-
 .home-profile-menu {
   position: relative;
 }
@@ -621,10 +598,6 @@
   box-shadow: var(--utex-shadow-card-hover);
 }
 
-:root[data-theme='dark'] .home-band--tinted .document-card:hover {
-  background: #242426;
-}
-
 /* ===== Apple-style 4-column Catalog Showcase ===== */
 .home-desk {
   padding: 0;
@@ -968,11 +941,6 @@
   background: var(--ed-surface);
   box-shadow: var(--utex-shadow-card-hover);
   transform: translateY(-4px);
-}
-
-:root[data-theme='dark'] .course-card:hover,
-:root[data-theme='dark'] .document-card:hover {
-  background: #242426;
 }
 
 @supports selector(:has(*)) {
@@ -1440,8 +1408,7 @@
     font-size: 13px;
   }
 
-  .home-header__menu-btn,
-  .home-theme-toggle {
+  .home-header__menu-btn {
     width: 40px;
     height: 40px;
   }
@@ -1530,8 +1497,7 @@
     font-size: 13px;
   }
 
-  .home-header__menu-btn,
-  .home-theme-toggle {
+  .home-header__menu-btn {
     width: 40px;
     height: 40px;
   }

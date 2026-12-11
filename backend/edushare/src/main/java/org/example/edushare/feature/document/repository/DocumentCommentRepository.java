@@ -13,13 +13,25 @@ import java.util.Optional;
 
 public interface DocumentCommentRepository extends JpaRepository<DocumentComment, String> {
     long countByDocumentId(String documentId);
-    @EntityGraph(attributePaths = {"author", "author.profile"})
-    Page<DocumentComment> findByDocumentIdAndParentIsNull(String documentId, Pageable pageable);
+
+    long countByDocumentIdAndHiddenFalse(String documentId);
 
     @EntityGraph(attributePaths = {"author", "author.profile"})
-    Page<DocumentComment> findByDocumentIdAndParentId(String documentId, String parentId, Pageable pageable);
+    Page<DocumentComment> findByDocumentIdAndParentIsNullAndHiddenFalse(String documentId, Pageable pageable);
 
-    Optional<DocumentComment> findByIdAndDocumentId(String id, String documentId);
+    @EntityGraph(attributePaths = {"author", "author.profile"})
+    Page<DocumentComment> findByDocumentIdAndParentIdAndHiddenFalse(String documentId, String parentId, Pageable pageable);
+
+    Optional<DocumentComment> findByIdAndDocumentIdAndHiddenFalse(String id, String documentId);
+
+    @EntityGraph(attributePaths = {
+            "author", "author.profile",
+            "document", "document.publishedVersion", "document.publishedVersion.subject",
+            "document.latestVersion", "document.latestVersion.subject",
+            "parent", "parent.author", "parent.author.profile"
+    })
+    @Query("select c from DocumentComment c where c.id = :id")
+    Optional<DocumentComment> findDetailedById(@Param("id") String id);
 
     interface ReplyCount {
         String getParentId();
@@ -28,7 +40,7 @@ public interface DocumentCommentRepository extends JpaRepository<DocumentComment
 
     @Query("""
             select c.parent.id as parentId, count(c) as total
-            from DocumentComment c where c.parent.id in :ids group by c.parent.id
+            from DocumentComment c where c.parent.id in :ids and c.hidden = false group by c.parent.id
             """)
     List<ReplyCount> countReplies(@Param("ids") List<String> parentIds);
 }

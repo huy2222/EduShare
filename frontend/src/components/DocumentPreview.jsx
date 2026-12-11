@@ -39,7 +39,7 @@ export default function DocumentPreview({ documentId, available, authenticated =
         {!authenticated && <span className="reader-preview__badge">Bản xem giới hạn</span>}
       </header>
       {url ? authenticated ? (
-        <iframe src={`${url}#toolbar=0&navpanes=0&view=FitH`} title="Bản xem trước PDF" />
+        <iframe src={url} title="Bản xem trước PDF" />
       ) : (
         <div className="reader-preview__sample">
           <img src={url} alt="Xem trước một phần trang đầu của tài liệu" onError={() => {

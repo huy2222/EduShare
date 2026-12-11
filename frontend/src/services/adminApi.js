@@ -53,3 +53,19 @@ export const getPostAiModeration = (id) => apiGet(`/admin/posts/${id}/ai-moderat
 export const reanalyzePostWithAi = (id) => apiPostJson(`/admin/posts/${id}/ai-moderation`, {})
 export const moderatePost = (id, action, reason = '') =>
   apiPostJson(`/admin/posts/${id}/moderate`, { action, reason })
+
+export const getAdminReports = (filters = {}) => {
+  const params = new URLSearchParams()
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== '' && value !== undefined && value !== null) params.set(key, value)
+  })
+  return apiGet(`/admin/reports?${params}`)
+}
+export const getAdminReportStats = () => apiGet('/admin/reports/stats')
+export const getAdminReport = (id) => apiGet(`/admin/reports/${encodeURIComponent(id)}`)
+export const getAdminReportPreview = (id) =>
+  apiGetBlob(`/admin/reports/${encodeURIComponent(id)}/preview`)
+export const startAdminReportReview = (id) =>
+  apiPostJson(`/admin/reports/${encodeURIComponent(id)}/review`, {})
+export const resolveAdminReport = (id, payload) =>
+  apiPostJson(`/admin/reports/${encodeURIComponent(id)}/resolve`, payload)
