@@ -4,7 +4,7 @@
 
 Mục `/admin/access` dành cho ADMIN, gồm danh sách vai trò dạng thẻ có tìm kiếm/phân trang, tạo/sửa vai trò, kích hoạt/ngừng hoạt động, xoá vai trò chưa sử dụng và tab phân quyền người dùng. Mã vai trò cố định sau khi tạo; tên hiển thị và mô tả có thể chỉnh sửa. `ADMIN` và `USER` là vai trò hệ thống được bảo vệ. `USER` tiếp tục là vai trò mặc định của tài khoản đăng ký mới.
 
-Cấu hình quyền được lưu nguyên bộ trong một giao dịch. Có tìm tên/mã, lọc nhóm, chọn/bỏ theo nhóm và đặt lại thay đổi chưa lưu. Danh mục chỉ gồm quyền đã nối với backend: xem tổng quan, xem người dùng, khoá/mở tài khoản, gán vai trò, xem/quản lý khoa-ngành-môn và kiểm duyệt tài liệu. Quyền báo cáo vi phạm chưa triển khai nên chưa có ô chọn.
+Cấu hình quyền được lưu nguyên bộ trong một giao dịch. Có tìm tên/mã, lọc nhóm, chọn/bỏ theo nhóm và đặt lại thay đổi chưa lưu. Danh mục gồm các quyền đã nối với backend: xem tổng quan, xem người dùng, khoá/mở tài khoản, gán vai trò, xem/quản lý khoa-ngành-môn, kiểm duyệt tài liệu/bài viết và xem/thẩm định/xử lý báo cáo vi phạm (`/admin/reports`).
 
 Vai trò ngừng hoạt động vẫn được giữ trên tài khoản nhưng không còn cấp role/permission cho yêu cầu tiếp theo; không cần đăng nhập lại. Giao diện sau khi tải lại nhận danh sách quyền hiện tại từ `/users/me` và hiển thị các mục quản trị được phép. Chỉ ADMIN được tạo/cấu hình vai trò và thay đổi tài khoản ADMIN. Người có quyền gán vai trò không tự động có quyền khoá tài khoản. ADMIN không thể tự thay đổi quyền hoặc khoá chính mình trong màn hình người dùng.
 

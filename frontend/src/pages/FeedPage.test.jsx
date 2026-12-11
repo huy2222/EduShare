@@ -3,11 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import FeedPage from './FeedPage'
 import { getFeedPosts, getMyFeedPosts } from '../services/postApi'
+import { submitReport } from '../services/reportApi'
 
 vi.mock('../services/postApi', () => ({
   getFeedPosts: vi.fn(),
   getMyFeedPosts: vi.fn(),
 }))
+vi.mock('../services/reportApi', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, submitReport: vi.fn() }
+})
 
 function renderFeed() {
   return render(
@@ -19,6 +24,13 @@ function renderFeed() {
 
 describe('feed post composer', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true
+    }
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false
+    }
     getFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
     getMyFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
   })
@@ -167,5 +179,52 @@ describe('feed post composer', () => {
 
     expect(await screen.findByText('Bài viết thật từ API')).toBeInTheDocument()
     expect(screen.getByText('tai-lieu-that.pdf')).toBeInTheDocument()
+  })
+
+  it('opens post options menu and submits a post report popup', async () => {
+    getFeedPosts.mockResolvedValueOnce({
+      result: {
+        items: [{
+          id: 'post-report-1',
+          authorId: 'other-user',
+          author: 'Lê Minh Khoa',
+          authorInitial: 'L',
+          content: 'Bài viết có dấu hiệu spam',
+          audience: 'Công khai sinh viên',
+          createdAt: '2026-11-29T08:00:00Z',
+          reactions: 0,
+          comments: 0,
+          shares: 0,
+          saves: 0,
+          images: [],
+          documents: [],
+        }],
+      },
+    })
+    submitReport.mockResolvedValueOnce({
+      result: { id: 'rep-post-1', targetType: 'POST', targetId: 'post-report-1', status: 'PENDING' },
+    })
+
+    render(
+      <MemoryRouter>
+        <FeedPage authenticated currentUser={{ id: 'me-1', fullName: 'Nguyễn Văn An' }} />
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('Bài viết có dấu hiệu spam')
+    fireEvent.click(screen.getByRole('button', { name: 'Tùy chọn bài viết' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Báo cáo bài viết' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Báo cáo bài viết' })
+    fireEvent.click(within(dialog).getByLabelText(/Spam \/ quảng cáo/))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi báo cáo' }))
+
+    expect(submitReport).toHaveBeenCalledWith({
+      targetType: 'POST',
+      targetId: 'post-report-1',
+      reason: 'SPAM_OR_DUPLICATE',
+      description: '',
+    })
+    expect(await screen.findByText('Đã gửi báo cáo bài viết. Cảm ơn bạn đã góp ý.')).toBeInTheDocument()
   })
 })

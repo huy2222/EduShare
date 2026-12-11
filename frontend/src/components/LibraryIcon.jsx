@@ -59,6 +59,48 @@ export default function LibraryIcon({ name, size = 16, filled = false }) {
     star: (
       <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.9 6.6 19.8l1-6.1-4.4-4.3 6.1-.9L12 3Z" />
     ),
+    flag: (
+      <>
+        <path d="M4 21V4" />
+        <path d="M4 4h12l-1.5 4L16 12H4" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </>
+    ),
+    image: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <circle cx="8.5" cy="9.5" r="1.5" />
+        <path d="m21 15-4.5-4.5L7 20" />
+      </>
+    ),
+    trash: (
+      <>
+        <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5" />
+      </>
+    ),
+    edit: (
+      <>
+        <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </>
+    ),
+    close: (
+      <>
+        <path d="m6 6 12 12M18 6 6 18" />
+      </>
+    ),
+    chevronUp: <path d="m18 15-6-6-6 6" />,
+    chevronDown: <path d="m6 9 6 6 6-6" />,
+    layers: (
+      <>
+        <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
+        <path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" />
+      </>
+    ),
   }
 
   return (

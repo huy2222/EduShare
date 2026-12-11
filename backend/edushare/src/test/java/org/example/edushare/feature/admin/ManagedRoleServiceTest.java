@@ -117,7 +117,9 @@ class ManagedRoleServiceTest {
 
     @Test void unavailableRightsCannotBeAssignedAndUserPermissionsCanBeConfigured() {
         Role custom = role("CUSTOM"); Role normal = role("USER");
-        assertThatThrownBy(() -> service.configure(custom.getId(), Set.of("REPORT_VIEW"))).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> service.configure(custom.getId(), Set.of("USER_UPDATE"))).isInstanceOf(ResponseStatusException.class);
+        service.configure(custom.getId(), Set.of("REPORT_VIEW"));
+        assertThat(service.detail(custom.getId()).permissions()).containsExactly("REPORT_VIEW");
         service.configure(normal.getId(), Set.of("DOCUMENT_VIEW", "DOCUMENT_UPLOAD"));
         assertThat(service.detail(normal.getId()).permissions()).containsExactlyInAnyOrder("DOCUMENT_VIEW", "DOCUMENT_UPLOAD");
     }

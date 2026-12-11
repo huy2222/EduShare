@@ -16,6 +16,9 @@ import org.example.edushare.feature.document.repository.DocumentCommentRepositor
 import org.example.edushare.feature.document.repository.DocumentCommentLikeRepository;
 import org.example.edushare.feature.document.repository.DocumentInteractionRepository;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.report.entity.ReportStatus;
+import org.example.edushare.feature.report.entity.ReportTargetType;
+import org.example.edushare.feature.report.repository.ContentReportRepository;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -34,6 +37,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -50,6 +54,7 @@ public class PublishedDocumentService {
     private final DocumentPreviewService previewService;
     private final GuestDocumentPreviewService guestPreviewService;
     private final R2StorageService storageService;
+    private final ContentReportRepository contentReports;
 
     public record Results<T>(List<T> items, long total, boolean hasNext) {
         static <T> Results<T> from(Page<T> page) {
@@ -62,12 +67,13 @@ public class PublishedDocumentService {
                            long publishedDocuments) {}
     public record Detail(PublishedDocumentResponse document, boolean previewAvailable, RatingSummary ratings,
                          Uploader uploader, List<PublishedDocumentResponse> relatedDocuments) {}
-    public record Viewer(boolean favorite, Integer rating) {}
+    public record Viewer(boolean favorite, Integer rating, boolean isOwner, boolean reported) {}
     public record Comment(String id, String author, String body, LocalDateTime createdAt,
-                          long likeCount, boolean liked, long replyCount) {
-        static Comment from(DocumentComment comment, LikeState likes, long replyCount) {
+                          long likeCount, boolean liked, long replyCount, boolean isOwner, boolean reported) {
+        static Comment from(DocumentComment comment, LikeState likes, long replyCount, boolean isOwner, boolean reported) {
             return new Comment(comment.getId(), PublishedDocumentResponse.displayName(comment.getAuthor()),
-                    comment.getBody(), comment.getCreatedAt(), likes.likeCount(), likes.liked(), replyCount);
+                    comment.getBody(), comment.getCreatedAt(), likes.likeCount(), likes.liked(), replyCount,
+                    isOwner, reported);
         }
     }
     public record LikeState(long likeCount, boolean liked) {}
@@ -138,8 +144,8 @@ public class PublishedDocumentService {
         if (parentId != null) {
             findThread(id, parentId);
         }
-        var rows = parentId == null ? comments.findByDocumentIdAndParentIsNull(id, pageable)
-                : comments.findByDocumentIdAndParentId(id, parentId, pageable);
+        var rows = parentId == null ? comments.findByDocumentIdAndParentIsNullAndHiddenFalse(id, pageable)
+                : comments.findByDocumentIdAndParentIdAndHiddenFalse(id, parentId, pageable);
         if (rows.isEmpty()) {
             return new Results<>(List.of(), rows.getTotalElements(), rows.hasNext());
         }
@@ -148,13 +154,20 @@ public class PublishedDocumentService {
         var likes = new HashMap<String, LikeState>();
         var replies = new HashMap<String, Long>();
         String viewerId = email == null ? null : currentUser(email).getId();
+        Set<String> reportedIds = viewerId == null ? Set.of()
+                : contentReports.findOpenReportedTargetIds(
+                        viewerId, ReportTargetType.COMMENT, ids, ReportStatus.OPEN_STATUSES);
         commentLikes.summarize(ids, viewerId).forEach(row ->
                 likes.put(row.getCommentId(), new LikeState(row.getTotal(), row.getViewerLikes() > 0)));
         if (parentId == null) {
             comments.countReplies(ids).forEach(row -> replies.put(row.getParentId(), row.getTotal()));
         }
-        return Results.from(rows.map(comment -> Comment.from(comment, likes.getOrDefault(comment.getId(), NO_LIKES),
-                replies.getOrDefault(comment.getId(), 0L))));
+        return Results.from(rows.map(comment -> Comment.from(
+                comment,
+                likes.getOrDefault(comment.getId(), NO_LIKES),
+                replies.getOrDefault(comment.getId(), 0L),
+                viewerId != null && comment.getAuthor().getId().equals(viewerId),
+                reportedIds.contains(comment.getId()))));
     }
 
     @Transactional
@@ -162,7 +175,7 @@ public class PublishedDocumentService {
         Document document = lockPublished(id);
         DocumentComment parent = parentId == null ? null : findThread(id, parentId);
         DocumentComment comment = comments.save(new DocumentComment(document, currentUser(email), body.strip(), parent));
-        return Comment.from(comment, NO_LIKES, 0);
+        return Comment.from(comment, NO_LIKES, 0, true, false);
     }
 
     @Transactional
@@ -189,15 +202,19 @@ public class PublishedDocumentService {
     }
 
     private DocumentComment findComment(String documentId, String commentId) {
-        return comments.findByIdAndDocumentId(commentId, documentId)
+        return comments.findByIdAndDocumentIdAndHiddenFalse(commentId, documentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bình luận không tồn tại."));
     }
 
     public Viewer viewer(String id, String email) {
-        requirePublished(id);
-        return interactions.findByDocumentIdAndUserId(id, currentUser(email).getId())
-                .map(i -> new Viewer(i.isFavorite(), i.getRating()))
-                .orElse(new Viewer(false, null));
+        Document document = findPublished(id);
+        User user = currentUser(email);
+        boolean isOwner = document.getUploader().getId().equals(user.getId());
+        boolean reported = contentReports.existsByReporterIdAndTargetTypeAndTargetIdAndStatusIn(
+                user.getId(), ReportTargetType.DOCUMENT, id, ReportStatus.OPEN_STATUSES);
+        return interactions.findByDocumentIdAndUserId(id, user.getId())
+                .map(i -> new Viewer(i.isFavorite(), i.getRating(), isOwner, reported))
+                .orElse(new Viewer(false, null, isOwner, reported));
     }
 
     @Transactional

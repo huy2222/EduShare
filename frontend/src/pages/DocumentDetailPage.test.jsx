@@ -4,8 +4,15 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import HomePage from './HomePage'
 import DocumentDetailPage from './DocumentDetailPage'
 import * as library from '../services/libraryApi'
+import * as quizApi from '../services/quizApi'
+import * as reportApi from '../services/reportApi'
 
 vi.mock('../services/libraryApi')
+vi.mock('../services/quizApi')
+vi.mock('../services/reportApi', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, submitReport: vi.fn() }
+})
 
 const document = {
   id: '7b1cc9ba-4c76-4f73-8c6e-7189a5b21514',
@@ -39,12 +46,23 @@ function open(initialPath, authenticated = false) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
   library.getPublishedDocuments.mockResolvedValue(page([document]))
   library.getPublishedDocument.mockResolvedValue({
     result: { document, ratings: emptyRatings, previewAvailable: false },
   })
   library.getDocumentComments.mockResolvedValue(page([]))
-  library.getDocumentViewer.mockResolvedValue({ result: { favorite: false, rating: null } })
+  library.getDocumentViewer.mockResolvedValue({
+    result: { favorite: false, rating: null, isOwner: false, reported: false },
+  })
+  quizApi.getQuizzes.mockResolvedValue({
+    result: { items: [], totalElements: 0, hasNext: false },
+  })
 })
 
 it('opens an approved document from the public homepage and prompts guests to sign in to interact', async () => {
@@ -106,7 +124,7 @@ it('posts a reply in its thread and toggles its like', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Gửi trả lời' }))
   const replyBody = await screen.findByText(reply.body, { selector: 'p' })
   expect(library.postDocumentComment).toHaveBeenCalledWith(document.id, reply.body, root.id)
-  const replyLike = within(replyBody.closest('li')).getByRole('button')
+  const replyLike = within(replyBody.closest('li')).getByRole('button', { name: /Thích/ })
   fireEvent.click(replyLike)
   expect(library.setDocumentCommentLike).toHaveBeenNthCalledWith(1, document.id, reply.id, true)
   await waitFor(() => expect(replyLike).toHaveAttribute('aria-pressed', 'true'))
@@ -169,4 +187,63 @@ it('lets a signed-in reader download the original file', async () => {
   expect(await screen.findByText('Đã tải tài liệu thành công.')).toBeInTheDocument()
   expect(library.downloadPublishedDocument).toHaveBeenCalledWith(document.id, document.fileName)
   expect(screen.getByText('1 lượt tải')).toBeInTheDocument()
+})
+
+it('opens a popup to report the document and updates reported state', async () => {
+  reportApi.submitReport.mockResolvedValue({
+    result: { id: 'rep-1', targetType: 'DOCUMENT', targetId: document.id, status: 'PENDING' },
+  })
+  open(path, true)
+  const reportBtn = await screen.findByRole('button', { name: 'Báo cáo tài liệu' })
+  fireEvent.click(reportBtn)
+
+  const dialog = await screen.findByRole('dialog', { name: 'Báo cáo tài liệu' })
+  fireEvent.change(within(dialog).getByLabelText(/Mô tả chi tiết/), {
+    target: { value: 'Sai đáp án câu 2.' },
+  })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi báo cáo' }))
+
+  await waitFor(() =>
+    expect(reportApi.submitReport).toHaveBeenCalledWith({
+      targetType: 'DOCUMENT',
+      targetId: document.id,
+      reason: 'INCORRECT_INFORMATION',
+      description: 'Sai đáp án câu 2.',
+    }),
+  )
+  expect(await screen.findByText('Đã gửi báo cáo tài liệu. Cảm ơn bạn đã góp ý.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Đã báo cáo tài liệu' })).toBeDisabled()
+})
+
+it('hides report button for owner and lets readers report non-owner comments', async () => {
+  library.getDocumentViewer.mockResolvedValue({
+    result: { favorite: false, rating: null, isOwner: true, reported: false },
+  })
+  library.getDocumentComments.mockResolvedValue(page([
+    { id: 'c1', author: 'Sinh viên B', body: 'Bình luận spam', createdAt: document.createdAt, isOwner: false, reported: false },
+    { id: 'c2', author: 'Tôi', body: 'Bình luận của tôi', createdAt: document.createdAt, isOwner: true, reported: false },
+  ]))
+  reportApi.submitReport.mockResolvedValue({
+    result: { id: 'rep-c1', targetType: 'COMMENT', targetId: 'c1', status: 'PENDING' },
+  })
+  open(path, true)
+
+  expect(await screen.findByText('Bình luận spam')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Báo cáo tài liệu' })).not.toBeInTheDocument()
+  const reportButtons = screen.getAllByRole('button', { name: 'Báo cáo' })
+  expect(reportButtons).toHaveLength(1)
+
+  fireEvent.click(reportButtons[0])
+  const dialog = await screen.findByRole('dialog', { name: 'Báo cáo bình luận' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Gửi báo cáo' }))
+
+  await waitFor(() =>
+    expect(reportApi.submitReport).toHaveBeenCalledWith({
+      targetType: 'COMMENT',
+      targetId: 'c1',
+      reason: 'INAPPROPRIATE_CONTENT',
+      description: '',
+    }),
+  )
+  expect(await screen.findByRole('button', { name: 'Đã báo cáo' })).toBeDisabled()
 })

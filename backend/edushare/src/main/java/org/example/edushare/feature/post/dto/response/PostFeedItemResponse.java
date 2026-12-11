@@ -11,6 +11,7 @@ import java.util.List;
 
 public record PostFeedItemResponse(
         String id,
+        String authorId,
         String author,
         String authorInitial,
         String content,
@@ -60,7 +61,7 @@ public record PostFeedItemResponse(
         String subjectId = documents.isEmpty() ? null : documents.get(0).subjectId();
         String subject = documents.isEmpty() ? null : documents.get(0).subjectName();
         return new PostFeedItemResponse(
-                post.getId(), author, author.substring(0, 1).toUpperCase(),
+                post.getId(), post.getAuthor().getId(), author, author.substring(0, 1).toUpperCase(),
                 version == null ? null : version.getContent(),
                 audience(post), post.getPublishedAt() == null ? post.getCreatedAt() : post.getPublishedAt(),
                 safe(post.getReactionCount()), safe(post.getCommentCount()), safe(post.getShareCount()), 0L,

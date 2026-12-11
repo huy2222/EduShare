@@ -41,6 +41,10 @@ public class R2StorageService {
         return uploadToPrefix(file, "profile-avatars/");
     }
 
+    public String uploadQuizImage(MultipartFile file) throws IOException {
+        return uploadToPrefix(file, "quiz-images/");
+    }
+
     public String uploadPreview(byte[] content, String sourceFileName) {
         String safeBaseName = sourceFileName == null ? "document" : sourceFileName
                 .replaceAll("[^a-zA-Z0-9._-]", "_");
@@ -135,6 +139,16 @@ public class R2StorageService {
     public ResponseBytes<GetObjectResponse> getProfileAvatarBytes(String objectKey) {
         if (objectKey == null || !objectKey.startsWith("profile-avatars/")) {
             throw new IllegalArgumentException("Only profile avatar objects can be read");
+        }
+        return s3Client.getObjectAsBytes(GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .build());
+    }
+
+    public ResponseBytes<GetObjectResponse> getQuizImageBytes(String objectKey) {
+        if (objectKey == null || !objectKey.startsWith("quiz-images/")) {
+            throw new IllegalArgumentException("Only quiz image objects can be read");
         }
         return s3Client.getObjectAsBytes(GetObjectRequest.builder()
                 .bucket(bucketName)

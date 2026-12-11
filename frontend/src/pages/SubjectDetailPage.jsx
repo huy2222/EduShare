@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import LibraryLayout from '../components/LibraryLayout'
 import LibraryIcon from '../components/LibraryIcon'
 import { DocumentCard } from '../components/DocumentCards'
+import RelatedQuizzesSection from '../components/RelatedQuizzesSection'
 import { BrowsePagination, BrowseStatus, FollowError } from '../components/BrowseControls'
 import ViewModeToggle from '../components/ViewModeToggle'
 import Toast, { useToast } from '../components/Toast'
@@ -103,6 +104,12 @@ export default function SubjectDetailPage(props) {
           <div className={`library-grid${viewMode === 'list' ? ' utex-list-view' : ''}`}>{resource.data.items.map((document) => <DocumentCard key={document.id} document={document} showCategory />)}</div>
           <BrowsePagination page={page} total={resource.data.total} onChange={(value) => update({ page: value })} />
         </>}
+        <RelatedQuizzesSection
+          authenticated={props.authenticated}
+          subjectId={id}
+          subjectName={subject.name}
+          returnTo={`/subjects/${id}`}
+        />
       </>}
       <Toast toast={toast} onDismiss={dismiss} />
     </LibraryLayout>

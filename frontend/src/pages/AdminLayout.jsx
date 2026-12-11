@@ -11,10 +11,10 @@ import AdminDocumentsPage from "./AdminDocumentsPage";
 import AdminOverviewPage from "./AdminOverviewPage";
 import AdminUsersPage from "./AdminUsersPage";
 import AdminPostsPage from "./AdminPostsPage";
+import AdminReportsPage from "./AdminReportsPage";
 import { adminSections } from "./adminSections";
 import "../styles/admin.css";
 import NotificationBell from "../components/NotificationBell";
-import ThemeToggle from "../components/ThemeToggle";
 
 export default function AdminLayout({
   onLogout,
@@ -145,7 +145,6 @@ export default function AdminLayout({
             </svg>
           </button>
           <span>Không gian quản trị</span>
-          <ThemeToggle />
           <NotificationBell className="admin-notification" />
           <div>
             <span className="admin-avatar">
@@ -176,6 +175,8 @@ export default function AdminLayout({
                         ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ bài viết trong hệ thống"
                       : section === "postModeration"
                         ? "Xem nội dung, kiểm tra tệp đính kèm và xử lý bài viết đang chờ duyệt"
+                      : section === "reports"
+                        ? "Kiểm tra và xử lý báo cáo vi phạm đối với tài liệu, bài viết và bình luận"
                       : "Quản lý danh mục đào tạo và tổ chức tài liệu học tập"}
             </span>
           </div>}
@@ -189,6 +190,8 @@ export default function AdminLayout({
             <AdminPostsPage key="management" mode="management" />
           ) : section === "postModeration" ? (
             <AdminPostsPage key="moderation" mode="moderation" />
+          ) : section === "reports" ? (
+            <AdminReportsPage currentUser={user} />
           ) : section === "users" ? (
             <AdminUsersPage currentUser={user} />
           ) : section === "access" ? (

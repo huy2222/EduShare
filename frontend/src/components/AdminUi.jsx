@@ -131,6 +131,12 @@ export function AdminIcon({ name }) {
         <path d="M8 9h8M8 13h5M8 17h8" />
       </>
     ),
+    reports: (
+      <>
+        <path d="M4 21V4" />
+        <path d="M4 4h12l-1.5 4L16 12H4" />
+      </>
+    ),
     arrow: <path d="M19 12H5m6-6-6 6 6 6" />,
     search: (
       <>

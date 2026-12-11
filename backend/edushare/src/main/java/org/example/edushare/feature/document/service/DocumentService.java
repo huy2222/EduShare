@@ -243,7 +243,7 @@ public class DocumentService {
                         .map(DocumentVersionResponse::from).toList())
                 .averageRating(ratingCount == 0 ? 0 : (double) ratingSum / ratingCount)
                 .ratingCount(ratingCount)
-                .commentCount(commentRepository.countByDocumentId(documentId))
+                .commentCount(commentRepository.countByDocumentIdAndHiddenFalse(documentId))
                 .relatedDocuments(related)
                 .build();
     }

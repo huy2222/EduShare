@@ -7,9 +7,15 @@ import './styles/utex-components.css'
 import './styles/global.css'
 import App from './App'
 import './styles/utex-overrides.css'
-import { initTheme } from './services/theme'
 
-initTheme()
+if (typeof document !== 'undefined') {
+  document.documentElement.removeAttribute('data-theme')
+}
+try {
+  window.localStorage.removeItem('edushare.theme')
+} catch {
+  // Ignore storage access failures.
+}
 
 const application = (
   <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''}>

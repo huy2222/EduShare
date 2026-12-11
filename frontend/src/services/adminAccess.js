@@ -8,6 +8,7 @@ export const sectionPermissions = {
   moderation: ['DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE'],
   posts: ['POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE'],
   postModeration: ['POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE'],
+  reports: ['REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE'],
   users: ['USER_VIEW'],
   faculties: [
     'CATALOG_VIEW',

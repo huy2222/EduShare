@@ -20,7 +20,6 @@ import outlineImg from '../assets/categories/outline.jpg'
 import projectImg from '../assets/categories/project.jpg'
 import '../styles/home.css'
 import NotificationBell from '../components/NotificationBell'
-import ThemeToggle from '../components/ThemeToggle'
 
 const DOCUMENT_SHELVES = [
   { key: 'TEXTBOOK', label: 'Giáo trình', hint: 'Tài liệu nền tảng theo môn', variant: 'TEXTBOOK', image: textbookImg, alt: 'Chồng sách giáo trình học tập' },
@@ -92,6 +91,7 @@ function inferActivePage(pathname) {
   if (pathname === '/') return 'home'
   if (pathname.startsWith('/explore') || pathname.startsWith('/documents')) return 'explore'
   if (pathname.startsWith('/subjects')) return 'subjects'
+  if (pathname.startsWith('/quizzes') || pathname.startsWith('/my-quizzes')) return 'quizzes'
   if (pathname.startsWith('/feed')) return 'feed'
   if (pathname.startsWith('/upload')) return 'upload'
   return ''
@@ -173,6 +173,7 @@ export function HomeHeader({
     { key: 'home', label: 'Trang chủ', to: '/' },
     { key: 'explore', label: 'Khám phá tài liệu', to: '/explore' },
     { key: 'subjects', label: 'Môn học', to: '/subjects' },
+    { key: 'quizzes', label: 'Trắc nghiệm', to: '/quizzes' },
     { key: 'feed', label: 'Bảng tin', to: '/feed' },
     { key: 'upload', label: 'Tải lên', to: '/upload' },
   ]
@@ -234,8 +235,6 @@ export function HomeHeader({
 
             {authenticated && <NotificationBell />}
 
-            <ThemeToggle />
-
             {authenticated ? (
               <div
                 ref={profileMenuRef}
@@ -267,6 +266,9 @@ export function HomeHeader({
                   </Link>
                   <Link to="/my-documents" onClick={() => setProfileMenuOpen(false)}>
                     Tài liệu của tôi
+                  </Link>
+                  <Link to="/my-quizzes" onClick={() => setProfileMenuOpen(false)}>
+                    Quiz của tôi
                   </Link>
                   <Link to="/favorites" onClick={() => setProfileMenuOpen(false)}>
                     Tài liệu yêu thích
