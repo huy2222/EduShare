@@ -9,6 +9,8 @@ import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -59,6 +61,21 @@ class NotificationPersistenceTest {
         entityManager.clear();
         assertThat(service.unreadCount()).isZero();
         assertThat(notifications.findById(someoneElses.getId()).orElseThrow().isRead()).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(NotificationType.class)
+    void notificationTypesSurviveDatabaseRoundTrip(NotificationType type) {
+        Notification notification = notifications.saveAndFlush(Notification.builder()
+                .recipient(owner)
+                .type(type)
+                .title("Notification")
+                .message("Notification")
+                .build());
+        entityManager.clear();
+
+        assertThat(notifications.findById(notification.getId()).orElseThrow().getType())
+                .isEqualTo(type);
     }
 
     private Notification save(User recipient, String title) {

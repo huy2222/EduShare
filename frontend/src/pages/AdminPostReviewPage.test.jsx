@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminPostReviewPage from './AdminPostReviewPage'
@@ -49,6 +49,8 @@ describe('AdminPostReviewPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chấp nhận' }))
     await waitFor(() => expect(api.savePostReviewDecision).toHaveBeenCalledWith('post-1',
       expect.objectContaining({ targetKey: 'CONTENT', decision: 'ACCEPTED' })))
+    expect(screen.getByText('Đã lưu quyết định cho Nội dung bài viết.').closest('[role="status"]'))
+      .toHaveClass('app-toast')
     fireEvent.click(screen.getByRole('button', { name: /PDF.*Giáo trình/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Chấp nhận' }))
     await waitFor(() => expect(api.savePostReviewDecision).toHaveBeenCalledWith('post-1',
@@ -64,10 +66,11 @@ describe('AdminPostReviewPage', () => {
     open({ ...basePost, documents: [{ ...basePost.documents[0], status: 'APPROVED', reusableApproved: true }],
       decisions: [{ targetKey: 'CONTENT', decision: 'ACCEPTED' }] })
     expect(await screen.findByRole('heading', { name: 'Kiểm duyệt bài viết' })).toBeInTheDocument()
-    expect(screen.getByText('2 đối tượng')).toBeInTheDocument()
-    expect(screen.getByText('Chấp nhận')).toBeInTheDocument()
-    expect(screen.getByText('Từ chối')).toBeInTheDocument()
-    expect(screen.getByText('Chưa kiểm duyệt')).toBeInTheDocument()
+    expect(screen.getByText('2 đối tượng cần xem xét')).toBeInTheDocument()
+    const header = within(screen.getByRole('heading', { name: 'Kiểm duyệt bài viết' }).closest('header'))
+    expect(header.getByText('Chấp nhận')).toBeInTheDocument()
+    expect(header.getByText('Từ chối')).toBeInTheDocument()
+    expect(header.getByText('Chưa kiểm duyệt')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Phê duyệt bài viết' })).toBeEnabled()
     expect(api.savePostReviewDecision).not.toHaveBeenCalled()
   })

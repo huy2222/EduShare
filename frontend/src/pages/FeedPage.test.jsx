@@ -186,7 +186,7 @@ describe('feed post composer', () => {
           shares: 0,
           saves: 0,
           subject: 'Mạng máy tính',
-          documents: [{ id: 'doc-1', title: 'Tài liệu thật', fileName: 'tai-lieu-that.pdf', fileType: 'PDF' }],
+          documents: [{ id: 'doc-1', title: 'Tài liệu thật', fileName: 'tai-lieu-that.pdf', fileType: 'PDF', available: true }],
           images: [],
         }],
         page: 0,
@@ -201,6 +201,29 @@ describe('feed post composer', () => {
 
     expect(await screen.findByText('Bài viết thật từ API')).toBeInTheDocument()
     expect(screen.getByText('tai-lieu-that.pdf')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Tài liệu thật/ })).toHaveAttribute('href', '/documents/doc-1')
+  })
+
+  it.each([false, undefined])('keeps the post visible without an attachment link when availability is %s', async (available) => {
+    getFeedPosts.mockResolvedValueOnce({ result: { items: [{
+      id: 'post-unavailable', author: 'Nguyễn An', authorInitial: 'N',
+      content: 'Bài viết vẫn xem được', images: [{ id: 'image-1', imageUrl: '/photo.png' }],
+      documents: [
+        { id: 'hidden-document', title: 'Tài liệu đã ẩn', fileName: 'hidden.pdf', fileType: 'PDF', available },
+        { id: 'public-document', title: 'Tài liệu công khai', fileType: 'PDF', available: true },
+      ],
+    }], hasNext: false } })
+
+    renderFeed()
+
+    expect(await screen.findByText('Bài viết vẫn xem được')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Ảnh đính kèm 1' })).toBeInTheDocument()
+    const attachments = within(screen.getByRole('region', { name: 'Tài liệu đính kèm' }))
+    expect(attachments.getByText('Tài liệu hiện không khả dụng')).toBeInTheDocument()
+    expect(attachments.getByText('Tài liệu đã ẩn').closest('a')).toBeNull()
+    expect(attachments.queryByRole('link', { name: /Tài liệu đã ẩn/ })).not.toBeInTheDocument()
+    expect(attachments.getAllByRole('link')).toHaveLength(1)
+    expect(attachments.getByRole('link', { name: /Tài liệu công khai/ })).toHaveAttribute('href', '/documents/public-document')
   })
 
   it('opens post options menu and submits a post report popup', async () => {

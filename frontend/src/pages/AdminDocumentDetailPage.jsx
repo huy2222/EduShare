@@ -1,11 +1,13 @@
+import AdminBreadcrumbs from '../components/AdminBreadcrumbs'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AiModerationPanel from '../components/AiModerationPanel'
 import { Modal } from '../components/AdminUi'
+import Toast, { useToast } from '../components/Toast'
 import { REPORT_REASON_LABELS } from '../services/reportApi'
 import {
   getAdminDocumentHistory, getAdminDocumentReportCount, getAdminDocumentReports,
-  getAdminDocumentVersions, getDocumentAiModeration, getModerationDocument,
+  getDocumentAiModeration, getModerationDocument,
   getModerationDocumentContent, getModerationDocumentPreview, moderateDocument,
 } from '../services/adminApi'
 import '../styles/admin-document-detail.css'
@@ -13,7 +15,6 @@ import '../styles/admin-document-detail.css'
 const statusLabels = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối', HIDDEN: 'Đã ẩn', DELETED: 'Đã xóa', ARCHIVED: 'Đã lưu trữ' }
 const typeLabels = { LECTURE_NOTE: 'Bài giảng', TEXTBOOK: 'Giáo trình', COURSE_OUTLINE: 'Đề cương', REFERENCE: 'Tham khảo', EXAM: 'Đề thi', SOLUTION: 'Đáp án', ASSIGNMENT: 'Bài tập', PROJECT: 'Đồ án', SUMMARY: 'Tóm tắt', OTHER: 'Khác' }
 const activityLabels = { UPLOADED: 'Đã tải lên', UPDATED: 'Đã cập nhật', PENDING_REVIEW: 'Đã gửi kiểm duyệt', AI_ANALYZED: 'AI hoàn tất phân tích', APPROVED: 'Đã phê duyệt', REJECTED: 'Đã từ chối', HIDDEN: 'Đã ẩn', RESTORED: 'Đã khôi phục hiển thị' }
-const riskLabels = { LOW: 'Thấp', MEDIUM: 'Trung bình', HIGH: 'Cao', UNKNOWN: 'Chưa xác định' }
 const reportStatuses = { PENDING: 'Chờ xử lý', IN_REVIEW: 'Đang xem xét', RESOLVED: 'Đã xử lý', DISMISSED: 'Đã bỏ qua' }
 const dateTime = (value) => value ? new Date(value).toLocaleString('vi-VN') : '—'
 const fileSize = (value) => value == null ? '—' : value < 1024 ? `${value} B` : value < 1024 ** 2 ? `${(value / 1024).toFixed(1)} KB` : `${(value / 1024 ** 2).toFixed(1)} MB`
@@ -42,13 +43,7 @@ function TabSkeleton({ kind }) {
   </div>
 }
 
-function Overview({ document, version, ai, aiLoading, aiError, reportCount, canSeeReports, hiddenEvent, onPreview, onDownload, downloadBusy }) {
-  const reviewer = version?.reviewedBy
-  const reviewedAt = version?.reviewedAt
-  const rejectionReason = version?.rejectionReason
-  const findings = (Array.isArray(ai?.documents) ? ai.documents.flatMap((item) => Array.isArray(item.findings) ? item.findings : []) : [])
-  const priorityFindings = (findings.length ? findings : Array.isArray(ai?.findings) ? ai.findings : [])
-    .filter((item) => item.severity === 'HIGH' || item.severity === 'MEDIUM').slice(0, 3)
+function Overview({ document, ai, reportCount, canSeeReports, onPreview, onDownload, downloadBusy }) {
   return <div className="admin-document-detail-grid">
     <InfoCard title="Thông tin tài liệu" className="admin-document-card--wide">
       <dl className="admin-document-fields">
@@ -72,23 +67,6 @@ function Overview({ document, version, ai, aiLoading, aiError, reportCount, canS
       {ai?.documents?.[0]?.pdfPages != null && <p className="admin-document-file-pages">{ai.documents[0].pdfPages} trang</p>}
       <div className="admin-document-card-actions"><button type="button" onClick={onPreview}>Xem trước</button><button type="button" onClick={onDownload} disabled={downloadBusy}>{downloadBusy ? 'Đang tải…' : 'Tải xuống'}</button></div>
     </InfoCard>
-    <InfoCard title="Thông tin kiểm duyệt" className="admin-document-card--wide">
-      <dl className="admin-document-fields">
-        <Field label="Trạng thái" value={statusLabels[document.status] || document.status} />
-        {document.status === 'HIDDEN' && <Field label="Hiển thị" value="Đã ẩn khỏi trang người dùng" />}
-        {hiddenEvent && <Field label="Lý do ẩn" value={hiddenEvent.reason} />}
-        {hiddenEvent && <Field label="Người ẩn" value={hiddenEvent.moderatorName} />}
-        {hiddenEvent && <Field label="Thời gian ẩn" value={dateTime(hiddenEvent.createdAt)} />}
-        <Field label="Phân tích AI" value={aiLoading ? 'Đang tải…' : aiError ? 'Không thể tải kết quả' : ({ COMPLETED: 'Hoàn tất', PARTIAL: 'Một phần', PENDING: 'Đang chờ', PROCESSING: 'Đang phân tích', FAILED: 'Thất bại' }[ai?.status] || 'Chưa có kết quả')} />
-        <Field label="Mức rủi ro" value={aiLoading ? 'Đang tải…' : riskLabels[ai?.riskLevel] || 'Chưa xác định'} />
-        {reviewedAt && <Field label="Người kiểm duyệt" value={reviewer || 'Quản trị viên'} />}
-        {reviewedAt && <Field label="Thời gian kiểm duyệt" value={dateTime(reviewedAt)} />}
-        {document.status === 'REJECTED' && <Field label="Lý do từ chối" value={rejectionReason} />}
-      </dl>
-      {ai?.summary && <p className="admin-document-ai-summary">{ai.summary}</p>}
-      {document.status === 'PENDING' && priorityFindings.length > 0 && <div className="admin-document-ai-findings"><h3>Điểm AI cần xem</h3><ul>{priorityFindings.map((item, index) => <li key={`${item.category}-${index}`}><strong>{item.severity === 'HIGH' ? 'Rủi ro cao' : 'Cần xem'}</strong> · {item.description}</li>)}</ul></div>}
-      {aiError && <p className="admin-error" role="alert">{aiError}</p>}
-    </InfoCard>
     {document.everPublished && <InfoCard title="Thống kê tương tác">
       <dl className="admin-document-fields"><Field label="Lượt xem" value={document.viewCount ?? 0} /><Field label="Lượt tải xuống" value={document.downloadCount ?? 0} />{document.averageRating != null && <Field label="Đánh giá trung bình" value={Number(document.averageRating).toFixed(1)} />}{canSeeReports && <Field label="Báo cáo vi phạm" value={reportCount == null ? 'Đang tải…' : reportCount} />}</dl>
     </InfoCard>}
@@ -98,7 +76,7 @@ function Overview({ document, version, ai, aiLoading, aiError, reportCount, canS
 function HistoryTab({ items }) {
   if (!items.length) return <div className="admin-document-empty">Chưa có hoạt động nào được ghi nhận.</div>
   return <ol className="admin-document-timeline">{items.map((item) =>
-    <li key={item.id}><span className="admin-document-timeline__dot" aria-hidden="true" /><div><time dateTime={item.createdAt}>{dateTime(item.createdAt)}</time><strong>{activityLabels[item.action] || item.action}</strong><small>{item.moderatorName || 'Hệ thống'}</small>{item.reason && <p>{item.reason}</p>}</div></li>)}</ol>
+    <li key={item.id}><span className="admin-document-timeline__dot" aria-hidden="true" /><div><time dateTime={item.createdAt}>{dateTime(item.createdAt)}</time><strong>{activityLabels[item.action] || item.action}</strong><small>{item.moderatorName || 'Hệ thống'}</small></div></li>)}</ol>
 }
 
 function ReportsTab({ items }) {
@@ -112,7 +90,6 @@ function ReportsTab({ items }) {
 
 export default function AdminDocumentDetailPage({ id, onBack, onReview, permissions = {} }) {
   const [document, setDocument] = useState(null)
-  const [versions, setVersions] = useState(null)
   const [tab, setTab] = useState('overview')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -136,6 +113,7 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
   const [visibilityReason, setVisibilityReason] = useState('')
   const [visibilityBusy, setVisibilityBusy] = useState(false)
   const [actionError, setActionError] = useState('')
+  const { toast, notify, dismiss } = useToast()
   const canReview = permissions.canApprove || permissions.canReject
   const canSeeReports = permissions.canSeeReports
 
@@ -143,8 +121,8 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
     let active = true
     setLoading(true)
     setError('')
-    Promise.all([getModerationDocument(id), getAdminDocumentVersions(id)])
-      .then(([detail, versionResult]) => { if (active) { setDocument(detail.result); setVersions(versionResult.result || []); setLoading(false) } })
+    getModerationDocument(id)
+      .then((detail) => { if (active) { setDocument(detail.result); setLoading(false) } })
       .catch((failure) => { if (active) { setError(failure.message || 'Không thể tải chi tiết tài liệu.'); setLoading(false) } })
     return () => { active = false }
   }, [id, retry])
@@ -169,14 +147,14 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
   }, [id, document?.everPublished, canSeeReports, retry])
 
   useEffect(() => {
-    if ((tab !== 'history' && document?.status !== 'HIDDEN') || history !== null) return undefined
+    if (tab !== 'history' || history !== null) return undefined
     let active = true
     setHistoryError('')
     getAdminDocumentHistory(id)
       .then((response) => { if (active) setHistory(response.result || []) })
       .catch((failure) => { if (active) setHistoryError(failure.message || 'Không thể tải lịch sử.') })
     return () => { active = false }
-  }, [tab, history, id, historyRetry, document?.status])
+  }, [tab, history, id, historyRetry])
 
   useEffect(() => {
     if (tab !== 'reports' || reports !== null || !canSeeReports) return undefined
@@ -229,6 +207,7 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
     setActionError('')
     try {
       await moderateDocument(id, visibilityAction, visibilityReason.trim())
+      notify(visibilityAction === 'HIDDEN' ? 'Đã ẩn tài liệu.' : 'Đã khôi phục hiển thị tài liệu.')
       setVisibilityAction('')
       setVisibilityReason('')
       setHistory(null)
@@ -241,25 +220,26 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
   if (loading) return <DetailSkeleton />
   if (error || !document) return <div className="admin-document-detail"><p role="alert" className="admin-error">{error || 'Không tìm thấy tài liệu.'}</p><button type="button" onClick={() => setRetry((value) => value + 1)}>Thử lại</button><button type="button" onClick={onBack}>Quay lại danh sách</button></div>
 
-  const version = versions?.[0]
+  const isPublished = document.visibilityStatus ? document.visibilityStatus === 'PUBLISHED' : document.status === 'APPROVED'
   const showReview = document.status === 'PENDING' && canReview
   const showReports = Boolean(document.everPublished && canSeeReports)
   const tabs = [['overview', 'Tổng quan'], ['content', 'Nội dung'], ['ai', 'Kiểm duyệt AI'], ['history', 'Lịch sử'], ...(showReports ? [['reports', 'Báo cáo vi phạm']] : [])]
   const fileLabel = document.fileType || 'FILE'
 
   return <div className="admin-document-detail">
+    <Toast toast={toast} onDismiss={dismiss} />
     <header className="admin-document-detail__header">
-      <button type="button" className="admin-document-detail__back" onClick={onBack}>← Quay lại danh sách</button>
+      <AdminBreadcrumbs kind="document" />
       <div className="admin-document-detail__headline"><span className="moderation-file-type-badge" aria-hidden="true">{fileLabel}</span><div><h1>{document.title}</h1><p>{fileLabel} · {document.subjectCode || 'Chưa có mã môn'} · {typeLabels[document.documentType] || document.documentType || 'Tài liệu'}</p></div><span className={`moderation-pill status-${String(document.status).toLowerCase()}`}>{statusLabels[document.status] || document.status}</span></div>
       <div className="admin-document-detail__actions">
         {showReview && <button type="button" className="admin-primary" onClick={() => onReview(id)}>Kiểm duyệt</button>}
-        {(document.status === 'APPROVED' || (document.status === 'HIDDEN' && permissions.canHide && document.everPublished)) && <details className="admin-document-menu"><summary aria-label="Thao tác quản lý" title="Thao tác quản lý">⋯</summary><div>{document.status === 'APPROVED' && <Link to={`/documents/${id}`} target="_blank" rel="noreferrer">Xem trên trang người dùng</Link>}{permissions.canHide && (document.status === 'APPROVED' ? <button type="button" onClick={() => setVisibilityAction('HIDDEN')}>Ẩn tài liệu</button> : <button type="button" onClick={() => setVisibilityAction('RESTORED')}>Khôi phục hiển thị</button>)}</div></details>}
+        {(isPublished || (document.status === 'HIDDEN' && permissions.canHide && document.everPublished)) && <details className="admin-document-menu"><summary aria-label="Thao tác quản lý" title="Thao tác quản lý">⋯</summary><div>{isPublished && <Link to={`/documents/${id}`} target="_blank" rel="noreferrer">Xem trên trang người dùng</Link>}{permissions.canHide && (isPublished ? <button type="button" onClick={() => setVisibilityAction('HIDDEN')}>Ẩn tài liệu</button> : <button type="button" onClick={() => setVisibilityAction('RESTORED')}>Khôi phục hiển thị</button>)}</div></details>}
       </div>
     </header>
     <nav className="admin-document-detail__tabs" role="tablist" aria-label="Chi tiết tài liệu">{tabs.map(([key, label]) => <button key={key} id={`admin-document-tab-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls="admin-document-tab-panel" className={tab === key ? 'is-active' : ''} onClick={() => setTab(key)}>{label}</button>)}</nav>
     {actionError && !visibilityAction && <p role="alert" className="admin-error">{actionError}</p>}
     <div className="admin-document-detail__body" role="tabpanel" id="admin-document-tab-panel" aria-labelledby={`admin-document-tab-${tab}`}>
-      {tab === 'overview' && <Overview document={document} version={version} ai={ai} aiLoading={ai === undefined} aiError={aiError} reportCount={reportCount} canSeeReports={canSeeReports} hiddenEvent={document.status === 'HIDDEN' ? history?.find((item) => item.action === 'HIDDEN') : null} onPreview={() => setTab('content')} onDownload={download} downloadBusy={downloadBusy} />}
+      {tab === 'overview' && <Overview document={document} ai={ai} reportCount={reportCount} canSeeReports={canSeeReports} onPreview={() => setTab('content')} onDownload={download} downloadBusy={downloadBusy} />}
       {tab === 'content' && <section className="admin-document-content" aria-label="Nội dung tài liệu"><div className="admin-document-content__toolbar"><strong>{document.fileName}</strong><button type="button" onClick={download} disabled={downloadBusy}>{downloadBusy ? 'Đang tải…' : 'Tải xuống'}</button></div>{previewUrl ? <iframe title={`Xem trước ${document.title}`} src={previewUrl} /> : previewLoading ? <div className="admin-document-detail-skeleton admin-document-detail-skeleton--viewer" role="status" aria-label="Đang tải nội dung tài liệu" /> : previewError ? <div className="admin-document-empty" role="alert">{previewError}<button type="button" onClick={() => setPreviewRetry((value) => value + 1)}>Thử lại</button></div> : <div className="admin-document-empty">{document.previewStatus === 'PENDING' || document.previewStatus === 'CONVERTING' ? 'Bản xem trước đang được tạo.' : 'Chưa có bản xem trước cho định dạng này. Bạn có thể tải tệp gốc.'}</div>}</section>}
       {tab === 'ai' && <div className="admin-document-ai-tab">{ai === undefined ? <TabSkeleton kind="ai" /> : aiError ? <p className="admin-error" role="alert">{aiError}</p> : <AiModerationPanel kind="document" targetId={id} reportData={ai} />}</div>}
       {tab === 'history' && (historyError ? <div className="admin-document-empty" role="alert">{historyError}<button type="button" onClick={() => setHistoryRetry((value) => value + 1)}>Thử lại</button></div> : history === null ? <TabSkeleton kind="history" /> : <HistoryTab items={history} />)}

@@ -1,0 +1,12 @@
+.admin-breadcrumbs { flex: 0 0 auto; width: 100%; min-width: 0; color: var(--ed-ink-secondary); font-size: 13px; line-height: 1.5; }
+.admin-breadcrumbs ol { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 0; list-style: none; }
+.admin-breadcrumbs li { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.admin-breadcrumbs a, .admin-breadcrumbs [aria-current] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(480px, 65vw); }
+.admin-app .admin-breadcrumbs a { color: var(--ed-ink-secondary); text-decoration: none; }
+.admin-app .admin-breadcrumbs a:hover { color: var(--ed-accent); text-decoration: underline; text-underline-offset: 3px; }
+.admin-breadcrumbs a:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 3px; border-radius: 2px; }
+.admin-breadcrumbs a[aria-disabled] { opacity: .6; cursor: default; }
+.admin-breadcrumbs [aria-current] { color: var(--ed-ink); font-weight: 500; }
+.admin-breadcrumbs__separator { flex-shrink: 0; color: var(--ed-ink-secondary); opacity: .65; }
+.admin-post-review-workspace > .admin-breadcrumbs { margin-bottom: 10px; }
+.moderation-detail-header:has(> .admin-breadcrumbs) { flex-wrap: wrap; gap: 10px 14px; padding-top: 12px; padding-bottom: 12px; }

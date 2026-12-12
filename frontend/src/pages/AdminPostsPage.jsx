@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AdminIcon, Pagination } from '../components/AdminUi'
+import AdminVisibilityAction from '../components/AdminVisibilityAction'
+import Toast, { useToast } from '../components/Toast'
 import { getModerationPosts, getModerationPostStats } from '../services/adminApi'
 import '../styles/admin-post-detail.css'
 
@@ -34,6 +36,7 @@ export default function AdminPostsPage({ initialFilters = {}, restoreScrollY = 0
   const [reload, setReload] = useState(0)
   const [statsReload, setStatsReload] = useState(0)
   const loaded = useRef(false)
+  const { toast, notify, dismiss } = useToast()
   const canReview = permissions.canApprove || permissions.canReject
   const listState = () => ({ filters: { query, statusFilter, periodFilter, page }, scrollY: window.scrollY })
 
@@ -74,6 +77,7 @@ export default function AdminPostsPage({ initialFilters = {}, restoreScrollY = 0
   const changeStatus = (value) => { setStatusFilter(value); setPage(0); onStatusChange?.(value) }
 
   return <div className="admin-moderation admin-post-management">
+    <Toast toast={toast} onDismiss={dismiss} />
     <div className="admin-stats">
       {[["Tổng bài viết", stats?.total, 'posts'], ['Đã duyệt', stats?.approved, 'documents'],
         ['Chờ duyệt', stats?.pending, 'moderation'], ['Từ chối', stats?.rejected, 'overview']]
@@ -88,8 +92,8 @@ export default function AdminPostsPage({ initialFilters = {}, restoreScrollY = 0
     <div className="admin-document-status-tabs" role="tablist" aria-label="Trạng thái bài viết">
       {[["", 'Tất cả', stats?.total], ['PENDING', 'Chờ duyệt', stats?.pending],
         ['PUBLISHED', 'Đã duyệt', stats?.approved], ['REJECTED', 'Từ chối', stats?.rejected],
-        ['HIDDEN', 'Đã ẩn', null]].map(([value, label, count]) =>
-          <button key={value} type="button" role="tab" aria-selected={statusFilter === value}
+        ['HIDDEN', 'Đã ẩn', stats?.hidden]].map(([value, label, count]) =>
+          <button key={value} type="button" role="tab" aria-label={label} aria-selected={statusFilter === value}
             className={statusFilter === value ? 'is-active' : ''} onClick={() => changeStatus(value)}>{label}{count != null && <span>{number(count)}</span>}</button>)}
     </div>
     {error && <p role="alert" className="admin-error">{error} <button type="button" onClick={() => setReload((value) => value + 1)}>Thử lại</button></p>}
@@ -99,7 +103,7 @@ export default function AdminPostsPage({ initialFilters = {}, restoreScrollY = 0
         <table className="admin-moderation-table admin-post-table"><thead><tr><th>BÀI VIẾT</th><th>NGƯỜI ĐĂNG</th><th>ĐÍNH KÈM</th><th>TRẠNG THÁI</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead>
           <tbody>{loading ? Array.from({ length: 5 }, (_, row) => <tr key={row} className="admin-document-skeleton-row">{Array.from({ length: 6 }, (_, cell) => <td key={cell}><span className="admin-document-skeleton" /></td>)}</tr>) : items.length ? items.map((item) => {
             const status = postStatus(item)
-            return <tr key={item.id}><td><div className="moderation-document"><b>{item.content?.trim() || 'Bài viết có tệp đính kèm'}</b></div></td><td><div className="moderation-uploader"><b>{item.authorName || 'Người dùng'}</b><small>{item.authorEmail}</small></div></td><td>{item.imageCount || 0} ảnh · {item.documentCount || 0} tài liệu</td><td><span className={`moderation-pill status-${status.key}`}>{status.label}</span></td><td className="admin-post-table__date">{dateTime(item.createdAt)}</td><td className="admin-post-table__actions"><button type="button" className="moderation-action" onClick={() => onOpenDetail?.(item.id, listState())}>Chi tiết</button>{item.versionStatus === 'PENDING' && canReview && <button type="button" className="moderation-action is-review" onClick={() => onOpenReview?.(item.id, listState())}>Kiểm duyệt</button>}</td></tr>
+            return <tr key={item.id}><td><div className="moderation-document"><b>{item.content?.trim() || 'Bài viết có tệp đính kèm'}</b></div></td><td><div className="moderation-uploader"><b>{item.authorName || 'Người dùng'}</b><small>{item.authorEmail}</small></div></td><td>{item.imageCount || 0} ảnh · {item.documentCount || 0} tài liệu</td><td><span className={`moderation-pill status-${status.key}`}>{status.label}</span></td><td className="admin-post-table__date">{dateTime(item.createdAt)}</td><td className="admin-post-table__actions"><div className="admin-row-actions"><button type="button" className="moderation-action is-detail" onClick={() => onOpenDetail?.(item.id, listState())}>Chi tiết</button>{item.versionStatus === 'PENDING' && canReview && <button type="button" className="moderation-action is-review" onClick={() => onOpenReview?.(item.id, listState())}>Kiểm duyệt</button>}{permissions.canHide && (item.status === 'PUBLISHED' || (item.status === 'HIDDEN' && item.everPublished)) && <AdminVisibilityAction kind="post" item={{ ...item, title: item.content?.trim().slice(0, 160) }} hidden={item.status === 'HIDDEN'} disabled={refreshing} onSuccess={(message) => { notify(message); setReload((value) => value + 1) }} />}</div></td></tr>
           }) : <tr><td colSpan={6} className="admin-empty">Không tìm thấy bài viết phù hợp.</td></tr>}</tbody>
         </table>
       </div>

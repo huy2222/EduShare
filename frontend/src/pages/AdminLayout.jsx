@@ -36,6 +36,11 @@ export default function AdminLayout({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [moderationNotice, setModerationNotice] = useState(null);
+  const currentPath = location.pathname + location.search;
+  useEffect(() => {
+    setModerationNotice((current) => current?.target === currentPath ? current : null);
+  }, [currentPath]);
   useEffect(() => {
     if (currentUser !== undefined) {
       setUser(currentUser);
@@ -169,24 +174,12 @@ export default function AdminLayout({
           </div>
         </header>
         <main id="admin-main-content" className="admin-main">
+          {moderationNotice?.target === currentPath && <div className="admin-success admin-moderation-notice" role="status">
+            {moderationNotice.message}{' '}
+            <button type="button" aria-label="Đóng thông báo" onClick={() => setModerationNotice(null)}>×</button>
+          </div>}
           {!(section === "documents" && documentId) && !(section === "posts" && documentId) && <div className="admin-heading">
-            <p>Quản trị / {adminSections[section]}</p>
             <h1>{adminSections[section]}</h1>
-            <span>
-              {section === "overview"
-                ? "Theo dõi người dùng, học liệu và hàng chờ kiểm duyệt trên EduShare"
-                : section === "users"
-                  ? "Quản lý tài khoản, vai trò và quyền truy cập hệ thống"
-                  : section === "access"
-                    ? "Quản lý vai trò, cấu hình quyền và phân quyền người dùng"
-                    : section === "documents"
-                      ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ tài liệu trong hệ thống"
-                      : section === "posts"
-                        ? "Tổng hợp, tìm kiếm và theo dõi toàn bộ bài viết trong hệ thống"
-                      : section === "reports"
-                        ? "Kiểm tra và xử lý báo cáo vi phạm đối với tài liệu, bài viết và bình luận"
-                      : "Quản lý danh mục đào tạo và tổ chức tài liệu học tập"}
-            </span>
           </div>}
           {section === "overview" ? (
             <AdminOverviewPage visibleSections={visible.map(([key]) => key)} />
@@ -195,9 +188,10 @@ export default function AdminLayout({
           ) : section === "documents" && documentId && action === "review" ? (
             <AdminDocumentsPage key={`review-${documentId}`} mode="review" reviewId={documentId}
               permissions={{ canApprove: hasPermission(user, 'DOCUMENT_APPROVE', 'APPROVE_DOCUMENT'), canReject: hasPermission(user, 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT'), canHide: hasPermission(user, 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT') }}
-              onExit={() => {
+              onExit={(result) => {
                 const target = location.state?.returnTo || '/admin/documents';
                 const listState = location.state?.listState || {};
+                if (result?.notice) setModerationNotice({ message: result.notice, target });
                 navigate(target, { state: target.split('?')[0] === '/admin/documents' ? listState : { listState }, replace: true });
               }} />
           ) : section === "documents" && documentId ? (
@@ -227,7 +221,7 @@ export default function AdminLayout({
           ) : section === "posts" ? (
             <AdminPostsPage key="management"
               initialFilters={location.state?.filters || { statusFilter: new URLSearchParams(location.search).get('status') || '' }} restoreScrollY={location.state?.scrollY}
-              permissions={{ canApprove: hasPermission(user, 'POST_APPROVE', 'APPROVE_POST'), canReject: hasPermission(user, 'POST_REJECT', 'APPROVE_POST') }}
+              permissions={{ canApprove: hasPermission(user, 'POST_APPROVE', 'APPROVE_POST'), canReject: hasPermission(user, 'POST_REJECT', 'APPROVE_POST'), canHide: hasPermission(user, 'POST_HIDE', 'APPROVE_POST') }}
               onStatusChange={(value) => navigate(value ? `/admin/posts?status=${encodeURIComponent(value)}` : '/admin/posts', { replace: true, state: null })}
               onOpenDetail={(id, listState) => navigate(`/admin/posts/${id}`, { state: { listState } })}
               onOpenReview={(id, listState) => navigate(`/admin/posts/${id}/review`, { state: { returnTo: location.pathname + location.search, listState } })} />

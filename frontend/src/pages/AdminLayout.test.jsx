@@ -74,6 +74,43 @@ beforeEach(() => {
 })
 
 describe('Admin workspace', () => {
+  it.each([
+    ['APPROVED', 'Đã phê duyệt'],
+    ['REJECTED', 'Đã từ chối'],
+  ])('keeps the %s confirmation visible after leaving document review', async (status, label) => {
+    const document = {
+      id: 'doc-confirm', title: 'Giáo trình xác nhận', fileName: 'review.txt',
+      fileType: 'TXT', scanStatus: 'CLEAN', status: 'PENDING', previewStatus: 'NOT_REQUIRED',
+    }
+    api.getModerationDocument.mockResolvedValue({ result: document })
+    api.getModerationDocuments.mockResolvedValue({ result: { items: [], totalElements: 0 } })
+    api.getModerationStats.mockResolvedValue({ result: { pending: 0, total: 1 } })
+    let finishModeration
+    api.moderateDocument.mockImplementation(() => new Promise((resolve) => { finishModeration = resolve }))
+
+    open('/admin/documents/doc-confirm/review')
+    const actions = await screen.findByLabelText('Thao tác kiểm duyệt')
+    fireEvent.click(within(actions).getByRole('button', { name: status === 'APPROVED' ? 'Phê duyệt' : /Từ chối/ }))
+    if (status === 'REJECTED') {
+      fireEvent.change(await screen.findByRole('textbox', { name: /Lý do từ chối/ }), {
+        target: { value: 'Nội dung không phù hợp.' },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận từ chối' }))
+    }
+    expect(screen.queryByText(`${label} tài liệu “Giáo trình xác nhận”.`)).not.toBeInTheDocument()
+    await waitFor(() => expect(api.moderateDocument).toHaveBeenCalledWith(
+      'doc-confirm', status, status === 'REJECTED' ? 'Nội dung không phù hợp.' : '',
+    ))
+    finishModeration({})
+
+    const notice = await screen.findByText(`${label} tài liệu “Giáo trình xác nhận”.`)
+    expect(notice).toHaveAttribute('role', 'status')
+    expect(await screen.findByRole('heading', { name: 'Quản lý tài liệu' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Giáo trình xác nhận' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng thông báo' }))
+    expect(screen.queryByText(`${label} tài liệu “Giáo trình xác nhận”.`)).not.toBeInTheDocument()
+  })
+
   it('requests only the current page and does not load form options before editing', async () => {
     api.getCatalog.mockImplementation((type, filters) =>
       Promise.resolve({
@@ -442,9 +479,7 @@ describe('Admin workspace', () => {
     expect(await screen.findByRole('heading', { name: 'Bài giảng cần duyệt' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Kiểm duyệt' }))
     expect(await screen.findByRole('dialog', { name: 'Bài giảng cần duyệt' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '← Quay lại' }))
-    expect(await screen.findByRole('button', { name: /Quay lại danh sách/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /Quay lại danh sách/ }))
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'Đường dẫn điều hướng' })).getByRole('link', { name: 'Quản lý tài liệu' }))
     expect(await screen.findByRole('tab', { name: 'Chờ duyệt' })).toHaveAttribute('aria-selected', 'true')
   })
 

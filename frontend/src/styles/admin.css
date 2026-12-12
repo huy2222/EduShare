@@ -730,6 +730,31 @@
   background: var(--utex-success-bg);
   color: var(--utex-success);
 }
+.admin-moderation-notice {
+  position: fixed;
+  z-index: 1000;
+  top: 80px;
+  right: 16px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  box-shadow: var(--utex-shadow-popover);
+}
+.admin-moderation-notice button {
+  flex: 0 0 auto;
+  border: 0;
+  padding: 4px 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
 .admin-error {
   border: 1px solid var(--utex-danger-border);
   background: var(--utex-danger-bg);
@@ -754,6 +779,11 @@
 .admin-modal::backdrop {
   background: rgb(23 23 23 / 48%);
 }
+.admin-visibility-form { display: grid; gap: 14px; }
+.admin-visibility-form > p { margin: 0; line-height: 1.6; }
+.admin-visibility-form > strong { overflow-wrap: anywhere; }
+.admin-visibility-form label { display: grid; gap: 8px; font-weight: 600; }
+.admin-visibility-form textarea { box-sizing: border-box; width: 100%; min-height: 100px; resize: vertical; padding: 10px 12px; border: 1px solid var(--ed-border-strong); border-radius: var(--utex-radius-sm); font: inherit; font-weight: 400; }
 .admin-modal header {
   display: flex;
   justify-content: space-between;
@@ -1376,28 +1406,26 @@
   color: #7c8491;
   background: #eceff2;
 }
-.status-pending {
-  color: #6e54db;
-  background: #ece8ff;
+.admin-app .moderation-pill.status-pending {
+  color: var(--ed-warning);
+  background: var(--ed-warning-bg);
 }
-.status-approved {
-  color: #3b7acb;
-  background: var(--ed-accent-soft);
+.admin-app .moderation-pill.status-approved,
+.admin-app .moderation-pill.status-published {
+  color: var(--ed-success);
+  background: var(--ed-success-bg);
 }
-.status-rejected {
-  color: #d75b5c;
-  background: #ffe4e3;
+.admin-app .moderation-pill.status-rejected,
+.admin-app .moderation-pill.status-deleted {
+  color: var(--ed-danger);
+  background: var(--ed-danger-bg);
 }
-.status-published {
-  color: #16724a;
-  background: #e2f7ec;
-}
-.status-hidden,
-.status-draft,
-.status-unpublished,
-.status-archived {
-  color: #647083;
-  background: var(--ed-surface-hover);
+.admin-app .moderation-pill.status-hidden,
+.admin-app .moderation-pill.status-draft,
+.admin-app .moderation-pill.status-unpublished,
+.admin-app .moderation-pill.status-archived {
+  color: #475569;
+  background: #f1f5f9;
 }
 .moderation-action {
   padding: 9px 14px;
@@ -1414,6 +1442,24 @@
   background: var(--ed-surface-hover);
   color: #8e96a3;
   cursor: default;
+}
+.admin-app .moderation-action.is-detail { --action-color: #1d4ed8; --action-bg: #eff6ff; --action-border: #bfdbfe; --action-hover: #dbeafe; }
+.admin-app .moderation-action.is-review { --action-color: #6d28d9; --action-bg: #f5f3ff; --action-border: #ddd6fe; --action-hover: #ede9fe; }
+.admin-app .moderation-action.is-hide { --action-color: #9a3412; --action-bg: #fff7ed; --action-border: #fed7aa; --action-hover: #ffedd5; }
+.admin-app .moderation-action.is-restore { --action-color: #166534; --action-bg: #f0fdf4; --action-border: #bbf7d0; --action-hover: #dcfce7; }
+.admin-app button.moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):not(:disabled) {
+  color: var(--action-color);
+  background: var(--action-bg);
+  border-color: var(--action-border);
+}
+.admin-app button.moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):hover:not(:disabled) {
+  color: var(--action-color);
+  background: var(--action-hover);
+  border-color: var(--action-color);
+}
+.admin-app button.moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):focus-visible {
+  outline: 2px solid var(--action-color);
+  outline-offset: 2px;
 }
 .admin-moderation-footer {
   display: flex;

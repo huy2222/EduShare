@@ -572,7 +572,26 @@ function PostCard({ post, userInitial, currentUser, reported = false, onReport, 
         ))}
       </div>
     )}
-    {documents.length > 0 && <section className="feed-post-uploads" aria-label="Tài liệu đính kèm"><header><span><Icon name="paperclip" size={15} /></span><strong>Tài liệu đính kèm</strong><small>{documents.length} tệp</small></header>{documents.map((document) => { const fileType = getDocumentType(document); const metadata = [fileType, Number.isFinite(Number(document.fileSize)) ? formatFileSize(Number(document.fileSize)) : null, document.subjectCode || document.subjectName].filter(Boolean).join(' · '); return <Link className="feed-document-link" key={document.id} to={`/documents/${document.id}`}><span className={`feed-document-link__type feed-document-link__type--${fileType.toLowerCase()}`}>{fileType}</span><span className="feed-document-link__body"><b>{document.title || document.fileName || 'Tài liệu học tập'}</b><small>{document.fileName || 'Tệp tài liệu'}</small><em>{metadata}</em></span><span className="feed-document-link__open">Mở tài liệu</span></Link>})}</section>}
+    {documents.length > 0 && <section className="feed-post-uploads" aria-label="Tài liệu đính kèm">
+      <header><span><Icon name="paperclip" size={15} /></span><strong>Tài liệu đính kèm</strong><small>{documents.length} tệp</small></header>
+      {documents.map((document) => {
+        const fileType = getDocumentType(document)
+        const metadata = [fileType, Number.isFinite(Number(document.fileSize)) ? formatFileSize(Number(document.fileSize)) : null, document.subjectCode || document.subjectName].filter(Boolean).join(' · ')
+        const available = document.available === true
+        const Attachment = available ? Link : 'div'
+        return <Attachment key={document.id}
+          className={`feed-document-link${available ? '' : ' feed-document-link--unavailable'}`}
+          to={available ? `/documents/${document.id}` : undefined}>
+          <span className={`feed-document-link__type feed-document-link__type--${fileType.toLowerCase()}`}>{fileType}</span>
+          <span className="feed-document-link__body">
+            <b>{document.title || document.fileName || 'Tài liệu học tập'}</b>
+            <small>{document.fileName || 'Tệp tài liệu'}</small>
+            <em>{available ? metadata : 'Tài liệu hiện không khả dụng'}</em>
+          </span>
+          {available && <span className="feed-document-link__open">Mở tài liệu</span>}
+        </Attachment>
+      })}
+    </section>}
     <div className="feed-post__stats">
       <span className="feed-post__reactions"><span className="feed-post__like-badge" aria-hidden="true"><Icon name="likeFilled" size={11} /></span> {reactionCount} lượt thích</span>
       <span className="feed-post__counts">

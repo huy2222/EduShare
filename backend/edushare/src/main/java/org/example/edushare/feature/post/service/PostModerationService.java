@@ -232,6 +232,7 @@ public class PostModerationService {
                 .approved(postRepository.countByStatusAndLatestVersionStatus(
                         PostStatus.PUBLISHED, PostVersionStatus.APPROVED))
                 .rejected(postRepository.countByLatestVersionStatus(PostVersionStatus.REJECTED, PostStatus.DELETED))
+                .hidden(postRepository.countByStatus(PostStatus.HIDDEN))
                 .approvedToday(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(PostModerationAction.APPROVED, start, end))
                 .rejectedToday(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(PostModerationAction.REJECTED, start, end))
                 .total(postRepository.countByStatusNot(PostStatus.DELETED))

@@ -127,6 +127,7 @@ public class DocumentModerationService {
                         List.of(DocumentStatus.HIDDEN, DocumentStatus.DELETED, DocumentStatus.ARCHIVED)))
                 .approved(documentRepository.countByStatusAndLatestVersionStatus(
                         DocumentStatus.PUBLISHED, DocumentVersionStatus.APPROVED))
+                .hidden(documentRepository.countByStatus(DocumentStatus.HIDDEN))
                 .rejected(documentRepository.countByLatestVersionStatusAndStatusNotIn(
                         DocumentVersionStatus.REJECTED,
                         List.of(DocumentStatus.HIDDEN, DocumentStatus.DELETED, DocumentStatus.ARCHIVED)))

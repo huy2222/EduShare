@@ -1,5 +1,8 @@
+import AdminBreadcrumbs from '../components/AdminBreadcrumbs'
 import { useEffect, useRef, useState } from "react";
 import AiModerationPanel from "../components/AiModerationPanel";
+import AdminVisibilityAction from '../components/AdminVisibilityAction';
+import Toast, { useToast } from '../components/Toast';
 import {
   AdminIcon,
   LoadingOverlay,
@@ -103,7 +106,7 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
   const isModeration = mode === "moderation" || mode === "review";
   const canApprove = permissions.canApprove !== false;
   const canReject = permissions.canReject !== false;
-  const canHide = permissions.canHide !== false;
+  const canHide = Boolean(permissions.canHide);
   const [documents, setDocuments] = useState([]);
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState("");
@@ -123,6 +126,7 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
   const [total, setTotal] = useState(0);
   const [selected, setSelected] = useState([]);
   const [notice, setNotice] = useState("");
+  const { toast, notify, dismiss } = useToast();
   const [detail, setDetail] = useState(null);
   const [reviewTab, setReviewTab] = useState("ai");
   const [reviewSurface, setReviewSurface] = useState("preview");
@@ -244,8 +248,8 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
         page,
         size: 10,
         search: query.trim(),
-          status: statusFilter === "APPROVED" ? "PUBLISHED" : "",
-          versionStatus: isModeration ? "PENDING" : statusFilter || "",
+          status: statusFilter === "APPROVED" ? "PUBLISHED" : statusFilter === "HIDDEN" ? "HIDDEN" : "",
+          versionStatus: isModeration ? "PENDING" : statusFilter === "HIDDEN" ? "" : statusFilter || "",
         fileType: typeFilter.toUpperCase(),
         createdFrom:
           periodFilter === "month"
@@ -354,6 +358,7 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
 
   const updateStatus = async (ids, status, reason = "") => {
     if (!ids.length) return;
+    setNotice("");
     setModerating(true);
     setBusyAction(
       status === "APPROVED"
@@ -369,15 +374,18 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
       setRejectRequest(null);
       setRejectReason("");
       setRejectError("");
-      setNotice(
+      const message = reviewId
+        ? `${status === "APPROVED" ? "Đã phê duyệt" : "Đã từ chối"} tài liệu “${detail.title}”.`
+        : (
         status === "APPROVED"
           ? "Đã duyệt tài liệu đã chọn."
           : status === "HIDDEN"
             ? "Đã ẩn tài liệu đã chọn."
-            : "Đã từ chối tài liệu đã chọn.",
+            : "Đã từ chối tài liệu đã chọn."
       );
+      setNotice(message);
       setReload((value) => value + 1);
-      if (reviewId) onExit?.();
+      if (reviewId) onExit?.({ notice: message });
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -407,8 +415,8 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
     setBusyAction("Đang tạo báo cáo tài liệu…");
     try {
       const blob = await exportModerationDocuments({
-        search: query.trim(), status: statusFilter === "APPROVED" ? "PUBLISHED" : "", fileType: typeFilter.toUpperCase(),
-        versionStatus: isModeration ? "PENDING" : statusFilter || "",
+        search: query.trim(), status: statusFilter === "APPROVED" ? "PUBLISHED" : statusFilter === "HIDDEN" ? "HIDDEN" : "", fileType: typeFilter.toUpperCase(),
+        versionStatus: isModeration ? "PENDING" : statusFilter === "HIDDEN" ? "" : statusFilter || "",
         createdFrom: periodFilter === "month" ? new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA") : "",
       });
       const url = URL.createObjectURL(blob);
@@ -515,6 +523,7 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
 
   return (
     <div className="admin-moderation">
+      <Toast toast={toast} onDismiss={dismiss} />
       {(busyAction || (loading && mode === "review")) && (
         <LoadingOverlay
           message={busyAction || "Đang tải danh sách tài liệu…"}
@@ -642,7 +651,7 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
 
       {!isModeration && <div className="admin-document-status-tabs" role="tablist" aria-label="Trạng thái tài liệu">
         {[["", "Tất cả", stats?.total], ["PENDING", "Chờ duyệt", stats?.pending],
-          ["APPROVED", "Đã duyệt", stats?.approved], ["REJECTED", "Từ chối", stats?.rejected]].map(([value, label, count]) =>
+          ["APPROVED", "Đã duyệt", stats?.approved], ["REJECTED", "Từ chối", stats?.rejected], ["HIDDEN", "Đã ẩn", stats?.hidden]].map(([value, label, count]) =>
           <button key={value} type="button" role="tab" aria-label={label} aria-selected={statusFilter === value}
             className={statusFilter === value ? "is-active" : ""}
             onClick={() => { setStatusFilter(value); setPage(0); onStatusChange?.(value); }}>
@@ -751,8 +760,9 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
                       </td>
                       <td>{document.time}</td>
                       <td className="admin-document-row-actions">
+                        <div className="admin-row-actions">
                         <button
-                          className="moderation-action"
+                          className={`moderation-action ${isModeration ? 'is-review' : 'is-detail'}`}
                           type="button"
                           onClick={() => openDocumentDetail(document)}
                           disabled={Boolean(busyAction) || refreshing}
@@ -763,6 +773,13 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
                           <button className="moderation-action is-review" type="button"
                             onClick={() => onOpenReview(document.id, listState())}
                             disabled={Boolean(busyAction) || refreshing}>Kiểm duyệt</button>}
+                        {!isModeration && canHide && (document.raw.visibilityStatus === "PUBLISHED"
+                          || (!document.raw.visibilityStatus && document.status === "APPROVED")
+                          || (document.status === "HIDDEN" && document.raw.everPublished)) &&
+                          <AdminVisibilityAction kind="document" item={document} hidden={document.status === "HIDDEN"}
+                            disabled={Boolean(busyAction) || refreshing}
+                            onSuccess={(message) => { notify(message); setReload((value) => value + 1); }} />}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -789,14 +806,8 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
             aria-labelledby="moderation-detail-title"
           >
             <header className="moderation-detail-header">
-              <button
-                type="button"
-                className="moderation-back-button"
-                onClick={() => { setDetail(null); onExit?.(); }}
-              >
-                {onExit ? '← Quay lại' : '← Quay lại danh sách'}
-              </button>
-              <span className="moderation-detail-divider">/</span>
+              <AdminBreadcrumbs kind="document" review={isModeration}
+                disabled={moderating} onListClick={!reviewId ? () => setDetail(null) : undefined} />
               <h2 id="moderation-detail-title">{detail.title}</h2>
               <span
                 className={`moderation-pill status-${detail.status.toLowerCase()}`}
