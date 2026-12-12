@@ -21,7 +21,7 @@ const post = {
 
 function open(value = post) {
   api.getModerationPost.mockResolvedValue({ result: value })
-  api.getPostAiModeration.mockResolvedValue({ result: { status: 'COMPLETED', summary: 'Nội dung phù hợp.', findings: [] } })
+  api.getPostAiModeration.mockResolvedValue({ result: { status: 'COMPLETED', contentResult: { summary: 'Nội dung phù hợp.', findings: [] } } })
   api.getAdminPostReportCount.mockResolvedValue({ result: 1 })
   api.getAdminPostHistory.mockResolvedValue({ result: [{ id: 'h1', group: 'MANAGEMENT', action: 'APPROVED',
     actorName: 'Admin', createdAt: '2026-12-10T11:00:00' }] })

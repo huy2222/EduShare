@@ -9,6 +9,7 @@ public class PostModerationStatsResponse {
     private long pending;
     private long approved;
     private long rejected;
+    private long hidden;
     private long approvedToday;
     private long rejectedToday;
     private long total;

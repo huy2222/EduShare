@@ -1,6 +1,9 @@
 package org.example.edushare.feature.post.dto.response;
 
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentStatus;
+import org.example.edushare.feature.document.entity.DocumentVersionStatus;
+import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostVersion;
@@ -36,7 +39,8 @@ public record PostFeedItemResponse(
             Long fileSize,
             String subjectId,
             String subjectCode,
-            String subjectName
+            String subjectName,
+            boolean available
     ) {}
 
     public static PostFeedItemResponse from(Post post) {
@@ -56,7 +60,8 @@ public record PostFeedItemResponse(
                             document.getFileSize(),
                             subject == null ? null : subject.getId(),
                             subject == null ? null : subject.getCode(),
-                            subject == null ? null : subject.getName());
+                            subject == null ? null : subject.getName(),
+                            isDocumentAvailable(document));
                 }).toList();
         String subjectId = documents.isEmpty() ? null : documents.get(0).subjectId();
         String subject = documents.isEmpty() ? null : documents.get(0).subjectName();
@@ -70,6 +75,14 @@ public record PostFeedItemResponse(
                         .sorted((left, right) -> Integer.compare(left.getDisplayOrder(), right.getDisplayOrder()))
                         .map(image -> new Image(image.getId(), PostImageUrls.normalize(image.getImageUrl()), image.getDisplayOrder())).toList(),
                 documents);
+    }
+
+    private static boolean isDocumentAvailable(Document document) {
+        var published = document.getPublishedVersion();
+        return document.getStatus() == DocumentStatus.PUBLISHED
+                && published != null
+                && published.getStatus() == DocumentVersionStatus.APPROVED
+                && published.getScanStatus() == ScanStatus.CLEAN;
     }
 
     private static String displayName(Post post) {

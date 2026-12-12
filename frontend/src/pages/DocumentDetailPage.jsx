@@ -193,10 +193,6 @@ function DocumentDetail({ id, authenticated, currentUser, onLogout }) {
                       <span>{document.fileType}</span>
                       {document.semester && <span>{semesterLabels[document.semester] || document.semester}</span>}
                       {document.academicYear && <span>{document.academicYear}</span>}
-                      <span className="reader-approved">
-                        <LibraryIcon name="check" size={13} />
-                        <span>Đã duyệt</span>
-                      </span>
                     </div>
                     <h1>{document.title}</h1>
                     <div className="reader-hero__meta-row">

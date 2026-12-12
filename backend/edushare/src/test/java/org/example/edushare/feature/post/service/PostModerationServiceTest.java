@@ -114,4 +114,14 @@ class PostModerationServiceTest {
         assertEquals("Nội dung không còn phù hợp", moderation.getValue().getReason());
         assertEquals(moderator, moderation.getValue().getModerator());
     }
+
+    @Test
+    void statisticsCountHiddenPostsByLifecycleStatus() {
+        when(postRepository.countByStatus(PostStatus.HIDDEN)).thenReturn(5L);
+
+        var result = service.stats();
+
+        assertEquals(5L, result.getHidden());
+        verify(postRepository).countByStatus(PostStatus.HIDDEN);
+    }
 }

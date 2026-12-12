@@ -1,7 +1,9 @@
+import AdminBreadcrumbs from '../components/AdminBreadcrumbs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AiModerationPanel from '../components/AiModerationPanel'
 import { Modal } from '../components/AdminUi'
+import Toast, { useToast } from '../components/Toast'
 import { getModerationPost, getPostAiModeration, getPostAttachmentAi,
   getPostAttachmentPreview, reanalyzePostWithAi, reanalyzePostAttachmentAi,
   getPostAttachmentContent, savePostReviewDecision, moderatePost } from '../services/adminApi'
@@ -35,7 +37,7 @@ export default function AdminPostReviewPage({ id, onExit, onFinished, permission
   const [reasonDialog, setReasonDialog] = useState(false)
   const [reason, setReason] = useState('')
   const [confirmAction, setConfirmAction] = useState('')
-  const [notice, setNotice] = useState('')
+  const { toast, notify, dismiss } = useToast()
   const canApprove = permissions.canApprove
   const canReject = permissions.canReject
 
@@ -130,7 +132,7 @@ export default function AdminPostReviewPage({ id, onExit, onFinished, permission
         decision, reason: decisionReason,
       })
       setPost((current) => ({ ...current, decisions: [...(current.decisions || []).filter((item) => item.targetKey !== selected), response.result] }))
-      setNotice(`Đã lưu quyết định cho ${targetName(selected)}.`)
+      notify(`Đã lưu quyết định cho ${targetName(selected)}.`)
       setReasonDialog(false)
       setReason('')
     } catch (failure) { setError(failure.message || 'Không thể lưu quyết định.') }
@@ -183,8 +185,9 @@ export default function AdminPostReviewPage({ id, onExit, onFinished, permission
   const aiStatus = panelAi?.status || 'Chưa phân tích'
 
   return <div className="admin-post-review-workspace">
-    <header className="admin-post-review-workspace__header"><button type="button" className="admin-document-detail__back" onClick={onExit} disabled={saving}>← Quay lại</button><div className="admin-post-review-workspace__title"><h1>Kiểm duyệt bài viết</h1><span className={`moderation-pill status-${status.key}`}>{status.label}</span></div><div className="admin-post-review-workspace__summary"><strong>{allTargets.length} đối tượng cần xem xét</strong><div className="admin-post-review-workspace__counts"><span className="is-accepted"><b>{accepted}</b> Chấp nhận</span><span className="is-rejected"><b>{rejected}</b> Từ chối</span><span className="is-pending"><b>{unreviewed}</b> Chưa kiểm duyệt</span></div>{rejectedTargets.length > 0 && <small>Nguyên nhân: {rejectedTargets.map(targetName).join(', ')}</small>}{hasStale && <small>Tài liệu đã thay đổi; cần cập nhật bài viết trước khi kết thúc kiểm duyệt.</small>}</div><progress max={allTargets.length} value={accepted + rejected} aria-label="Tiến độ kiểm duyệt" /><button type="button" className="admin-primary" disabled={saving || hasStale || (rejected ? !canReject : !canApprove || unreviewed > 0)} onClick={() => setConfirmAction(rejected ? 'REJECTED' : 'APPROVED')}>{rejected ? 'Từ chối bài viết' : 'Phê duyệt bài viết'}</button></header>
-    {notice && <p role="status" className="admin-success">{notice}</p>}
+    <AdminBreadcrumbs kind="post" review disabled={saving} />
+    <header className="admin-post-review-workspace__header"><div className="admin-post-review-workspace__title"><h1>Kiểm duyệt bài viết</h1><span className={`moderation-pill status-${status.key}`}>{status.label}</span></div><div className="admin-post-review-workspace__summary"><strong>{allTargets.length} đối tượng cần xem xét</strong><div className="admin-post-review-workspace__counts"><span className="is-accepted"><b>{accepted}</b> Chấp nhận</span><span className="is-rejected"><b>{rejected}</b> Từ chối</span><span className="is-pending"><b>{unreviewed}</b> Chưa kiểm duyệt</span></div>{rejectedTargets.length > 0 && <small>Nguyên nhân: {rejectedTargets.map(targetName).join(', ')}</small>}{hasStale && <small>Tài liệu đã thay đổi; cần cập nhật bài viết trước khi kết thúc kiểm duyệt.</small>}</div><progress max={allTargets.length} value={accepted + rejected} aria-label="Tiến độ kiểm duyệt" /><button type="button" className="admin-primary" disabled={saving || hasStale || (rejected ? !canReject : !canApprove || unreviewed > 0)} onClick={() => setConfirmAction(rejected ? 'REJECTED' : 'APPROVED')}>{rejected ? 'Từ chối bài viết' : 'Phê duyệt bài viết'}</button></header>
+    <Toast toast={toast} onDismiss={dismiss} />
     {error && <p role="alert" className="admin-error">{error}</p>}
     <nav className="admin-post-review-targets" aria-label="Chọn nội dung kiểm duyệt"><button type="button" className={selected === 'CONTENT' ? 'is-active' : ''} aria-current={selected === 'CONTENT' ? 'step' : undefined} onClick={() => setSelected('CONTENT')}><strong>Nội dung bài viết</strong><span>{decisionLabel[stateFor('CONTENT')] || 'Chưa kiểm duyệt'}</span></button>{post.documents?.map((item) => <button type="button" key={item.id} className={selected === targetFor(item) ? 'is-active' : ''} aria-current={selected === targetFor(item) ? 'step' : undefined} onClick={() => setSelected(targetFor(item))}><strong>{item.fileType || 'FILE'} · {item.title || item.fileName}</strong><span>{item.stale ? 'Đã thay đổi' : item.reusableApproved ? 'Đã duyệt trước đó' : decisionLabel[stateFor(targetFor(item))] || targetStatusLabel[item.status] || 'Chưa kiểm duyệt'}</span></button>)}</nav>
     <div className="admin-post-review-workspace__columns">

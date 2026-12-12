@@ -112,6 +112,16 @@ class DocumentModerationServiceTest {
     }
 
     @Test
+    void statisticsCountHiddenDocumentsByLifecycleStatus() {
+        when(documentRepository.countByStatus(DocumentStatus.HIDDEN)).thenReturn(7L);
+
+        var result = moderationService.stats();
+
+        assertEquals(7L, result.getHidden());
+        verify(documentRepository).countByStatus(DocumentStatus.HIDDEN);
+    }
+
+    @Test
     void restoresOnlyHiddenPublishedDocumentAndRecordsHistory() {
         DocumentVersion published = DocumentVersion.builder().status(DocumentVersionStatus.APPROVED).build();
         Document document = Document.builder().id("document-id")

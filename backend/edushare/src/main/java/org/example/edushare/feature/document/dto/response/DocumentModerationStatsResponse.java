@@ -9,6 +9,7 @@ public class DocumentModerationStatsResponse {
     long pending;
     long approved;
     long rejected;
+    long hidden;
     long approvedToday;
     long rejectedToday;
     long total;
