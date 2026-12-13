@@ -300,6 +300,28 @@ class PublishedDocumentControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.result.likeCount").value(0));
     }
 
+    @Test
+    void multiLevelDocumentCommentsSupportNestedRepliesAtEveryLevel() throws Exception {
+        Document document = createDocument(DocumentStatus.PUBLISHED, ScanStatus.CLEAN);
+        String publicComments = LIBRARY + "/documents/" + document.getId() + "/comments";
+        String privateComments = LIBRARY + "/me/documents/" + document.getId() + "/comments";
+
+        String level0 = createComment(privateComments, "{\"body\":\"Câu hỏi gốc\"}");
+        String level1 = createComment(privateComments, "{\"body\":\"Trả lời cấp 1\",\"parentId\":\"" + level0 + "\"}");
+        String level2 = createComment(privateComments, "{\"body\":\"Trả lời cấp 2\",\"parentId\":\"" + level1 + "\"}");
+        String level3 = createComment(privateComments, "{\"body\":\"Trả lời cấp 3\",\"parentId\":\"" + level2 + "\"}");
+
+        mvc.perform(get(publicComments).param("parentId", level1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.items[0].id").value(level2))
+                .andExpect(jsonPath("$.result.items[0].replyCount").value(1));
+
+        mvc.perform(get(publicComments).param("parentId", level2))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.items[0].id").value(level3))
+                .andExpect(jsonPath("$.result.items[0].replyCount").value(0));
+    }
+
     private String createComment(String path, String body) throws Exception {
         var response = mvc.perform(post(path).with(user(READER)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(body))

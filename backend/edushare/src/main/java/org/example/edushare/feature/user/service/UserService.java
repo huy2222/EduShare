@@ -8,6 +8,7 @@ import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.auth.entity.Role;
 import org.example.edushare.feature.auth.repository.RoleRepository;
+import org.example.edushare.feature.user.ProfileUrls;
 import org.example.edushare.feature.user.dto.request.UserCreationRequest;
 import org.example.edushare.feature.user.dto.response.UserResponse;
 import org.example.edushare.feature.user.entity.User;
@@ -51,6 +52,7 @@ public class UserService {
                 .id(user.getId())
                 .email(user.getEmail())
                 .fullName(user.getProfile() == null ? null : user.getProfile().getFullName())
+                .avatarUrl(ProfileUrls.avatarUrl(user))
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
                 .roles(roles)

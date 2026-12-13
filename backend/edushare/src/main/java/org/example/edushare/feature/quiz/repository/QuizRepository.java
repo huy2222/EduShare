@@ -116,4 +116,29 @@ public interface QuizRepository extends JpaRepository<Quiz, String> {
     })
     @Query("select q from Quiz q where q.id = :id and q.status <> :deletedStatus")
     Optional<Quiz> findDetailedById(@Param("id") String id, @Param("deletedStatus") QuizStatus deletedStatus);
+
+    @EntityGraph(attributePaths = {
+            "creator",
+            "creator.profile",
+            "subject",
+            "subject.faculty",
+            "sourceDocument",
+            "sourceDocument.publishedVersion",
+            "sourceDocument.latestVersion"
+    })
+    @Query("""
+            select q from Quiz q
+            where q.creator.id = :creatorId
+              and q.status = :publishedStatus
+              and q.visibility = :publicVisibility
+            order by coalesce(q.publishedAt, q.createdAt) desc
+            """)
+    Page<Quiz> findPublishedPublicByCreatorId(
+            @Param("creatorId") String creatorId,
+            @Param("publishedStatus") QuizStatus publishedStatus,
+            @Param("publicVisibility") QuizVisibility publicVisibility,
+            Pageable pageable);
+
+    long countByCreatorIdAndStatusAndVisibility(
+            String creatorId, QuizStatus status, QuizVisibility visibility);
 }

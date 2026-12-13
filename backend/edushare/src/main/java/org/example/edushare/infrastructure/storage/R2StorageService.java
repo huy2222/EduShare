@@ -41,6 +41,10 @@ public class R2StorageService {
         return uploadToPrefix(file, "profile-avatars/");
     }
 
+    public String uploadProfileCover(MultipartFile file) throws IOException {
+        return uploadToPrefix(file, "profile-covers/");
+    }
+
     public String uploadQuizImage(MultipartFile file) throws IOException {
         return uploadToPrefix(file, "quiz-images/");
     }
@@ -139,6 +143,16 @@ public class R2StorageService {
     public ResponseBytes<GetObjectResponse> getProfileAvatarBytes(String objectKey) {
         if (objectKey == null || !objectKey.startsWith("profile-avatars/")) {
             throw new IllegalArgumentException("Only profile avatar objects can be read");
+        }
+        return s3Client.getObjectAsBytes(GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .build());
+    }
+
+    public ResponseBytes<GetObjectResponse> getProfileCoverBytes(String objectKey) {
+        if (objectKey == null || !objectKey.startsWith("profile-covers/")) {
+            throw new IllegalArgumentException("Only profile cover objects can be read");
         }
         return s3Client.getObjectAsBytes(GetObjectRequest.builder()
                 .bucket(bucketName)

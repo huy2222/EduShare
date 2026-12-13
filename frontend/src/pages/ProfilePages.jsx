@@ -4,7 +4,7 @@ import { HomeHeader } from './HomePage'
 import { getAcademicCatalog } from '../services/academicApi'
 import { uploadDocument } from '../services/documentApi'
 import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
-import { getMyProfile, updateMyProfile, uploadMyAvatar } from '../services/profileApi'
+import { getMyProfile, updateMyProfile, uploadMyAvatar, uploadMyCover, deleteMyCover } from '../services/profileApi'
 import { getMyPostDetail, getMyPosts, submitMyPostForReview, updateMyPost, uploadPostImage } from '../services/postApi'
 import PortalFooter from '../components/PortalFooter'
 import '../styles/profile.css'
@@ -13,7 +13,9 @@ import '../styles/post-edit.css'
 
 const sidebarItems = [
   { icon: 'user', label: 'Hồ sơ cá nhân', href: '/profile', key: 'profile' },
+  { icon: 'users', label: 'Bạn bè', href: '/friends', key: 'friends' },
   { icon: 'post', label: 'Bài viết của tôi', href: '/my-posts', key: 'posts' },
+  { icon: 'bookmark', label: 'Bài viết đã lưu', href: '/feed?view=saved', key: 'savedPosts' },
   { icon: 'folder', label: 'Tài liệu của tôi', href: '/my-documents', key: 'documents' },
   { icon: 'bookmark', label: 'Tài liệu yêu thích', href: '/favorites', key: 'favorites' },
   { icon: 'download', label: 'Lịch sử tải xuống', href: '/downloads', key: 'downloads' },
@@ -22,13 +24,19 @@ const sidebarItems = [
 ]
 
 const EMPTY_PROFILE = {
+  userId: '',
   fullName: '',
   email: '',
   phone: '',
   bio: '',
+  cohort: '',
   avatarUrl: '',
+  coverUrl: '',
   facultyId: '',
   majorId: '',
+  showEmailPublic: false,
+  showPhonePublic: false,
+  messagePermission: 'EVERYONE',
 }
 
 export function ProfileIcon({ name, size = 20 }) {
@@ -58,6 +66,8 @@ export function ProfileIcon({ name, size = 20 }) {
     grid: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>,
     plus: <><path d="M12 5v14M5 12h14" /></>,
     trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M9 7V4h6v3M6 7l1 14h10l1-14" /></>,
+    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+    globe: <><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" /></>,
   }
 
   return (
@@ -181,10 +191,19 @@ export function ProfilePage({ authenticated = false, currentUser, onLogout = () 
       {!loading && !error && profile && (
         <>
           <section className="profile-overview-card">
+            {profile.coverUrl && (
+              <div
+                className="profile-overview-card__cover"
+                style={{ backgroundImage: `url(${profile.coverUrl})` }}
+              />
+            )}
             <div className="profile-overview-card__body">
               <ProfileAvatar className="profile-avatar--hero" profile={profile} />
               <div className="profile-overview-card__identity">
-                <div className="profile-name-row"><h1>{profile.fullName}</h1></div>
+                <div className="profile-name-row">
+                  <h1>{profile.fullName}</h1>
+                  {profile.cohort && <span className="profile-cohort-tag">Khóa {profile.cohort}</span>}
+                </div>
                 <p className="profile-email"><ProfileIcon name="mail" size={16} /> {profile.email}</p>
                 <div className="profile-education-grid">
                   <div><span><ProfileIcon name="building" size={18} /></span><small>Khoa</small><strong>{profile.facultyName || 'Chưa cập nhật'}</strong></div>
@@ -194,6 +213,11 @@ export function ProfilePage({ authenticated = false, currentUser, onLogout = () 
               </div>
               <div className="profile-overview-card__actions">
                 <Link to="/profile/edit"><ProfileIcon name="edit" size={17} /> Chỉnh sửa hồ sơ</Link>
+                {profile.userId && (
+                  <Link className="profile-overview-card__public" to={`/users/${profile.userId}`}>
+                    <ProfileIcon name="globe" size={17} /> Xem trang công khai
+                  </Link>
+                )}
                 <Link className="profile-overview-card__password" state={{ email: profile.email }} to="/forgot-password"><ProfileIcon name="lock" size={17} /> Đổi mật khẩu</Link>
               </div>
             </div>
@@ -203,6 +227,11 @@ export function ProfilePage({ authenticated = false, currentUser, onLogout = () 
               <div className="profile-contact-row">
                 <ProfileIcon name="phone" size={17} />
                 <span>{profile.phone || 'Chưa cập nhật số điện thoại'}</span>
+              </div>
+              <div className="profile-privacy-summary">
+                <span>Email công khai: <b>{profile.showEmailPublic ? 'Hiển thị' : 'Đang ẩn'}</b></span>
+                <span>SĐT công khai: <b>{profile.showPhonePublic ? 'Hiển thị' : 'Đang ẩn'}</b></span>
+                <span>Nhận tin nhắn: <b>{profile.messagePermission === 'FRIENDS_ONLY' ? 'Chỉ bạn bè' : 'Mọi người'}</b></span>
               </div>
             </div>
           </section>
@@ -706,6 +735,10 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState('')
   const [avatarError, setAvatarError] = useState('')
+  const [coverFile, setCoverFile] = useState(null)
+  const [coverPreview, setCoverPreview] = useState('')
+  const [coverRemoved, setCoverRemoved] = useState(false)
+  const [coverError, setCoverError] = useState('')
 
   const availableMajors = useMemo(
     () => faculties.find((faculty) => String(faculty.id) === form.facultyId)?.majors || [],
@@ -720,13 +753,19 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
         const profile = profileResponse.result
         setFaculties(catalogResponse.result || [])
         setForm({
+          userId: profile.userId || '',
           fullName: profile.fullName || '',
           email: profile.email || '',
           phone: profile.phone || '',
           bio: profile.bio || '',
+          cohort: profile.cohort || '',
           avatarUrl: profile.avatarUrl || '',
+          coverUrl: profile.coverUrl || '',
           facultyId: profile.facultyId ? String(profile.facultyId) : '',
           majorId: profile.majorId ? String(profile.majorId) : '',
+          showEmailPublic: Boolean(profile.showEmailPublic),
+          showPhonePublic: Boolean(profile.showPhonePublic),
+          messagePermission: profile.messagePermission || 'EVERYONE',
         })
       })
       .catch((requestError) => {
@@ -743,8 +782,16 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
     if (avatarPreview.startsWith('blob:')) URL.revokeObjectURL(avatarPreview)
   }, [avatarPreview])
 
+  useEffect(() => () => {
+    if (coverPreview.startsWith('blob:')) URL.revokeObjectURL(coverPreview)
+  }, [coverPreview])
+
   const updateField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))
+  }
+
+  const updateToggle = (field) => (event) => {
+    setForm((current) => ({ ...current, [field]: event.target.checked }))
   }
 
   const handleFacultyChange = (event) => {
@@ -779,6 +826,29 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
     setAvatarPreview(typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '')
   }
 
+  const handleCoverChange = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setCoverError('Vui lòng chọn ảnh bìa JPG, PNG hoặc WEBP.')
+      setCoverFile(null)
+      setCoverPreview('')
+      event.target.value = ''
+      return
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setCoverError('Ảnh bìa không được vượt quá 8 MB.')
+      setCoverFile(null)
+      setCoverPreview('')
+      event.target.value = ''
+      return
+    }
+    setCoverError('')
+    setCoverRemoved(false)
+    setCoverFile(file)
+    setCoverPreview(typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '')
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
@@ -788,10 +858,16 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
         fullName: form.fullName.trim(),
         phone: form.phone.trim(),
         bio: form.bio.trim(),
+        cohort: form.cohort.trim(),
         facultyId: form.facultyId || null,
         majorId: form.majorId || null,
+        showEmailPublic: Boolean(form.showEmailPublic),
+        showPhonePublic: Boolean(form.showPhonePublic),
+        messagePermission: form.messagePermission || 'EVERYONE',
       })
       if (avatarFile) await uploadMyAvatar(avatarFile)
+      if (coverFile) await uploadMyCover(coverFile)
+      else if (coverRemoved && form.coverUrl) await deleteMyCover()
       navigate('/profile', { replace: true, state: { profileUpdated: true } })
     } catch (requestError) {
       setError(requestError.message || 'Không thể lưu thay đổi. Vui lòng thử lại.')
@@ -799,6 +875,8 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
       setSubmitting(false)
     }
   }
+
+  const activeCoverUrl = coverRemoved ? '' : (coverPreview || form.coverUrl)
 
   return (
     <ProfileShell authenticated={authenticated} editMode onLogout={onLogout}>
@@ -828,8 +906,38 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
             </div>
           </section>
 
+          <section className="profile-form-section profile-cover-section">
+            <SectionHeader icon="camera" title="Ảnh bìa hồ sơ" subtitle="Hiển thị ở đầu trang cá nhân công khai (JPG, PNG, WEBP tối đa 8 MB)." />
+            <div
+              className="profile-cover-preview"
+              style={activeCoverUrl ? { backgroundImage: `url(${activeCoverUrl})` } : undefined}
+            >
+              {!activeCoverUrl && <span>Chưa có ảnh bìa</span>}
+            </div>
+            <div className="profile-cover-actions">
+              <label className="profile-avatar-picker" htmlFor="profile-cover-input">
+                <ProfileIcon name="camera" size={17} /> Chọn ảnh bìa
+              </label>
+              <input accept="image/jpeg,image/png,image/webp" id="profile-cover-input" onChange={handleCoverChange} type="file" />
+              {activeCoverUrl && (
+                <button
+                  type="button"
+                  className="profile-cover-remove"
+                  onClick={() => {
+                    setCoverFile(null)
+                    setCoverPreview('')
+                    setCoverRemoved(true)
+                  }}
+                >
+                  <ProfileIcon name="trash" size={16} /> Gỡ ảnh bìa
+                </button>
+              )}
+              {coverError && <small role="alert">{coverError}</small>}
+            </div>
+          </section>
+
           <section className="profile-form-section">
-            <SectionHeader icon="graduation" title="Thông tin học vấn"  />
+            <SectionHeader icon="graduation" title="Thông tin học vấn" />
             <div className="profile-form-grid">
               <ProfileField label="Khoa / Viện đào tạo">
                 <select onChange={handleFacultyChange} value={form.facultyId}>
@@ -843,6 +951,9 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
                   {availableMajors.map((major) => <option key={major.id} value={major.id}>{major.name}</option>)}
                 </select>
               </ProfileField>
+              <ProfileField label="Khóa / Niên khóa" icon="calendar">
+                <input maxLength="50" onChange={updateField('cohort')} placeholder="Ví dụ: K22, K2023" value={form.cohort} />
+              </ProfileField>
             </div>
           </section>
 
@@ -853,6 +964,26 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
               <ProfileField label="Email" icon="mail"><input disabled value={form.email} /></ProfileField>
               <ProfileField label="Số điện thoại liên hệ" icon="phone"><input maxLength="20" onChange={updateField('phone')} value={form.phone} /></ProfileField>
               <ProfileField className="profile-form-field--wide" label="Giới thiệu bản thân (Bio)"><textarea maxLength="1000" onChange={updateField('bio')} rows="4" value={form.bio} /></ProfileField>
+            </div>
+          </section>
+
+          <section className="profile-form-section">
+            <SectionHeader icon="lock" title="Quyền riêng tư hồ sơ" subtitle="Kiểm soát thông tin hiển thị trên trang cá nhân công khai." />
+            <div className="profile-privacy-options">
+              <label className="profile-privacy-checkbox">
+                <input type="checkbox" checked={Boolean(form.showEmailPublic)} onChange={updateToggle('showEmailPublic')} />
+                <span>Hiển thị email sinh viên trên trang cá nhân công khai</span>
+              </label>
+              <label className="profile-privacy-checkbox">
+                <input type="checkbox" checked={Boolean(form.showPhonePublic)} onChange={updateToggle('showPhonePublic')} />
+                <span>Hiển thị số điện thoại trên trang cá nhân công khai</span>
+              </label>
+              <ProfileField label="Ai có thể nhắn tin cho bạn">
+                <select value={form.messagePermission} onChange={updateField('messagePermission')}>
+                  <option value="EVERYONE">Mọi thành viên EduShare</option>
+                  <option value="FRIENDS_ONLY">Chỉ bạn bè</option>
+                </select>
+              </ProfileField>
             </div>
           </section>
 

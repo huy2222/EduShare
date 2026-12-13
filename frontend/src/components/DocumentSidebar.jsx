@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { formatDocumentDate, formatDocumentNumber, formatDocumentSize } from '../services/documentDisplay'
+import UserAvatar from './UserAvatar'
 
 export default function DocumentSidebar({ document, uploader, relatedDocuments = [] }) {
   const name = uploader?.name || document.author
-  const initials = name.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('')
   const subjectLink = document.subjectId ? `/subjects/${document.subjectId}` : `/explore?${new URLSearchParams({ query: document.subjectCode })}`
+  const uploaderProfileLink = uploader?.id ? `/users/${uploader.id}` : null
 
   return (
     <aside className="reader-sidebar">
@@ -22,8 +23,17 @@ export default function DocumentSidebar({ document, uploader, relatedDocuments =
 
       <section className="reader-panel reader-uploader" aria-labelledby="document-uploader-title">
         <h2 id="document-uploader-title">Thông tin người đăng</h2>
-        <span className="reader-avatar reader-uploader__avatar" aria-hidden="true">{initials}</span>
-        <h3>{name}</h3>
+        {uploaderProfileLink ? (
+          <Link className="reader-uploader__link" to={uploaderProfileLink}>
+            <UserAvatar name={name} avatarUrl={uploader?.avatarUrl} size="lg" className="reader-uploader__avatar" />
+            <h3>{name}</h3>
+          </Link>
+        ) : (
+          <>
+            <UserAvatar name={name} avatarUrl={uploader?.avatarUrl} size="lg" className="reader-uploader__avatar" />
+            <h3>{name}</h3>
+          </>
+        )}
         <p className="reader-uploader__major">{uploader?.majorName || 'Thành viên EduShare'}</p>
         {uploader?.bio && <p className="reader-uploader__bio">{uploader.bio}</p>}
         {uploader && (

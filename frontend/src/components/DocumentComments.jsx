@@ -1,8 +1,10 @@
 import { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { formatDocumentDate } from '../services/documentDisplay'
 import { getDocumentComments, postDocumentComment, setDocumentCommentLike } from '../services/libraryApi'
 import { DocumentPagination } from './DocumentCards'
 import ReportModal from './ReportModal'
+import UserAvatar from './UserAvatar'
 
 function useCommentPage(documentId, authenticated, parentId, enabled = true) {
   const [page, setPage] = useState(0)
@@ -33,7 +35,7 @@ function useCommentPage(documentId, authenticated, parentId, enabled = true) {
   return { page, result, error, changePage, refresh }
 }
 
-function CommentForm({ documentId, parentId, onPosted, onCancel, notify }) {
+function CommentForm({ documentId, parentId, replyToAuthor = '', onPosted, onCancel, notify }) {
   const inputId = useId()
   const [draft, setDraft] = useState('')
   const [posting, setPosting] = useState(false)
@@ -60,7 +62,9 @@ function CommentForm({ documentId, parentId, onPosted, onCancel, notify }) {
       <label htmlFor={inputId}>{label}</label>
       <textarea id={inputId} disabled={posting} maxLength={2000} rows={3} value={draft}
         onChange={(event) => setDraft(event.target.value)}
-        placeholder={parentId ? 'Viết câu trả lời…' : 'Chia sẻ cảm nhận hoặc đặt câu hỏi về tài liệu…'} />
+        placeholder={parentId
+          ? (replyToAuthor ? `Trả lời ${replyToAuthor}…` : 'Viết câu trả lời…')
+          : 'Chia sẻ cảm nhận hoặc đặt câu hỏi về tài liệu…'} />
       <div className="reader-comment-form-actions">
         {onCancel && <button type="button" className="reader-button" disabled={posting} onClick={onCancel}>Hủy</button>}
         <button className="reader-button reader-button--primary" disabled={posting || !draft.trim()}>
@@ -71,12 +75,13 @@ function CommentForm({ documentId, parentId, onPosted, onCancel, notify }) {
   )
 }
 
-function CommentItem({ documentId, comment, authenticated, loginLink, onReply, onReport, reportedIds, notify }) {
+function CommentItem({ documentId, comment, depth = 0, authenticated, loginLink, onReply, onReport, reportedIds, notify }) {
   const [likes, setLikes] = useState(null)
   const [pending, setPending] = useState(false)
   const liked = likes?.liked ?? comment.liked ?? false
   const likeCount = likes?.likeCount ?? comment.likeCount ?? 0
   const isReported = Boolean(comment.reported) || reportedIds?.has(comment.id)
+  const profilePath = comment.authorId ? `/users/${comment.authorId}` : null
 
   async function toggleLike() {
     if (pending) return
@@ -93,10 +98,23 @@ function CommentItem({ documentId, comment, authenticated, loginLink, onReply, o
 
   return (
     <div className="reader-comment">
-      <span className="reader-avatar" aria-hidden="true">{comment.author.slice(0, 1)}</span>
+      {profilePath ? (
+        <Link to={profilePath} className="reader-comment__avatar-link">
+          <UserAvatar name={comment.author} avatarUrl={comment.authorAvatarUrl} size="sm" />
+        </Link>
+      ) : (
+        <UserAvatar name={comment.author} avatarUrl={comment.authorAvatarUrl} size="sm" />
+      )}
       <div className="reader-comment-body">
         <header>
-          <strong>{comment.author}</strong>
+          {profilePath ? (
+            <Link className="reader-comment__author-link" to={profilePath}><strong>{comment.author}</strong></Link>
+          ) : (
+            <strong>{comment.author}</strong>
+          )}
+          {comment.replyToAuthor && depth > 1 && (
+            <span className="reader-comment__reply-ref">trả lời {comment.replyToAuthor}</span>
+          )}
           <time dateTime={comment.createdAt}>{formatDocumentDate(comment.createdAt)}</time>
         </header>
         <p>{comment.body}</p>
@@ -106,7 +124,7 @@ function CommentItem({ documentId, comment, authenticated, loginLink, onReply, o
               {liked ? 'Đã thích' : 'Thích'} ({likeCount})
             </button>
           ) : <span>{loginLink('Thích')} ({likeCount})</span>}
-          {onReply && (authenticated
+          {onReply && depth < 8 && (authenticated
             ? <button type="button" onClick={onReply}>Trả lời</button>
             : loginLink('Trả lời'))}
           {authenticated && !comment.isOwner && onReport && (
@@ -133,21 +151,22 @@ function CommentPageStatus({ pagination, loading }) {
   return !pagination.result && <p role="status">{loading}</p>
 }
 
-function CommentThread({ documentId, comment, authenticated, loginLink, onReport, reportedIds, notify }) {
+function CommentThread({ documentId, comment, depth = 0, authenticated, loginLink, onReport, reportedIds, notify }) {
   const [replying, setReplying] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [addedReplies, setAddedReplies] = useState(0)
   const replyListId = useId()
   const replies = useCommentPage(documentId, authenticated, comment.id, expanded)
   const replyCount = replies.result?.total ?? (comment.replyCount ?? 0) + addedReplies
+  const capIndent = depth >= 4
 
   return (
     <li>
-      <CommentItem documentId={documentId} comment={comment} authenticated={authenticated} loginLink={loginLink} notify={notify}
-        onReply={() => setReplying(true)} onReport={onReport} reportedIds={reportedIds} />
+      <CommentItem documentId={documentId} comment={comment} depth={depth} authenticated={authenticated} loginLink={loginLink} notify={notify}
+        onReply={() => setReplying((current) => !current)} onReport={onReport} reportedIds={reportedIds} />
       {replying && authenticated && (
-        <div className="reader-comment-thread">
-          <CommentForm documentId={documentId} parentId={comment.id} notify={notify}
+        <div className={`reader-comment-thread${capIndent ? ' reader-comment-thread--flat' : ''}`}>
+          <CommentForm documentId={documentId} parentId={comment.id} replyToAuthor={comment.author} notify={notify}
             onCancel={() => setReplying(false)}
             onPosted={() => {
               setReplying(false)
@@ -164,16 +183,23 @@ function CommentThread({ documentId, comment, authenticated, loginLink, onReport
         </button>
       )}
       {expanded && (
-        <div className="reader-comment-thread" id={replyListId}>
+        <div className={`reader-comment-thread${capIndent ? ' reader-comment-thread--flat' : ''}`} id={replyListId}>
           <CommentPageStatus pagination={replies} loading="Đang tải trả lời…" />
           {replies.result && (
             <>
               <ul className="reader-comments">
                 {replies.result.items.map((reply) => (
-                  <li key={reply.id}>
-                    <CommentItem documentId={documentId} comment={reply} authenticated={authenticated} loginLink={loginLink}
-                      onReport={onReport} reportedIds={reportedIds} notify={notify} />
-                  </li>
+                  <CommentThread
+                    key={reply.id}
+                    documentId={documentId}
+                    comment={reply}
+                    depth={depth + 1}
+                    authenticated={authenticated}
+                    loginLink={loginLink}
+                    onReport={onReport}
+                    reportedIds={reportedIds}
+                    notify={notify}
+                  />
                 ))}
               </ul>
               <DocumentPagination page={replies.page} hasNext={replies.result.hasNext} onChange={replies.changePage} />
@@ -202,7 +228,7 @@ export default function DocumentComments({ documentId, authenticated, loginLink,
           {comments.result.items.length === 0 && <p>Chưa có bình luận.</p>}
           <ul className="reader-comments">
             {comments.result.items.map((comment) => (
-              <CommentThread key={comment.id} documentId={documentId} comment={comment}
+              <CommentThread key={comment.id} documentId={documentId} comment={comment} depth={0}
                 authenticated={authenticated} loginLink={loginLink}
                 onReport={setReportingComment} reportedIds={reportedIds} notify={notify} />
             ))}

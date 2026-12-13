@@ -11,6 +11,7 @@ import org.example.edushare.feature.post.dto.response.PostFeedPageResponse;
 import org.example.edushare.feature.post.dto.response.PostFeedItemResponse;
 import org.example.edushare.feature.post.dto.response.MyPostPageResponse;
 import org.example.edushare.feature.post.dto.response.PostModerationDetailResponse;
+import org.example.edushare.feature.post.service.PostInteractionService;
 import org.example.edushare.feature.post.service.PostService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class PostController {
     private final PostService postService;
+    private final PostInteractionService postInteractionService;
 
     @GetMapping("/mine")
     public ApiResponse<MyPostPageResponse> mine(
@@ -66,10 +68,11 @@ public class PostController {
 
     @GetMapping("/feed")
     public ApiResponse<PostFeedPageResponse> feed(
+            @RequestParam(defaultValue = "all") String scope,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return ApiResponse.<PostFeedPageResponse>builder()
-                .result(postService.feed(page, size)).build();
+                .result(postInteractionService.feed(scope, page, size)).build();
     }
 
     @GetMapping("/{postId}/feed")
@@ -83,7 +86,7 @@ public class PostController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         return ApiResponse.<PostFeedPageResponse>builder()
-                .result(postService.myFeed(page, size)).build();
+                .result(postInteractionService.myFeed(page, size)).build();
     }
 
     @PostMapping

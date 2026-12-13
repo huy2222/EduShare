@@ -65,6 +65,10 @@ public class SecurityConfig {
                         "/api/v1/library/documents/*/comments", "/api/v1/library/documents/*/preview",
                         "/api/v1/library/subjects", "/api/v1/library/subjects/*")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/*/avatar", "/api/v1/users/*/cover",
+                        "/api/v1/users/*/profile", "/api/v1/users/*/posts", "/api/v1/users/*/documents",
+                        "/api/v1/users/*/quizzes", "/api/v1/users/*/friends")
+                .permitAll()
                 .requestMatchers(HttpMethod.POST, PUBLIC_ENDPOINTS).permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                 .permitAll()

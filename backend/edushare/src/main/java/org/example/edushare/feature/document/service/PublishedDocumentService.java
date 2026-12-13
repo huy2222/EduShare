@@ -19,6 +19,7 @@ import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.report.entity.ReportStatus;
 import org.example.edushare.feature.report.entity.ReportTargetType;
 import org.example.edushare.feature.report.repository.ContentReportRepository;
+import org.example.edushare.feature.user.ProfileUrls;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -45,6 +46,8 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class PublishedDocumentService {
     private static final Sort NEWEST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+    private static final Sort OLDEST = Sort.by(Sort.Direction.ASC, "createdAt", "id");
+    private static final int MAX_COMMENT_DEPTH = 8;
 
     private final DocumentRepository documents;
     private final DocumentCommentRepository comments;
@@ -63,17 +66,32 @@ public class PublishedDocumentService {
     }
 
     public record RatingSummary(double average, long total, long[] counts) {}
-    public record Uploader(String name, String bio, String majorName, LocalDateTime joinedAt,
+    public record Uploader(String id, String name, String avatarUrl, String bio, String majorName, LocalDateTime joinedAt,
                            long publishedDocuments) {}
     public record Detail(PublishedDocumentResponse document, boolean previewAvailable, RatingSummary ratings,
                          Uploader uploader, List<PublishedDocumentResponse> relatedDocuments) {}
     public record Viewer(boolean favorite, Integer rating, boolean isOwner, boolean reported) {}
-    public record Comment(String id, String author, String body, LocalDateTime createdAt,
-                          long likeCount, boolean liked, long replyCount, boolean isOwner, boolean reported) {
+    public record Comment(String id, String authorId, String author, String authorAvatarUrl, String body,
+                          LocalDateTime createdAt, long likeCount, boolean liked, long replyCount,
+                          boolean isOwner, boolean reported, String parentId, String replyToAuthor) {
         static Comment from(DocumentComment comment, LikeState likes, long replyCount, boolean isOwner, boolean reported) {
-            return new Comment(comment.getId(), PublishedDocumentResponse.displayName(comment.getAuthor()),
-                    comment.getBody(), comment.getCreatedAt(), likes.likeCount(), likes.liked(), replyCount,
-                    isOwner, reported);
+            User author = comment.getAuthor();
+            DocumentComment parent = comment.getParent();
+            String replyToAuthor = parent == null ? null : PublishedDocumentResponse.displayName(parent.getAuthor());
+            return new Comment(
+                    comment.getId(),
+                    author == null ? null : author.getId(),
+                    PublishedDocumentResponse.displayName(author),
+                    ProfileUrls.avatarUrl(author),
+                    comment.getBody(),
+                    comment.getCreatedAt(),
+                    likes.likeCount(),
+                    likes.liked(),
+                    replyCount,
+                    isOwner,
+                    reported,
+                    parent == null ? null : parent.getId(),
+                    replyToAuthor);
         }
     }
     public record LikeState(long likeCount, boolean liked) {}
@@ -94,10 +112,14 @@ public class PublishedDocumentService {
         Document document = findPublished(id);
         User uploader = document.getUploader();
         var profile = uploader.getProfile();
-        var uploaderInfo = new Uploader(PublishedDocumentResponse.displayName(uploader),
+        var uploaderInfo = new Uploader(
+                uploader.getId(),
+                PublishedDocumentResponse.displayName(uploader),
+                ProfileUrls.avatarUrl(uploader),
                 profile == null ? null : profile.getBio(),
                 profile == null || profile.getMajor() == null ? null : profile.getMajor().getName(),
-                uploader.getCreatedAt(), documents.countByUploaderIdAndStatusAndScanStatus(
+                uploader.getCreatedAt(),
+                documents.countByUploaderIdAndStatusAndScanStatus(
                         uploader.getId(), DocumentStatus.PUBLISHED, ScanStatus.CLEAN));
         var related = documents.findRelatedPublishedDocuments(
                         publishedVersion(document).getSubject().getId(), id,
@@ -140,9 +162,9 @@ public class PublishedDocumentService {
 
     public Results<Comment> comments(String id, String parentId, int page, String email) {
         requirePublished(id);
-        var pageable = page(page, 20, NEWEST);
+        var pageable = page(page, 20, parentId == null ? NEWEST : OLDEST);
         if (parentId != null) {
-            findThread(id, parentId);
+            findComment(id, parentId);
         }
         var rows = parentId == null ? comments.findByDocumentIdAndParentIsNullAndHiddenFalse(id, pageable)
                 : comments.findByDocumentIdAndParentIdAndHiddenFalse(id, parentId, pageable);
@@ -159,9 +181,7 @@ public class PublishedDocumentService {
                         viewerId, ReportTargetType.COMMENT, ids, ReportStatus.OPEN_STATUSES);
         commentLikes.summarize(ids, viewerId).forEach(row ->
                 likes.put(row.getCommentId(), new LikeState(row.getTotal(), row.getViewerLikes() > 0)));
-        if (parentId == null) {
-            comments.countReplies(ids).forEach(row -> replies.put(row.getParentId(), row.getTotal()));
-        }
+        comments.countReplies(ids).forEach(row -> replies.put(row.getParentId(), row.getTotal()));
         return Results.from(rows.map(comment -> Comment.from(
                 comment,
                 likes.getOrDefault(comment.getId(), NO_LIKES),
@@ -195,8 +215,15 @@ public class PublishedDocumentService {
 
     private DocumentComment findThread(String documentId, String parentId) {
         DocumentComment parent = findComment(documentId, parentId);
-        if (parent.getParent() != null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hãy trả lời trong bình luận gốc.");
+        int parentDepth = 0;
+        DocumentComment cursor = parent.getParent();
+        while (cursor != null) {
+            parentDepth += 1;
+            if (parentDepth >= MAX_COMMENT_DEPTH) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Đã đạt giới hạn độ sâu tối đa cho bình luận lồng nhau.");
+            }
+            cursor = cursor.getParent();
         }
         return parent;
     }

@@ -16,6 +16,7 @@ public class UserResponse {
     String id;
     String fullName;
     String email;
+    String avatarUrl;
     UserStatus status;
     LocalDateTime createdAt;
     Set<String> roles;

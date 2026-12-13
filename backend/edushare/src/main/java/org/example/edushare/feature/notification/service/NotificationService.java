@@ -4,12 +4,12 @@ import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.document.entity.Document;
-import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.notification.dto.NotificationResponse;
 import org.example.edushare.feature.notification.entity.Notification;
 import org.example.edushare.feature.notification.entity.NotificationType;
 import org.example.edushare.feature.notification.repository.NotificationRepository;
 import org.example.edushare.feature.notification.websocket.NotificationWebSocketHandler;
+import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.springframework.data.domain.PageRequest;
@@ -108,12 +108,71 @@ public class NotificationService {
                 message, null, post.getId());
     }
 
+    @Transactional
+    public void notifyFriendRequest(User recipient, User actor) {
+        if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        String actorName = actorName(actor);
+        createSocial(recipient, actor, NotificationType.FRIEND_REQUEST_RECEIVED,
+                "Lời mời kết bạn mới",
+                actorName + " đã gửi cho bạn lời mời kết bạn.",
+                "USER", actor.getId());
+    }
+
+    @Transactional
+    public void notifyFriendAccepted(User recipient, User actor) {
+        if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        String actorName = actorName(actor);
+        createSocial(recipient, actor, NotificationType.FRIEND_REQUEST_ACCEPTED,
+                "Lời mời kết bạn được chấp nhận",
+                actorName + " đã chấp nhận lời mời kết bạn của bạn.",
+                "USER", actor.getId());
+    }
+
+    @Transactional
+    public void notifyPostLiked(User recipient, User actor, String postId) {
+        if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        String actorName = actorName(actor);
+        createSocial(recipient, actor, NotificationType.POST_LIKED,
+                "Bài viết có lượt thích mới",
+                actorName + " đã thích bài viết của bạn.",
+                "POST", postId);
+    }
+
+    @Transactional
+    public void notifyPostCommented(User recipient, User actor, String postId, boolean isReply) {
+        if (recipient == null || actor == null || recipient.getId().equals(actor.getId())) {
+            return;
+        }
+        String actorName = actorName(actor);
+        createSocial(recipient, actor,
+                isReply ? NotificationType.POST_COMMENT_REPLIED : NotificationType.POST_COMMENTED,
+                isReply ? "Có phản hồi bình luận mới" : "Bài viết có bình luận mới",
+                isReply ? actorName + " đã trả lời bình luận của bạn." : actorName + " đã bình luận về bài viết của bạn.",
+                "POST", postId);
+    }
+
+    private String actorName(User actor) {
+        if (actor.getProfile() != null && actor.getProfile().getFullName() != null
+                && !actor.getProfile().getFullName().isBlank()) {
+            return actor.getProfile().getFullName().trim();
+        }
+        return "Thành viên EduShare";
+    }
+
     private void create(User recipient, NotificationType type, String title, String message, String documentId) {
         create(recipient, type, title, message, documentId, null);
     }
 
     private void create(User recipient, NotificationType type, String title, String message,
                         String documentId, String postId) {
+        String targetType = postId != null ? "POST" : (documentId != null ? "DOCUMENT" : null);
+        String targetId = postId != null ? postId : documentId;
         Notification saved = notificationRepository.save(Notification.builder()
                 .recipient(recipient)
                 .type(type)
@@ -121,7 +180,28 @@ public class NotificationService {
                 .message(message)
                 .documentId(documentId)
                 .postId(postId)
+                .targetType(targetType)
+                .targetId(targetId)
                 .build());
+        publish(recipient, saved);
+    }
+
+    private void createSocial(User recipient, User actor, NotificationType type,
+                              String title, String message, String targetType, String targetId) {
+        Notification saved = notificationRepository.save(Notification.builder()
+                .recipient(recipient)
+                .actorId(actor.getId())
+                .type(type)
+                .title(title)
+                .message(message)
+                .postId("POST".equals(targetType) ? targetId : null)
+                .targetType(targetType)
+                .targetId(targetId)
+                .build());
+        publish(recipient, saved);
+    }
+
+    private void publish(User recipient, Notification saved) {
         NotificationResponse response = NotificationResponse.from(saved);
         Runnable publish = () -> webSocketHandler.send(recipient.getEmail(), response);
 

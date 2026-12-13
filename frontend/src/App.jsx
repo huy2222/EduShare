@@ -5,6 +5,8 @@ import HomePage, { HomeHeader } from './pages/HomePage'
 import PortalFooter from './components/PortalFooter'
 import FeedPage from './pages/FeedPage'
 import PublicProfilePage from './pages/PublicProfilePage'
+import FriendsPage from './pages/FriendsPage'
+import PostDetailPage from './pages/PostDetailPage'
 import AdminLayout from './pages/AdminLayout'
 import DocumentDetailPage from './pages/DocumentDetailPage'
 import ExplorePage from './pages/ExplorePage'
@@ -37,6 +39,7 @@ import {
 import { clearCurrentUserCache, getCurrentUser, logout } from './services/authApi'
 import { NotificationProvider } from './components/NotificationProvider'
 import SessionExpiredDialog from './components/SessionExpiredDialog'
+import './styles/social.css'
 
 const SESSION_PRESENT_KEY = 'edushare.sessionPresent'
 const safeReturnTo = (path) => typeof path === 'string'
@@ -217,8 +220,21 @@ export default function App() {
         <FeedPage {...sharedProps} />,
         'Đăng nhập để xem Bảng tin',
         'Đăng nhập để xem bài viết, thảo luận và chia sẻ tài liệu với cộng đồng.',
-        location.search === '?view=mine' ? '/feed?view=mine' : '/feed',
+        location.pathname + location.search,
       )} />
+      <Route path="/posts/:id" element={protectedPage(
+        <PostDetailPage {...sharedProps} />,
+        'Đăng nhập để xem bài viết',
+        'Đăng nhập để xem chi tiết bài viết và tham gia bình luận.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/friends" element={protectedPage(
+        <FriendsPage {...sharedProps} />,
+        'Đăng nhập để xem Bạn bè',
+        'Đăng nhập để quản lý bạn bè, lời mời kết bạn và tìm kiếm sinh viên EduShare.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/users/:userId" element={<PublicProfilePage {...sharedProps} />} />
       <Route path="/feed/profile/:slug" element={<PublicProfilePage {...sharedProps} />} />
       <Route path="/explore" element={<ExplorePage {...sharedProps} />} />
       <Route path="/documents/:id" element={<DocumentDetailPage {...sharedProps} />} />

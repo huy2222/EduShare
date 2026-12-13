@@ -4,5 +4,6 @@ public enum ReportTargetType {
     DOCUMENT,
     POST,
     COMMENT,
+    POST_COMMENT,
     QUIZ
 }

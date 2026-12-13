@@ -15,11 +15,13 @@ import org.example.edushare.feature.document.repository.DocumentModerationReposi
 import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.document.service.DocumentPreviewService;
 import org.example.edushare.feature.post.entity.Post;
+import org.example.edushare.feature.post.entity.PostComment;
 import org.example.edushare.feature.post.entity.PostModeration;
 import org.example.edushare.feature.post.entity.PostModerationAction;
 import org.example.edushare.feature.post.entity.PostStatus;
 import org.example.edushare.feature.post.entity.PostVersion;
 import org.example.edushare.feature.post.entity.PostVisibility;
+import org.example.edushare.feature.post.repository.PostCommentRepository;
 import org.example.edushare.feature.post.repository.PostModerationRepository;
 import org.example.edushare.feature.post.repository.PostRepository;
 import org.example.edushare.feature.quiz.entity.Quiz;
@@ -75,6 +77,7 @@ public class ContentReportService {
     private final PostRepository postRepository;
     private final PostModerationRepository postModerationRepository;
     private final DocumentCommentRepository commentRepository;
+    private final PostCommentRepository postCommentRepository;
     private final QuizRepository quizRepository;
     private final QuizSupport quizSupport;
     private final UserRepository userRepository;
@@ -120,7 +123,8 @@ public class ContentReportService {
             case POST -> {
                 Post post = postRepository.findDetailedById(targetId)
                         .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
-                if (post.getStatus() != PostStatus.PUBLISHED || post.getVisibility() != PostVisibility.PUBLIC) {
+                if (post.getStatus() != PostStatus.PUBLISHED
+                        || (post.getVisibility() != PostVisibility.PUBLIC && post.getVisibility() != PostVisibility.FRIENDS)) {
                     throw new AppException(ErrorCode.POST_NOT_FOUND);
                 }
                 if (post.getAuthor().getId().equals(reporter.getId())) {
@@ -141,6 +145,19 @@ public class ContentReportService {
                 }
                 builder.comment(comment);
                 builder.document(comment.getDocument());
+            }
+            case POST_COMMENT -> {
+                PostComment postComment = postCommentRepository.findDetailedById(targetId)
+                        .orElseThrow(() -> new AppException(ErrorCode.POST_COMMENT_NOT_FOUND));
+                if (postComment.isHidden() || postComment.isDeleted() || postComment.getPost() == null
+                        || postComment.getPost().getStatus() != PostStatus.PUBLISHED) {
+                    throw new AppException(ErrorCode.POST_COMMENT_NOT_FOUND);
+                }
+                if (postComment.getAuthor().getId().equals(reporter.getId())) {
+                    throw new AppException(ErrorCode.REPORT_SELF_FORBIDDEN);
+                }
+                builder.postComment(postComment);
+                builder.post(postComment.getPost());
             }
             case QUIZ -> {
                 Quiz quiz = quizRepository.findDetailedById(targetId, QuizStatus.DELETED)
@@ -204,6 +221,7 @@ public class ContentReportService {
                 reportRepository.countByTargetType(ReportTargetType.DOCUMENT),
                 reportRepository.countByTargetType(ReportTargetType.POST),
                 reportRepository.countByTargetType(ReportTargetType.COMMENT),
+                reportRepository.countByTargetType(ReportTargetType.POST_COMMENT),
                 reportRepository.countByTargetType(ReportTargetType.QUIZ)
         );
     }
@@ -392,6 +410,22 @@ public class ContentReportService {
                 if (!comment.isHidden()) {
                     comment.hide(moderator, note);
                     commentRepository.save(comment);
+                }
+            }
+            case POST_COMMENT -> {
+                PostComment postComment = report.getPostComment();
+                if (postComment == null) {
+                    throw new AppException(ErrorCode.POST_COMMENT_NOT_FOUND);
+                }
+                if (!postComment.isHidden()) {
+                    postComment.hide(moderator, note);
+                    postCommentRepository.saveAndFlush(postComment);
+                    Post post = postComment.getPost();
+                    if (post != null) {
+                        post.setCommentCount(postCommentRepository
+                                .countReachableVisibleComments(post.getId()));
+                        postRepository.save(post);
+                    }
                 }
             }
             case QUIZ -> {

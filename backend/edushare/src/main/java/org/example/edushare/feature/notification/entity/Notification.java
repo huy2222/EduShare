@@ -60,6 +60,15 @@ public class Notification {
     @Column(name = "post_id")
     private String postId;
 
+    @Column(name = "actor_id")
+    private String actorId;
+
+    @Column(name = "target_type", length = 30)
+    private String targetType;
+
+    @Column(name = "target_id")
+    private String targetId;
+
     @Column(name = "is_read", nullable = false)
     @Builder.Default
     private boolean read = false;

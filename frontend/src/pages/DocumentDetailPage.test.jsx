@@ -247,3 +247,35 @@ it('hides report button for owner and lets readers report non-owner comments', a
   )
   expect(await screen.findByRole('button', { name: 'Đã báo cáo' })).toBeDisabled()
 })
+
+it('supports recursive multi-level nested replies on document comments', async () => {
+  const root = { id: 'c0', authorId: 'u0', author: 'Nguyễn Văn A', body: 'Câu hỏi gốc', createdAt: document.createdAt, replyCount: 1 }
+  const reply1 = { id: 'c1', authorId: 'u1', author: 'Trần Văn B', replyToAuthor: 'Nguyễn Văn A', body: 'Trả lời cấp 1', createdAt: document.createdAt, replyCount: 1 }
+  const reply2 = { id: 'c2', authorId: 'u2', author: 'Lê Thị C', replyToAuthor: 'Trần Văn B', body: 'Trả lời cấp 2 lồng sâu', createdAt: document.createdAt, replyCount: 0 }
+
+  library.getDocumentComments.mockImplementation(async (_id, _page, { parentId }) => {
+    if (!parentId) return page([root])
+    if (parentId === 'c0') return page([reply1])
+    if (parentId === 'c1') return page([reply2])
+    return page([])
+  })
+  library.postDocumentComment.mockResolvedValue({ result: reply2 })
+
+  open(path, true)
+
+  expect(await screen.findByText('Câu hỏi gốc')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Xem 1 trả lời' }))
+  const reply1Body = await screen.findByText('Trả lời cấp 1')
+
+  const reply1Thread = reply1Body.closest('li')
+  fireEvent.click(within(reply1Thread).getByRole('button', { name: 'Trả lời' }))
+  fireEvent.change(within(reply1Thread).getByLabelText('Nội dung trả lời'), {
+    target: { value: 'Trả lời cấp 2 lồng sâu' },
+  })
+  fireEvent.click(within(reply1Thread).getByRole('button', { name: 'Gửi trả lời' }))
+
+  await waitFor(() =>
+    expect(library.postDocumentComment).toHaveBeenCalledWith(document.id, 'Trả lời cấp 2 lồng sâu', 'c1'),
+  )
+  expect(await screen.findByText('Trả lời cấp 2 lồng sâu')).toBeInTheDocument()
+})

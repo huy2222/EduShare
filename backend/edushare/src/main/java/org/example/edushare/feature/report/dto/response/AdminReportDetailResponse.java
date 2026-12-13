@@ -8,6 +8,7 @@ import org.example.edushare.feature.document.entity.FileType;
 import org.example.edushare.feature.document.entity.PreviewStatus;
 import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.post.entity.Post;
+import org.example.edushare.feature.post.entity.PostComment;
 import org.example.edushare.feature.post.entity.PostVersion;
 import org.example.edushare.feature.quiz.QuizImageUrls;
 import org.example.edushare.feature.quiz.entity.Quiz;
@@ -47,6 +48,7 @@ public record AdminReportDetailResponse(
         DocumentSnapshot document,
         PostSnapshot post,
         CommentSnapshot comment,
+        PostCommentSnapshot postComment,
         QuizSnapshot quiz,
         List<RelatedReportItem> relatedOpenReports
 ) {
@@ -103,6 +105,20 @@ public record AdminReportDetailResponse(
             String documentId,
             String documentTitle,
             String subjectCode
+    ) {
+    }
+
+    public record PostCommentSnapshot(
+            String id,
+            String content,
+            LocalDateTime createdAt,
+            boolean hidden,
+            String hiddenReason,
+            String parentId,
+            String parentContent,
+            String parentAuthorName,
+            String postId,
+            String postContent
     ) {
     }
 
@@ -175,6 +191,9 @@ public record AdminReportDetailResponse(
         CommentSnapshot commentSnapshot = report.getTargetType() == ReportTargetType.COMMENT
                 ? toCommentSnapshot(report.getComment())
                 : null;
+        PostCommentSnapshot postCommentSnapshot = report.getTargetType() == ReportTargetType.POST_COMMENT
+                ? toPostCommentSnapshot(report.getPostComment())
+                : null;
         QuizSnapshot quizSnapshot = report.getTargetType() == ReportTargetType.QUIZ
                 ? toQuizSnapshot(report.getQuiz(), quizQuestions)
                 : null;
@@ -202,6 +221,7 @@ public record AdminReportDetailResponse(
                 docSnapshot,
                 postSnapshot,
                 commentSnapshot,
+                postCommentSnapshot,
                 quizSnapshot,
                 relatedOpenReports.stream()
                         .map(item -> new RelatedReportItem(
@@ -307,6 +327,28 @@ public record AdminReportDetailResponse(
                 doc == null ? null : doc.getId(),
                 doc == null ? null : doc.getTitle(),
                 subject == null ? null : subject.getCode()
+        );
+    }
+
+    private static PostCommentSnapshot toPostCommentSnapshot(PostComment comment) {
+        if (comment == null) {
+            return null;
+        }
+        Post post = comment.getPost();
+        PostVersion version = post == null ? null
+                : (post.getPublishedVersion() != null ? post.getPublishedVersion() : post.getLatestVersion());
+        PostComment parent = comment.getParent();
+        return new PostCommentSnapshot(
+                comment.getId(),
+                comment.getContent(),
+                comment.getCreatedAt(),
+                comment.isHidden(),
+                comment.getHiddenReason(),
+                parent == null ? null : parent.getId(),
+                parent == null ? null : parent.getContent(),
+                parent == null ? null : PublishedDocumentResponse.displayName(parent.getAuthor()),
+                post == null ? null : post.getId(),
+                version == null ? null : version.getContent()
         );
     }
 
