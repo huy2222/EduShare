@@ -1,15 +1,26 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditProfilePage, ProfilePage } from './ProfilePages'
 import { getAcademicCatalog } from '../services/academicApi'
-import { getMyProfile, updateMyProfile, uploadMyAvatar } from '../services/profileApi'
+import { deleteMyCover, getMyProfile, updateMyProfile, uploadMyAvatar, uploadMyCover } from '../services/profileApi'
 
 vi.mock('../services/academicApi', () => ({ getAcademicCatalog: vi.fn() }))
 vi.mock('../services/profileApi', () => ({
   getMyProfile: vi.fn(),
   updateMyProfile: vi.fn(),
   uploadMyAvatar: vi.fn(),
+  uploadMyCover: vi.fn(),
+  deleteMyCover: vi.fn(),
+}))
+vi.mock('../services/socialApi', () => ({
+  getPublicUserProfile: vi.fn().mockResolvedValue({
+    result: { stats: { postCount: 1, documentCount: 2, quizCount: 1, friendCount: 3 }, followedSubjects: [] },
+  }),
+  getUserPublicPosts: vi.fn().mockResolvedValue({ result: { items: [] } }),
+  getUserPublicDocuments: vi.fn().mockResolvedValue({ result: { items: [] } }),
+  getUserPublicQuizzes: vi.fn().mockResolvedValue({ result: { items: [] } }),
+  getUserPublicFriends: vi.fn().mockResolvedValue({ result: { items: [] } }),
 }))
 
 const profile = {
@@ -53,6 +64,8 @@ describe('personal profile', () => {
     getAcademicCatalog.mockResolvedValue({ result: catalog })
     updateMyProfile.mockResolvedValue({ result: profile })
     uploadMyAvatar.mockResolvedValue({ result: profile })
+    uploadMyCover.mockResolvedValue({ result: { ...profile, coverUrl: '/api/users/me/profile/cover?v=1' } })
+    deleteMyCover.mockResolvedValue({ result: { ...profile, coverUrl: '' } })
   })
 
   it('loads profile information from the backend', async () => {
@@ -61,8 +74,25 @@ describe('personal profile', () => {
     expect(await screen.findByRole('heading', { name: 'Nguyễn Văn A' })).toBeInTheDocument()
     expect(screen.getByText('Công nghệ Thông tin')).toBeInTheDocument()
     expect(screen.getByText('Kỹ thuật Phần mềm')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Ảnh đại diện của Nguyễn Văn A' })).toHaveAttribute('src', profile.avatarUrl)
+    const avatarImages = screen.getAllByRole('img', { name: 'Ảnh đại diện của Nguyễn Văn A' })
+    expect(avatarImages[0]).toHaveAttribute('src', profile.avatarUrl)
+    expect(screen.getByRole('button', { name: /Thêm ảnh bìa/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Chỉnh sửa trang cá nhân/ })).toHaveAttribute('href', '/profile/edit')
     expect(screen.queryByText(/Liên kết học thuật/)).not.toBeInTheDocument()
+  })
+
+  it('supports uploading cover photo directly from the Facebook-style header and switching tabs', async () => {
+    renderProfileRoute('/profile')
+
+    await screen.findByRole('heading', { name: 'Nguyễn Văn A' })
+    const coverFile = new File(['cover'], 'cover.jpg', { type: 'image/jpeg' })
+    fireEvent.change(screen.getByLabelText('Chọn ảnh bìa'), { target: { files: [coverFile] } })
+    await waitFor(() => expect(uploadMyCover).toHaveBeenCalledWith(coverFile))
+    expect(await screen.findByRole('button', { name: 'Xóa ảnh bìa' })).toBeInTheDocument()
+
+    const tabs = within(screen.getByRole('tablist', { name: 'Nội dung trang cá nhân' }))
+    fireEvent.click(tabs.getByRole('tab', { name: 'Giới thiệu' }))
+    expect(await screen.findByRole('heading', { name: 'Thông tin chi tiết' })).toBeInTheDocument()
   })
 
   it('loads the edit form and saves all editable fields', async () => {

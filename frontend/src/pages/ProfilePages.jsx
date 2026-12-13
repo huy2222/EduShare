@@ -6,6 +6,7 @@ import { uploadDocument } from '../services/documentApi'
 import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
 import { getMyProfile, updateMyProfile, uploadMyAvatar, uploadMyCover, deleteMyCover } from '../services/profileApi'
 import { getMyPostDetail, getMyPosts, submitMyPostForReview, updateMyPost, uploadPostImage } from '../services/postApi'
+import PublicProfilePage from './PublicProfilePage'
 import PortalFooter from '../components/PortalFooter'
 import '../styles/profile.css'
 import '../styles/my-posts.css'
@@ -150,94 +151,15 @@ export function ProfileShell({ authenticated, currentUser, onLogout, activeSideb
   )
 }
 
-export function ProfilePage({ authenticated = false, currentUser, onLogout = () => {} }) {
-  const location = useLocation()
-  const [profile, setProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const loadProfile = () => {
-    setLoading(true)
-    setError('')
-    getMyProfile()
-      .then((response) => setProfile(response.result))
-      .catch((requestError) => setError(requestError.message || 'Không thể tải hồ sơ cá nhân.'))
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => {
-    loadProfile()
-  }, [])
-
-  const joinedAt = profile?.createdAt
-    ? new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date(profile.createdAt))
-    : 'Chưa xác định'
-
+export function ProfilePage({ authenticated = false, currentUser, onLogout = () => {}, onUserUpdated }) {
   return (
-    <ProfileShell authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
-      {location.state?.profileUpdated && (
-        <p className="profile-message profile-message--success" role="status">Thông tin cá nhân đã được cập nhật.</p>
-      )}
-
-      {loading && <div className="profile-state" role="status">Đang tải hồ sơ cá nhân…</div>}
-
-      {!loading && error && (
-        <div className="profile-state profile-state--error" role="alert">
-          <p>{error}</p>
-          <button onClick={loadProfile} type="button">Thử lại</button>
-        </div>
-      )}
-
-      {!loading && !error && profile && (
-        <>
-          <section className="profile-overview-card">
-            {profile.coverUrl && (
-              <div
-                className="profile-overview-card__cover"
-                style={{ backgroundImage: `url(${profile.coverUrl})` }}
-              />
-            )}
-            <div className="profile-overview-card__body">
-              <ProfileAvatar className="profile-avatar--hero" profile={profile} />
-              <div className="profile-overview-card__identity">
-                <div className="profile-name-row">
-                  <h1>{profile.fullName}</h1>
-                  {profile.cohort && <span className="profile-cohort-tag">Khóa {profile.cohort}</span>}
-                </div>
-                <p className="profile-email"><ProfileIcon name="mail" size={16} /> {profile.email}</p>
-                <div className="profile-education-grid">
-                  <div><span><ProfileIcon name="building" size={18} /></span><small>Khoa</small><strong>{profile.facultyName || 'Chưa cập nhật'}</strong></div>
-                  <div><span><ProfileIcon name="graduation" size={18} /></span><small>Chuyên ngành</small><strong>{profile.majorName || 'Chưa cập nhật'}</strong></div>
-                </div>
-                <p className="profile-meta"><ProfileIcon name="calendar" size={15} /> Tham gia: {joinedAt}</p>
-              </div>
-              <div className="profile-overview-card__actions">
-                <Link to="/profile/edit"><ProfileIcon name="edit" size={17} /> Chỉnh sửa hồ sơ</Link>
-                {profile.userId && (
-                  <Link className="profile-overview-card__public" to={`/users/${profile.userId}`}>
-                    <ProfileIcon name="globe" size={17} /> Xem trang công khai
-                  </Link>
-                )}
-                <Link className="profile-overview-card__password" state={{ email: profile.email }} to="/forgot-password"><ProfileIcon name="lock" size={17} /> Đổi mật khẩu</Link>
-              </div>
-            </div>
-            <div className="profile-overview-card__about">
-              <h2>Giới thiệu bản thân</h2>
-              <p>{profile.bio || 'Bạn chưa thêm phần giới thiệu bản thân.'}</p>
-              <div className="profile-contact-row">
-                <ProfileIcon name="phone" size={17} />
-                <span>{profile.phone || 'Chưa cập nhật số điện thoại'}</span>
-              </div>
-              <div className="profile-privacy-summary">
-                <span>Email công khai: <b>{profile.showEmailPublic ? 'Hiển thị' : 'Đang ẩn'}</b></span>
-                <span>SĐT công khai: <b>{profile.showPhonePublic ? 'Hiển thị' : 'Đang ẩn'}</b></span>
-                <span>Nhận tin nhắn: <b>{profile.messagePermission === 'FRIENDS_ONLY' ? 'Chỉ bạn bè' : 'Mọi người'}</b></span>
-              </div>
-            </div>
-          </section>
-        </>
-      )}
-    </ProfileShell>
+    <PublicProfilePage
+      selfMode
+      authenticated={authenticated}
+      currentUser={currentUser}
+      onLogout={onLogout}
+      onUserUpdated={onUserUpdated}
+    />
   )
 }
 
