@@ -20,6 +20,7 @@ import outlineImg from '../assets/categories/outline.jpg'
 import projectImg from '../assets/categories/project.jpg'
 import '../styles/home.css'
 import NotificationBell from '../components/NotificationBell'
+import ChatHeaderButton from '../components/ChatHeaderButton'
 import UserAvatar from '../components/UserAvatar'
 
 const DOCUMENT_SHELVES = [
@@ -220,26 +221,6 @@ export function HomeHeader({
               <span className="home-brand__text">EduShare</span>
             </Link>
 
-            <nav
-              id="utex-main-nav"
-              className={`home-nav${mobileMenuOpen ? ' home-nav--open' : ''}`}
-              aria-label="Điều hướng chính"
-            >
-              {navItems.map((item) => (
-                <Link
-                  key={item.key}
-                  className={`home-nav__link${resolvedActivePage === item.key ? ' home-nav__link--active' : ''}`}
-                  aria-current={resolvedActivePage === item.key ? 'page' : undefined}
-                  to={item.to}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          <div className="home-header__actions">
             {resolvedActivePage !== 'home' && !hideSearch && (
               <form
                 className="home-header__search"
@@ -261,7 +242,28 @@ export function HomeHeader({
                 </label>
               </form>
             )}
+          </div>
 
+          <nav
+            id="utex-main-nav"
+            className={`home-nav${mobileMenuOpen ? ' home-nav--open' : ''}`}
+            aria-label="Điều hướng chính"
+          >
+            {navItems.map((item) => (
+              <Link
+                key={item.key}
+                className={`home-nav__link${resolvedActivePage === item.key ? ' home-nav__link--active' : ''}`}
+                aria-current={resolvedActivePage === item.key ? 'page' : undefined}
+                to={item.to}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="home-header__actions">
+            {authenticated && <ChatHeaderButton currentUser={currentUser} />}
             {authenticated && <NotificationBell />}
 
             {authenticated ? (

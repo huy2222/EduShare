@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { DocumentPagination } from '../components/DocumentCards'
 import { formatDocumentNumber, formatDocumentSize } from '../services/documentDisplay'
 import { downloadPublishedDocument, getFavoriteDocuments, setDocumentFavorite } from '../services/libraryApi'
-import { ProfileIcon, ProfileShell } from './ProfilePages'
 import PersonalLibraryLayout from '../components/PersonalLibraryLayout'
 import '../styles/settings-favorites.css'
 
@@ -29,64 +28,6 @@ function FavIcon({ name, size = 16, filled = false }) {
     >
       {paths[name]}
     </svg>
-  )
-}
-
-function Toggle({ checked, onChange, label }) {
-  return (
-    <label className="account-toggle" aria-label={label}>
-      <input checked={checked} onChange={(event) => onChange(event.target.checked)} type="checkbox" />
-      <i aria-hidden="true" />
-    </label>
-  )
-}
-
-export function AccountSettingsPage({ authenticated = false, onLogout = () => {} }) {
-  const [twoFactor, setTwoFactor] = useState(true)
-  const [preferences, setPreferences] = useState({ approved: true, comments: true, mentions: true, followed: false })
-
-  const updatePreference = (key, value) => {
-    setPreferences((current) => ({ ...current, [key]: value }))
-  }
-
-  return (
-    <ProfileShell activeSidebar="settings" authenticated={authenticated} onLogout={onLogout}>
-      <div className="settings-heading">
-        <span>QUẢN LÝ HỆ THỐNG</span>
-        <h1>Cài đặt tài khoản</h1>
-        <p>Quản lý thông tin cá nhân, bảo mật và tùy chỉnh thông báo học tập của bạn.</p>
-      </div>
-
-      <div className="settings-layout">
-        <div className="settings-layout__main">
-          <section className="settings-card account-info-card">
-            <header><h2>Thông tin tài khoản</h2><Link to="/profile/edit"><ProfileIcon name="edit" size={16} /> Chỉnh sửa hồ sơ</Link></header>
-            <div className="account-info-card__person">
-              <span className="account-avatar">NA</span>
-              <div><h3>Nguyễn Văn An</h3><p>student@edushare.edu.vn</p><span>Sinh viên năm 3</span><small>Khoa Công nghệ Thông tin</small></div>
-            </div>
-            <div className="account-summary"><strong>GIỚI THIỆU NGẮN (SUMMARY)</strong><p>Đam mê lập trình Web, trí tuệ nhân tạo và chia sẻ tài liệu học tập chất lượng cao cho cộng đồng sinh viên EduShare.</p></div>
-          </section>
-
-          <section className="settings-card security-card">
-            <header><div><h2>Bảo mật tài khoản</h2><p>Quản lý mật khẩu và các thiết lập bảo mật đăng nhập</p></div><span><ProfileIcon name="shield" size={19} /></span></header>
-            <div className="security-row"><div><strong>Mật khẩu</strong><p>Cập nhật lần cuối 3 tháng trước</p></div><Link to="/forgot-password">Đổi mật khẩu</Link></div>
-            <div className="security-row"><div><strong>Xác thực 2 bước (2FA)</strong><p>Bảo vệ tài khoản với mã OTP qua email</p></div><Toggle checked={twoFactor} label="Xác thực hai bước" onChange={setTwoFactor} /></div>
-          </section>
-        </div>
-
-        <aside className="settings-card notification-settings">
-          <header><span><ProfileIcon name="bell" size={19} /></span><div><h2>Thông báo</h2><p>Tùy chỉnh nhận tin</p></div></header>
-          <div className="notification-setting-list">
-            <div><span><strong>Phê duyệt tài liệu</strong><small>Nhận thông báo khi tài liệu bạn tải lên được kiểm duyệt</small></span><Toggle checked={preferences.approved} label="Thông báo phê duyệt tài liệu" onChange={(value) => updatePreference('approved', value)} /></div>
-            <div><span><strong>Bình luận mới</strong><small>Thông báo khi có ai bình luận vào tài liệu của bạn</small></span><Toggle checked={preferences.comments} label="Thông báo bình luận mới" onChange={(value) => updatePreference('comments', value)} /></div>
-            <div><span><strong>Thẻ nhắc tên (Mentions)</strong><small>Thông báo khi ai đó nhắc đến tên bạn trong thảo luận</small></span><Toggle checked={preferences.mentions} label="Thông báo nhắc tên" onChange={(value) => updatePreference('mentions', value)} /></div>
-            <div><span><strong>Môn học đã theo dõi</strong><small>Nhận thông báo khi có tài liệu mới từ các môn bạn theo dõi</small></span><Toggle checked={preferences.followed} label="Thông báo môn học theo dõi" onChange={(value) => updatePreference('followed', value)} /></div>
-          </div>
-          <button type="button">Lưu thay đổi</button>
-        </aside>
-      </div>
-    </ProfileShell>
   )
 }
 

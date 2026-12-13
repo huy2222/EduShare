@@ -78,15 +78,12 @@
 
 /* Profile, Downloads, Favorites, My Documents, My Posts, Sessions */
 .profile-overview-card,
-.profile-card,
-.profile-section,
 .download-stats article,
 .download-card,
 .favorites-card,
 .my-documents-card,
 .my-doc-card,
 .my-posts-card,
-.notifications-card,
 .sessions-card {
   border-color: var(--ed-border);
   border-radius: var(--utex-radius-md);
@@ -95,9 +92,6 @@
 }
 
 .workspace-heading h1,
-.notifications-heading h1,
-.profile-heading h1,
-.settings-heading h1,
 .favorites-heading h1,
 .my-documents-heading h1 {
   color: var(--ed-ink);
@@ -105,21 +99,6 @@
   font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.02em;
-}
-
-.profile-sidebar > p {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ed-ink-muted);
-}
-
-.profile-sidebar__active,
-.profile-sidebar [aria-current='page'] {
-  color: var(--ed-accent) !important;
-  background: var(--ed-accent-soft) !important;
-  font-weight: 500;
 }
 
 .upload-page-header h1 {
@@ -328,15 +307,6 @@
 }
 
 @media (max-width: 960px) {
-  .profile-main {
-    grid-template-columns: 1fr;
-    padding: 20px 16px 48px;
-  }
-
-  .profile-sidebar {
-    position: static;
-  }
-
   .utex-sessions-header,
   .utex-session-item {
     flex-direction: column;
