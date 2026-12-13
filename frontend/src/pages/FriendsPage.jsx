@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import PortalFooter from '../components/PortalFooter'
 import UserAvatar from '../components/UserAvatar'
 import FriendActionButtons from '../components/FriendActionButtons'
 import Toast, { useToast } from '../components/Toast'
 import { getAcademicCatalog } from '../services/academicApi'
+import { useChat } from '../components/ChatProvider'
+import { openConversation } from '../services/chatApi'
 import {
   getBlockedUsers,
   getFriendSuggestions,
@@ -25,7 +27,7 @@ const TABS = [
   { key: 'blocked', label: 'Đã chặn' },
 ]
 
-function UserCard({ user, authenticated, onStatusChange, onNotify }) {
+function UserCard({ user, authenticated, onStatusChange, onNotify, onMessage }) {
   const academicMeta = [user.facultyName, user.majorName, user.cohort].filter(Boolean).join(' · ')
   return (
     <article className="social-user-card">
@@ -39,18 +41,30 @@ function UserCard({ user, authenticated, onStatusChange, onNotify }) {
           )}
         </div>
       </Link>
-      <FriendActionButtons
-        userId={user.userId}
-        relationshipStatus={user.relationshipStatus}
-        authenticated={authenticated}
-        onStatusChange={(nextStatus) => onStatusChange?.(user.userId, nextStatus)}
-        onNotify={onNotify}
-      />
+      <div className="social-user-card__footer">
+        <FriendActionButtons
+          userId={user.userId}
+          relationshipStatus={user.relationshipStatus}
+          authenticated={authenticated}
+          onStatusChange={(nextStatus) => onStatusChange?.(user.userId, nextStatus)}
+          onNotify={onNotify}
+        />
+        {authenticated && user.relationshipStatus === 'FRIENDS' && onMessage && (
+          <button
+            type="button"
+            className="social-btn social-btn--secondary social-btn--sm"
+            onClick={() => onMessage(user.userId)}
+          >
+            Nhắn tin
+          </button>
+        )}
+      </div>
     </article>
   )
 }
 
 export default function FriendsPage({ authenticated = false, currentUser, onLogout = () => {} }) {
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const initialTab = TABS.some((t) => t.key === searchParams.get('tab')) ? searchParams.get('tab') : 'friends'
   const [activeTab, setActiveTab] = useState(initialTab)
@@ -73,6 +87,7 @@ export default function FriendsPage({ authenticated = false, currentUser, onLogo
   const [facultyId, setFacultyId] = useState('')
   const [majorId, setMajorId] = useState('')
   const { toast, notify, dismiss } = useToast()
+  const { hasChatDock, openChatWindow } = useChat()
 
   useEffect(() => {
     const paramTab = searchParams.get('tab')
@@ -192,6 +207,20 @@ export default function FriendsPage({ authenticated = false, currentUser, onLogo
     )
   }
 
+  const handleMessageFriend = async (userId) => {
+    try {
+      const response = await openConversation(userId)
+      const conv = response?.result
+      if (conv && hasChatDock && typeof window !== 'undefined' && window.innerWidth > 820) {
+        openChatWindow(conv)
+      } else {
+        navigate(conv?.id ? `/messages?c=${encodeURIComponent(conv.id)}` : '/messages')
+      }
+    } catch (err) {
+      notify(err.message || 'Không thể mở cuộc trò chuyện.', true)
+    }
+  }
+
   const countForTab = (key) => {
     if (key === 'friends') return summary.friendCount
     if (key === 'incoming') return summary.incomingRequestCount
@@ -304,6 +333,7 @@ export default function FriendsPage({ authenticated = false, currentUser, onLogo
                   authenticated={authenticated}
                   onStatusChange={handleStatusChange}
                   onNotify={(msg, isErr) => notify(msg, isErr)}
+                  onMessage={handleMessageFriend}
                 />
               ))}
             </div>
@@ -351,6 +381,7 @@ export default function FriendsPage({ authenticated = false, currentUser, onLogo
                   authenticated={authenticated}
                   onStatusChange={handleStatusChange}
                   onNotify={(msg, isErr) => notify(msg, isErr)}
+                  onMessage={handleMessageFriend}
                 />
               ))}
             </div>

@@ -99,6 +99,16 @@ public enum ErrorCode {
     POST_COMMENT_NOT_FOUND(1087, "Bình luận bài viết không tồn tại hoặc đã bị xóa.", HttpStatus.NOT_FOUND),
     POST_COMMENT_FORBIDDEN(1088, "Bạn không có quyền chỉnh sửa hoặc xóa bình luận này.", HttpStatus.FORBIDDEN),
     POST_COMMENT_DEPTH_EXCEEDED(1089, "Đã đạt giới hạn độ sâu tối đa cho bình luận lồng nhau.", HttpStatus.BAD_REQUEST),
+    CHAT_SELF_FORBIDDEN(1090, "Bạn không thể tự nhắn tin với chính mình.", HttpStatus.BAD_REQUEST),
+    CHAT_PERMISSION_DENIED(1091, "Người dùng này chỉ nhận tin nhắn từ bạn bè.", HttpStatus.FORBIDDEN),
+    CHAT_CONVERSATION_NOT_FOUND(1092, "Không tìm thấy cuộc trò chuyện.", HttpStatus.NOT_FOUND),
+    CHAT_MESSAGE_NOT_FOUND(1093, "Tin nhắn không tồn tại.", HttpStatus.NOT_FOUND),
+    CHAT_MESSAGE_FORBIDDEN(1094, "Bạn không có quyền thực hiện thao tác này trên tin nhắn.", HttpStatus.FORBIDDEN),
+    CHAT_MESSAGE_EMPTY(1095, "Vui lòng nhập nội dung hoặc đính kèm trước khi gửi.", HttpStatus.BAD_REQUEST),
+    CHAT_IMAGE_INVALID(1096, "Ảnh đính kèm phải là tệp JPG, PNG hoặc WEBP hợp lệ.", HttpStatus.BAD_REQUEST),
+    CHAT_IMAGE_TOO_LARGE(1097, "Ảnh đính kèm không được vượt quá 8 MB.", HttpStatus.BAD_REQUEST),
+    CHAT_SHARED_RESOURCE_INVALID(1098, "Tài liệu hoặc bộ quiz được chia sẻ hiện không khả dụng.", HttpStatus.BAD_REQUEST),
+    CHAT_REQUEST_PENDING(1099, "Hãy chấp nhận tin nhắn chờ trước khi phản hồi.", HttpStatus.CONFLICT),
 
     @Deprecated
     INVALID_OTP(1010, "Invalid verification code", HttpStatus.BAD_REQUEST),

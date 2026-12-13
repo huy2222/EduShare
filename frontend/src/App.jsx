@@ -14,6 +14,7 @@ import SubjectsPage from './pages/SubjectsPage'
 import SubjectDetailPage from './pages/SubjectDetailPage'
 import LoginPage from './pages/LoginPage'
 import LoginRequiredPage from './pages/LoginRequiredPage'
+import MessagesPage from './pages/MessagesPage'
 import SessionsPage from './pages/SessionsPage'
 import RegisterPage from './pages/RegisterPage'
 import LegalPage from './pages/LegalPage'
@@ -30,16 +31,19 @@ import {
   ResetPasswordPage,
 } from './pages/PasswordRecoveryPages'
 import { EditProfilePage, MyPostDetailPage, MyPostsPage, ProfilePage } from './pages/ProfilePages'
-import { DownloadHistoryPage, MyDocumentsPage, NotificationsPage } from './pages/WorkspacePages'
+import { DownloadHistoryPage, MyDocumentsPage } from './pages/WorkspacePages'
 import MyDocumentDetailPage from './pages/MyDocumentDetailPage'
 import EditMyDocumentPage from './pages/EditMyDocumentPage'
 import {
   FavoriteDocumentsPage,
 } from './pages/SettingsFavoritesPages'
 import { clearCurrentUserCache, getCurrentUser, logout } from './services/authApi'
+import ChatDock from './components/ChatDock'
+import { ChatProvider } from './components/ChatProvider'
 import { NotificationProvider } from './components/NotificationProvider'
 import SessionExpiredDialog from './components/SessionExpiredDialog'
 import './styles/social.css'
+import './styles/chat.css'
 
 const SESSION_PRESENT_KEY = 'edushare.sessionPresent'
 const safeReturnTo = (path) => typeof path === 'string'
@@ -199,6 +203,7 @@ export default function App() {
 
   return (
     <NotificationProvider authenticated={authenticated}>
+    <ChatProvider authenticated={authenticated}>
     <Routes>
       <Route
         path="/admin"
@@ -241,6 +246,12 @@ export default function App() {
         <FriendsPage {...sharedProps} />,
         'Đăng nhập để xem Bạn bè',
         'Đăng nhập để quản lý bạn bè, lời mời kết bạn và tìm kiếm sinh viên EduShare.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/messages" element={protectedPage(
+        <MessagesPage {...sharedProps} />,
+        'Đăng nhập để nhắn tin',
+        'Đăng nhập để trò chuyện và trao đổi tài liệu học tập với sinh viên EduShare.',
         location.pathname + location.search,
       )} />
       <Route path="/users/:userId" element={<PublicProfilePage {...sharedProps} />} />
@@ -348,7 +359,7 @@ export default function App() {
       />
       <Route
         path="/notifications"
-        element={<NotificationsPage {...sharedProps} />}
+        element={<Navigate to="/" replace />}
       />
       <Route
         path="/settings"
@@ -369,6 +380,8 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     {expiredReturnTo && <SessionExpiredDialog onLoginAgain={handleLoginAgain} />}
+    <ChatDock authenticated={authenticated} />
+    </ChatProvider>
     </NotificationProvider>
   )
 }

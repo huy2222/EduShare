@@ -99,6 +99,8 @@ describe('personal profile', () => {
     renderProfileRoute('/profile/edit')
 
     const fullName = await screen.findByLabelText('Họ và tên hiển thị')
+    expect(screen.queryByText('Không gian cá nhân')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Quay lại trang cá nhân/ })).toHaveAttribute('href', '/profile')
     fireEvent.change(fullName, { target: { value: 'Nguyễn Văn B' } })
     fireEvent.change(screen.getByLabelText('Chuyên ngành đào tạo'), { target: { value: 'major-2' } })
     fireEvent.click(screen.getByRole('button', { name: /Lưu thay đổi/ }))

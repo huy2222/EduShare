@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import PortalFooter from '../components/PortalFooter'
 import UserAvatar from '../components/UserAvatar'
@@ -11,6 +11,8 @@ import ReportModal from '../components/ReportModal'
 import Toast, { useToast } from '../components/Toast'
 import { formatDocumentDate, formatDocumentSize } from '../services/documentDisplay'
 import { deleteMyCover, getMyProfile, uploadMyAvatar, uploadMyCover } from '../services/profileApi'
+import { useChat } from '../components/ChatProvider'
+import { openConversation } from '../services/chatApi'
 import {
   getPublicUserProfile,
   getUserPublicDocuments,
@@ -90,6 +92,8 @@ export default function PublicProfilePage({
   onUserUpdated,
 }) {
   const location = useLocation()
+  const navigate = useNavigate()
+  const { hasChatDock, openChatWindow } = useChat()
   const { userId, slug } = useParams()
   const targetUserId = userId || slug
   const [profile, setProfile] = useState(null)
@@ -108,6 +112,7 @@ export default function PublicProfilePage({
 
   const [composerMode, setComposerMode] = useState(null)
   const [photoBusy, setPhotoBusy] = useState(false)
+  const [chatStarting, setChatStarting] = useState(false)
   const [reportingPost, setReportingPost] = useState(null)
   const [reportedPostIds, setReportedPostIds] = useState(() => new Set())
   const { toast, notify, dismiss } = useToast()
@@ -267,6 +272,24 @@ export default function PublicProfilePage({
     notify(visibilityValue === 'PRIVATE' ? 'Bài viết riêng tư đã được lưu.' : 'Bài viết đã được gửi kiểm duyệt thành công.')
   }
 
+  const handleStartChat = async () => {
+    if (!profile?.userId || chatStarting) return
+    setChatStarting(true)
+    try {
+      const response = await openConversation(profile.userId)
+      const conv = response?.result
+      if (conv && hasChatDock && typeof window !== 'undefined' && window.innerWidth > 820) {
+        openChatWindow(conv)
+      } else {
+        navigate(conv?.id ? `/messages?c=${encodeURIComponent(conv.id)}` : '/messages')
+      }
+    } catch (err) {
+      notify(err.message || 'Không thể mở cuộc trò chuyện.', true)
+    } finally {
+      setChatStarting(false)
+    }
+  }
+
   const joinedLabel = profile?.joinedAt
     ? new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date(profile.joinedAt))
     : 'Chưa xác định'
@@ -424,19 +447,42 @@ export default function PublicProfilePage({
                       </Link>
                     </>
                   ) : (
-                    <FriendActionButtons
-                      userId={profile.userId}
-                      relationshipStatus={profile.relationshipStatus}
-                      authenticated={authenticated}
-                      showBlock
-                      onStatusChange={(nextStatus) => {
-                        setProfile((prev) => (prev ? { ...prev, relationshipStatus: nextStatus } : prev))
-                        if (nextStatus === 'FRIENDS' || nextStatus === 'NONE' || nextStatus === 'BLOCKED_BY_ME') {
-                          loadProfile()
-                        }
-                      }}
-                      onNotify={(msg, isErr) => notify(msg, isErr)}
-                    />
+                    <>
+                      <FriendActionButtons
+                        userId={profile.userId}
+                        relationshipStatus={profile.relationshipStatus}
+                        authenticated={authenticated}
+                        showBlock
+                        onStatusChange={(nextStatus) => {
+                          setProfile((prev) => (prev ? { ...prev, relationshipStatus: nextStatus } : prev))
+                          if (nextStatus === 'FRIENDS' || nextStatus === 'NONE' || nextStatus === 'BLOCKED_BY_ME') {
+                            loadProfile()
+                          }
+                        }}
+                        onNotify={(msg, isErr) => notify(msg, isErr)}
+                      />
+                      {authenticated && profile.relationshipStatus !== 'BLOCKED_BY_THEM' && (
+                        profile.canMessage ? (
+                          <button
+                            type="button"
+                            className="social-btn social-btn--secondary"
+                            disabled={chatStarting}
+                            onClick={handleStartChat}
+                          >
+                            {chatStarting ? 'Đang mở…' : 'Nhắn tin'}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="social-btn social-btn--ghost"
+                            disabled
+                            title="Người dùng này chỉ nhận tin nhắn từ bạn bè"
+                          >
+                            Chỉ bạn bè nhắn tin
+                          </button>
+                        )
+                      )}
+                    </>
                   )}
                 </div>
               </div>
