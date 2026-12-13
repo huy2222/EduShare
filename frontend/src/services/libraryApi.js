@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiGetBlob, apiPostJson, apiPutJson } from './apiClient'
+import { recordDownloadEntry } from './downloadHistory'
 
 const publicRead = { credentials: 'omit' }
 const documentPath = (id) => `/library/documents/${encodeURIComponent(id)}`
@@ -26,7 +27,7 @@ export function getDocumentPreview(id, { authenticated = false } = {}) {
   return apiGetBlob(`${path}/preview`, authenticated ? undefined : publicRead)
 }
 
-export async function downloadPublishedDocument(id, fileName) {
+export async function downloadPublishedDocument(id, fileName, meta = null) {
   const blob = await apiGetBlob(`${documentPath(id)}/download`)
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -36,6 +37,15 @@ export async function downloadPublishedDocument(id, fileName) {
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  recordDownloadEntry({
+    id,
+    fileName,
+    title: meta?.title || fileName,
+    fileType: meta?.fileType,
+    fileSize: meta?.fileSize,
+    subjectCode: meta?.subjectCode,
+    subjectName: meta?.subjectName,
+  })
 }
 
 export function getDocumentViewer(id) {

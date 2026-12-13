@@ -154,7 +154,16 @@ export default function App() {
     navigate('/login', { replace: true, state: { returnTo: '/sessions' } })
   }
 
-  const sharedProps = { authenticated, currentUser, onLogout: handleLogout }
+  const handleUserUpdated = (updates) => {
+    setCurrentUser((prev) => (prev ? { ...prev, ...updates } : prev))
+  }
+
+  const sharedProps = {
+    authenticated,
+    currentUser,
+    onLogout: handleLogout,
+    onUserUpdated: handleUserUpdated,
+  }
   const protectedPage = (element, title, description, path) => authLoading
     ? null
     : authError ? (

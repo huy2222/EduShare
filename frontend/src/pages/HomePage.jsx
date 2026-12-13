@@ -49,6 +49,32 @@ function Icon({ name, size = 16, className = '' }) {
         <path d="M4 21a8 8 0 0 1 16 0" />
       </>
     ),
+    shield: (
+      <>
+        <path d="M12 3 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z" />
+        <path d="m9 12 2 2 4-4" />
+      </>
+    ),
+    folder: <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
+    quiz: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <path d="M9 9h6M9 13h4M9 17h2" />
+      </>
+    ),
+    lock: (
+      <>
+        <rect x="5" y="10" width="14" height="11" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+      </>
+    ),
+    logout: (
+      <>
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <path d="m16 17 5-5-5-5" />
+        <path d="M21 12H9" />
+      </>
+    ),
     menu: (
       <>
         <path d="M4 7h16" />
@@ -264,29 +290,22 @@ export function HomeHeader({
                 <div id="home-profile-popover" className="home-profile-menu__popover">
                   {canEnterAdmin(currentUser) && (
                     <Link to="/admin" onClick={() => setProfileMenuOpen(false)}>
-                      Quản trị hệ thống
+                      <Icon name="shield" size={15} /> Quản trị hệ thống
                     </Link>
                   )}
                   <Link to="/profile" onClick={() => setProfileMenuOpen(false)}>
                     <Icon name="user" size={15} /> Hồ sơ cá nhân
                   </Link>
-                  <Link to="/friends" onClick={() => setProfileMenuOpen(false)}>
-                    Bạn bè &amp; Kết nối
-                  </Link>
+                  <span className="home-profile-menu__divider" role="separator" />
                   <Link to="/my-documents" onClick={() => setProfileMenuOpen(false)}>
-                    Tài liệu của tôi
+                    <Icon name="folder" size={15} /> Thư viện cá nhân
                   </Link>
                   <Link to="/my-quizzes" onClick={() => setProfileMenuOpen(false)}>
-                    Quiz của tôi
+                    <Icon name="quiz" size={15} /> Quiz của tôi
                   </Link>
-                  <Link to="/favorites" onClick={() => setProfileMenuOpen(false)}>
-                    Tài liệu yêu thích
-                  </Link>
-                  <Link to="/downloads" onClick={() => setProfileMenuOpen(false)}>
-                    Lịch sử tải xuống
-                  </Link>
+                  <span className="home-profile-menu__divider" role="separator" />
                   <Link to="/sessions" onClick={() => setProfileMenuOpen(false)}>
-                    Phiên đăng nhập
+                    <Icon name="lock" size={15} /> Phiên đăng nhập
                   </Link>
                   <button
                     aria-label="Đăng xuất"
@@ -296,7 +315,7 @@ export function HomeHeader({
                     }}
                     type="button"
                   >
-                    Đăng xuất
+                    <Icon name="logout" size={15} /> Đăng xuất
                   </button>
                 </div>
               </div>
