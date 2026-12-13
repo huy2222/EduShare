@@ -93,6 +93,8 @@ public interface ContentReportRepository extends JpaRepository<ContentReport, St
             "postVersion",
             "comment", "comment.author", "comment.author.profile",
             "comment.document", "comment.document.publishedVersion", "comment.document.latestVersion",
+            "postComment", "postComment.author", "postComment.author.profile",
+            "postComment.post", "postComment.post.publishedVersion", "postComment.post.latestVersion",
             "quiz", "quiz.creator", "quiz.creator.profile", "quiz.subject", "quiz.subject.faculty"
     })
     @Query("""
@@ -108,6 +110,7 @@ public interface ContentReportRepository extends JpaRepository<ContentReport, St
             left join p.publishedVersion ppv
             left join p.latestVersion plv
             left join r.comment c
+            left join r.postComment pc
             left join r.quiz qz
             where (:status is null or r.status = :status)
               and (:targetType is null or r.targetType = :targetType)
@@ -121,6 +124,7 @@ public interface ContentReportRepository extends JpaRepository<ContentReport, St
                 or ppv.content like concat('%', :search, '%')
                 or plv.content like concat('%', :search, '%')
                 or lower(coalesce(c.body, '')) like lower(concat('%', :search, '%'))
+                or lower(coalesce(pc.content, '')) like lower(concat('%', :search, '%'))
                 or lower(coalesce(qz.title, '')) like lower(concat('%', :search, '%'))
               ))
             """)
@@ -146,6 +150,9 @@ public interface ContentReportRepository extends JpaRepository<ContentReport, St
             "comment.parent", "comment.parent.author", "comment.parent.author.profile",
             "comment.document", "comment.document.publishedVersion", "comment.document.publishedVersion.subject",
             "comment.document.latestVersion", "comment.document.latestVersion.subject",
+            "postComment", "postComment.author", "postComment.author.profile",
+            "postComment.parent", "postComment.parent.author", "postComment.parent.author.profile",
+            "postComment.post", "postComment.post.publishedVersion", "postComment.post.latestVersion",
             "quiz", "quiz.creator", "quiz.creator.profile", "quiz.subject", "quiz.subject.faculty"
     })
     @Query("select r from ContentReport r where r.id = :id")

@@ -88,6 +88,17 @@ public enum ErrorCode {
     QUIZ_ATTEMPT_MODE_UNSUPPORTED(1076, "Thao tác này chỉ hỗ trợ trong chế độ Ôn tập.", HttpStatus.BAD_REQUEST),
     QUIZ_NO_WRONG_QUESTIONS(1077, "Lượt làm bài này không có câu sai để làm lại.", HttpStatus.BAD_REQUEST),
     QUIZ_HIDDEN_BY_MODERATOR(1078, "Bộ quiz này đã bị quản trị viên ẩn do vi phạm và không thể chỉnh sửa hoặc tự xuất bản lại.", HttpStatus.FORBIDDEN),
+    PROFILE_COVER_INVALID(1079, "Ảnh bìa phải là tệp JPG, PNG hoặc WEBP hợp lệ.", HttpStatus.BAD_REQUEST),
+    PROFILE_COVER_TOO_LARGE(1080, "Ảnh bìa không được vượt quá 8 MB.", HttpStatus.BAD_REQUEST),
+    PROFILE_COVER_NOT_FOUND(1081, "Ảnh bìa chưa được cập nhật.", HttpStatus.NOT_FOUND),
+    FRIEND_REQUEST_SELF(1082, "Bạn không thể tự gửi lời mời kết bạn cho chính mình.", HttpStatus.BAD_REQUEST),
+    FRIEND_REQUEST_ALREADY_EXISTS(1083, "Đã tồn tại lời mời kết bạn giữa hai người.", HttpStatus.CONFLICT),
+    FRIEND_ALREADY_EXISTS(1084, "Hai bạn đã là bạn bè.", HttpStatus.CONFLICT),
+    FRIEND_REQUEST_NOT_FOUND(1085, "Không tìm thấy lời mời kết bạn hoặc quan hệ bạn bè.", HttpStatus.NOT_FOUND),
+    USER_BLOCKED(1086, "Bạn không thể thực hiện thao tác này do có thiết lập chặn giữa hai tài khoản.", HttpStatus.FORBIDDEN),
+    POST_COMMENT_NOT_FOUND(1087, "Bình luận bài viết không tồn tại hoặc đã bị xóa.", HttpStatus.NOT_FOUND),
+    POST_COMMENT_FORBIDDEN(1088, "Bạn không có quyền chỉnh sửa hoặc xóa bình luận này.", HttpStatus.FORBIDDEN),
+    POST_COMMENT_DEPTH_EXCEEDED(1089, "Đã đạt giới hạn độ sâu tối đa cho bình luận lồng nhau.", HttpStatus.BAD_REQUEST),
 
     @Deprecated
     INVALID_OTP(1010, "Invalid verification code", HttpStatus.BAD_REQUEST),

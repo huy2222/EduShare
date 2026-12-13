@@ -12,6 +12,9 @@ public record NotificationResponse(
         String message,
         String documentId,
         String postId,
+        String actorId,
+        String targetType,
+        String targetId,
         boolean read,
         LocalDateTime createdAt) {
 
@@ -23,6 +26,9 @@ public record NotificationResponse(
                 notification.getMessage(),
                 notification.getDocumentId(),
                 notification.getPostId(),
+                notification.getActorId(),
+                notification.getTargetType(),
+                notification.getTargetId(),
                 notification.isRead(),
                 notification.getCreatedAt());
     }

@@ -21,7 +21,8 @@ import { REPORT_REASON_LABELS, REPORT_REASONS } from '../services/reportApi'
 const TARGET_TYPE_LABELS = {
   DOCUMENT: 'Tài liệu',
   POST: 'Bài viết',
-  COMMENT: 'Bình luận',
+  COMMENT: 'Bình luận tài liệu',
+  POST_COMMENT: 'Bình luận bài viết',
   QUIZ: 'Bộ quiz',
 }
 
@@ -29,6 +30,7 @@ const TARGET_BADGE_LABELS = {
   DOCUMENT: 'TÀI LIỆU',
   POST: 'BÀI VIẾT',
   COMMENT: 'BÌNH LUẬN',
+  POST_COMMENT: 'BL BÀI VIẾT',
   QUIZ: 'QUIZ',
 }
 
@@ -63,6 +65,7 @@ const QUIZ_QUESTION_TYPE_LABELS = {
 
 const POST_VISIBILITY_LABELS = {
   PUBLIC: 'Công khai',
+  FRIENDS: 'Chỉ bạn bè',
   FOLLOWERS: 'Người theo dõi',
   PRIVATE: 'Chỉ mình tôi',
 }
@@ -417,6 +420,38 @@ export default function AdminReportsPage({ currentUser }) {
       )
     }
 
+    if (detail.targetType === 'POST_COMMENT') {
+      const pc = detail.postComment
+      return (
+        <div className="admin-report-target">
+          <dl className="admin-report-dl">
+            <div><dt>Tác giả bình luận</dt><dd>{detail.targetAuthorName} ({detail.targetAuthorEmail})</dd></div>
+            <div><dt>Thời gian bình luận</dt><dd>{formatDateTime(pc?.createdAt)}</dd></div>
+            <div><dt>Trạng thái hiện tại</dt><dd>{pc?.hidden ? 'Đã ẩn' : 'Đang hiển thị'}</dd></div>
+          </dl>
+          {pc?.postContent && (
+            <blockquote className="admin-report-parent-quote">
+              <small>Thuộc bài viết:</small>
+              <p>{pc.postContent}</p>
+            </blockquote>
+          )}
+          {pc?.parentContent && (
+            <blockquote className="admin-report-parent-quote">
+              <small>Trả lời bình luận của {pc.parentAuthorName || 'Thành viên'}:</small>
+              <p>{pc.parentContent}</p>
+            </blockquote>
+          )}
+          <article className="admin-report-content-box">
+            <h4>Nội dung bình luận bị báo cáo</h4>
+            <p>{pc?.content || detail.targetTitle}</p>
+          </article>
+          {pc?.hiddenReason && (
+            <p className="admin-report-muted">Lý do ẩn hiện tại: {pc.hiddenReason}</p>
+          )}
+        </div>
+      )
+    }
+
     const comment = detail.comment
     return (
       <div className="admin-report-target">
@@ -514,7 +549,8 @@ export default function AdminReportsPage({ currentUser }) {
               <option value="">Tất cả loại</option>
               <option value="DOCUMENT">Tài liệu ({formatStat(stats?.documentCount)})</option>
               <option value="POST">Bài viết ({formatStat(stats?.postCount)})</option>
-              <option value="COMMENT">Bình luận ({formatStat(stats?.commentCount)})</option>
+              <option value="COMMENT">Bình luận tài liệu ({formatStat(stats?.commentCount)})</option>
+              <option value="POST_COMMENT">Bình luận bài viết ({formatStat(stats?.postCommentCount)})</option>
               <option value="QUIZ">Bộ quiz ({formatStat(stats?.quizCount)})</option>
             </select>
             <select

@@ -20,6 +20,7 @@ import outlineImg from '../assets/categories/outline.jpg'
 import projectImg from '../assets/categories/project.jpg'
 import '../styles/home.css'
 import NotificationBell from '../components/NotificationBell'
+import UserAvatar from '../components/UserAvatar'
 
 const DOCUMENT_SHELVES = [
   { key: 'TEXTBOOK', label: 'Giáo trình', hint: 'Tài liệu nền tảng theo môn', variant: 'TEXTBOOK', image: textbookImg, alt: 'Chồng sách giáo trình học tập' },
@@ -92,7 +93,8 @@ function inferActivePage(pathname) {
   if (pathname.startsWith('/explore') || pathname.startsWith('/documents')) return 'explore'
   if (pathname.startsWith('/subjects')) return 'subjects'
   if (pathname.startsWith('/quizzes') || pathname.startsWith('/my-quizzes')) return 'quizzes'
-  if (pathname.startsWith('/feed')) return 'feed'
+  if (pathname.startsWith('/friends')) return 'friends'
+  if (pathname.startsWith('/feed') || pathname.startsWith('/posts') || pathname.startsWith('/users')) return 'feed'
   if (pathname.startsWith('/upload')) return 'upload'
   return ''
 }
@@ -175,6 +177,7 @@ export function HomeHeader({
     { key: 'subjects', label: 'Môn học', to: '/subjects' },
     { key: 'quizzes', label: 'Trắc nghiệm', to: '/quizzes' },
     { key: 'feed', label: 'Bảng tin', to: '/feed' },
+    { key: 'friends', label: 'Bạn bè', to: '/friends' },
     { key: 'upload', label: 'Tải lên', to: '/upload' },
   ]
 
@@ -248,9 +251,12 @@ export function HomeHeader({
                   aria-label="Mở trình đơn tài khoản"
                   onClick={() => setProfileMenuOpen((open) => !open)}
                 >
-                  <span className="home-profile__avatar" aria-hidden="true">
-                    {getUserInitial(currentUser)}
-                  </span>
+                  <UserAvatar
+                    name={currentUser?.fullName || 'Sinh viên'}
+                    avatarUrl={currentUser?.avatarUrl}
+                    size="xs"
+                    className="home-profile__avatar-el"
+                  />
                   <span className="home-profile__name">{currentUser?.fullName || 'Sinh viên'}</span>
                   <Icon className="home-profile__chevron" name="down" size={14} />
                   <span className="sr-only">Tài khoản</span>
@@ -263,6 +269,9 @@ export function HomeHeader({
                   )}
                   <Link to="/profile" onClick={() => setProfileMenuOpen(false)}>
                     <Icon name="user" size={15} /> Hồ sơ cá nhân
+                  </Link>
+                  <Link to="/friends" onClick={() => setProfileMenuOpen(false)}>
+                    Bạn bè &amp; Kết nối
                   </Link>
                   <Link to="/my-documents" onClick={() => setProfileMenuOpen(false)}>
                     Tài liệu của tôi

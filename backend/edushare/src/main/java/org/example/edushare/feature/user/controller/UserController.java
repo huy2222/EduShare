@@ -10,6 +10,7 @@ import org.example.edushare.feature.user.service.ProfileService;
 import org.example.edushare.feature.user.service.UserService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -61,5 +62,27 @@ public class UserController {
     @GetMapping("/me/profile/avatar")
     public ResponseEntity<byte[]> getMyAvatar() {
         return profileService.getMyAvatar();
+    }
+
+    @PutMapping(value = "/me/profile/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<ProfileResponse> updateMyCover(
+            @RequestPart("file") MultipartFile file) throws IOException {
+        return ApiResponse.<ProfileResponse>builder()
+                .message("Ảnh bìa hồ sơ đã được cập nhật.")
+                .result(profileService.updateMyCover(file))
+                .build();
+    }
+
+    @DeleteMapping("/me/profile/cover")
+    public ApiResponse<ProfileResponse> deleteMyCover() {
+        return ApiResponse.<ProfileResponse>builder()
+                .message("Đã gỡ ảnh bìa hồ sơ.")
+                .result(profileService.deleteMyCover())
+                .build();
+    }
+
+    @GetMapping("/me/profile/cover")
+    public ResponseEntity<byte[]> getMyCover() {
+        return profileService.getMyCover();
     }
 }

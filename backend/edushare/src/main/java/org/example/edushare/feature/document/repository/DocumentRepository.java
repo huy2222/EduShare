@@ -261,6 +261,20 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
     })
     @Query("""
             select d from Document d join d.publishedVersion v
+            where d.uploader.id = :uploaderId and d.status = :status and v.scanStatus = :scanStatus
+            order by d.createdAt desc, d.id desc
+            """)
+    Page<Document> findPublishedByUploaderId(@Param("uploaderId") String uploaderId,
+                                             @Param("status") DocumentStatus status,
+                                             @Param("scanStatus") ScanStatus scanStatus,
+                                             Pageable pageable);
+
+    @EntityGraph(attributePaths = {
+            "uploader", "uploader.profile",
+            "publishedVersion", "publishedVersion.subject", "publishedVersion.subject.faculty"
+    })
+    @Query("""
+            select d from Document d join d.publishedVersion v
             where v.subject.id = :subjectId and d.id <> :id
               and d.status = :status and v.scanStatus = :scanStatus
             order by d.createdAt desc, d.id desc

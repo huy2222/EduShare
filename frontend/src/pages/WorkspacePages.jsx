@@ -338,8 +338,26 @@ export function NotificationsPage({ authenticated = false, currentUser, onLogout
   )
 }
 
+function resolveNotificationLink(notification) {
+  if (!notification) return null
+  if (notification.type === 'FRIEND_REQUEST_RECEIVED') return { to: '/friends?tab=incoming', label: 'Xem lời mời kết bạn' }
+  if (notification.type === 'FRIEND_REQUEST_ACCEPTED') {
+    return notification.actorId
+      ? { to: `/users/${notification.actorId}`, label: 'Xem trang cá nhân' }
+      : { to: '/friends', label: 'Xem bạn bè' }
+  }
+  if ((notification.targetType === 'POST' && notification.targetId) || notification.postId) {
+    return { to: `/posts/${notification.targetId || notification.postId}`, label: 'Xem bài viết' }
+  }
+  if (notification.documentId) {
+    return { to: `/documents/${notification.documentId}`, label: 'Mở tài liệu' }
+  }
+  return null
+}
+
 function NotificationDetailModal({ notification, view, onClose }) {
   const dialogRef = useRef(null)
+  const targetLink = resolveNotificationLink(notification)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -376,6 +394,13 @@ function NotificationDetailModal({ notification, view, onClose }) {
         </header>
         <div className="notification-detail__body">
           <p>{notification.message}</p>
+          {targetLink && (
+            <p style={{ marginTop: 12 }}>
+              <Link className="my-documents-upload" to={targetLink.to} onClick={onClose}>
+                {targetLink.label}
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     </dialog>

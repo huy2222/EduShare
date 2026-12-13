@@ -1,6 +1,10 @@
 package org.example.edushare.feature.user.repository;
 
 import org.example.edushare.feature.user.entity.User;
+import org.example.edushare.feature.user.entity.UserStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -58,4 +62,30 @@ public interface UserRepository extends JpaRepository<User, String> {
 
     List<User> findAllByRoles_Id(String roleId);
     List<User> findDistinctByRoles_Name(String roleName);
+
+    @EntityGraph(attributePaths = {"profile", "profile.major", "profile.major.faculty"})
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findDetailedWithProfileById(@Param("id") String id);
+
+    @EntityGraph(attributePaths = {"profile", "profile.major", "profile.major.faculty"})
+    @Query("""
+            select u from User u
+            left join u.profile p
+            left join p.major m
+            left join m.faculty f
+            where u.status = :activeStatus
+              and u.id not in :excludedIds
+              and (:search = '' or lower(coalesce(p.fullName, '')) like concat('%', :search, '%')
+                   or lower(u.email) like concat('%', :search, '%'))
+              and (:facultyId is null or f.id = :facultyId)
+              and (:majorId is null or m.id = :majorId)
+            order by case when p.fullName is null then 1 else 0 end, p.fullName asc, u.createdAt desc
+            """)
+    Page<User> searchSocialUsers(
+            @Param("activeStatus") UserStatus activeStatus,
+            @Param("excludedIds") java.util.Collection<String> excludedIds,
+            @Param("search") String search,
+            @Param("facultyId") String facultyId,
+            @Param("majorId") String majorId,
+            Pageable pageable);
 }

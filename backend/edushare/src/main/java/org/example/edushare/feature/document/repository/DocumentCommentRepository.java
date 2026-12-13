@@ -19,7 +19,7 @@ public interface DocumentCommentRepository extends JpaRepository<DocumentComment
     @EntityGraph(attributePaths = {"author", "author.profile"})
     Page<DocumentComment> findByDocumentIdAndParentIsNullAndHiddenFalse(String documentId, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"author", "author.profile"})
+    @EntityGraph(attributePaths = {"author", "author.profile", "parent", "parent.author", "parent.author.profile"})
     Page<DocumentComment> findByDocumentIdAndParentIdAndHiddenFalse(String documentId, String parentId, Pageable pageable);
 
     Optional<DocumentComment> findByIdAndDocumentIdAndHiddenFalse(String id, String documentId);

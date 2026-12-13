@@ -2,14 +2,34 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import FeedPage from './FeedPage'
-import { getFeedPosts, getMyFeedPosts, getPostComments, createPostComment } from '../services/postApi'
+import {
+  createPostComment,
+  deletePostComment,
+  getFeedPosts,
+  getMyFeedPosts,
+  getPostComments,
+  getPublicPost,
+  getSavedFeedPosts,
+  setPostLike,
+} from '../services/postApi'
 import { submitReport } from '../services/reportApi'
 
 vi.mock('../services/postApi', () => ({
   getFeedPosts: vi.fn(),
   getMyFeedPosts: vi.fn(),
+  getFeedPosts: vi.fn(),
+  getMyFeedPosts: vi.fn(),
+  getPublicPost: vi.fn(),
+  getSavedFeedPosts: vi.fn(),
+  setPostLike: vi.fn(),
+  setPostSave: vi.fn(),
+  sharePost: vi.fn(),
+  getPostLikes: vi.fn(),
   getPostComments: vi.fn(),
   createPostComment: vi.fn(),
+  updatePostComment: vi.fn(),
+  deletePostComment: vi.fn(),
+  setPostCommentLike: vi.fn(),
 }))
 vi.mock('../services/reportApi', async (importOriginal) => {
   const actual = await importOriginal()
@@ -35,7 +55,9 @@ describe('feed post composer', () => {
     }
     getFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
     getMyFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
-    getPostComments.mockResolvedValue({ result: { items: [], hasNext: false, totalElements: 0 } })
+    getSavedFeedPosts.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
+    getPublicPost.mockResolvedValue({ result: null })
+    getPostComments.mockResolvedValue({ result: { items: [], page: 0, size: 10, totalElements: 0, totalPages: 0, hasNext: false } })
   })
 
   it('shows the personal post tab and loads the same feed card shape', async () => {
@@ -77,14 +99,18 @@ describe('feed post composer', () => {
       content: 'Bình luận cũ', createdAt: '2026-12-10T11:00:00' }], hasNext: false } })
     createPostComment.mockResolvedValue({ result: { id: 'comment-2', authorName: 'Nguyễn Văn An',
       content: 'Bình luận mới', createdAt: '2026-12-10T12:00:00' } })
-    renderFeed()
+    render(
+      <MemoryRouter>
+        <FeedPage authenticated currentUser={{ id: 'me-1', fullName: 'Nguyễn Văn An' }} />
+      </MemoryRouter>,
+    )
     expect(await screen.findByText('Bài đã công khai')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Bình luận' }))
     expect(await screen.findByText('Bình luận cũ')).toBeInTheDocument()
-    fireEvent.change(screen.getByPlaceholderText('Viết bình luận công khai...'),
+    fireEvent.change(screen.getByPlaceholderText('Viết bình luận công khai…'),
       { target: { value: 'Bình luận mới' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Gửi bình luận' }))
-    await waitFor(() => expect(createPostComment).toHaveBeenCalledWith('post-1', 'Bình luận mới'))
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
+    await waitFor(() => expect(createPostComment).toHaveBeenCalledWith('post-1', 'Bình luận mới', null))
     expect(await screen.findByText('Bình luận mới')).toBeInTheDocument()
   })
 
@@ -271,5 +297,151 @@ describe('feed post composer', () => {
       description: '',
     })
     expect(await screen.findByText('Đã gửi báo cáo bài viết. Cảm ơn bạn đã góp ý.')).toBeInTheDocument()
+  })
+
+  it('persists post like and renders multi-level post comments', async () => {
+    getFeedPosts.mockResolvedValueOnce({
+      result: {
+        items: [{
+          id: 'post-int-1',
+          authorId: 'other-user',
+          author: 'Lê Minh Khoa',
+          content: 'Thảo luận thuật toán Dijkstra',
+          audience: 'Công khai sinh viên',
+          visibility: 'PUBLIC',
+          createdAt: '2026-12-10T08:00:00Z',
+          reactions: 0,
+          comments: 0,
+          shares: 0,
+          saves: 0,
+          likedByMe: false,
+          savedByMe: false,
+          images: [],
+          documents: [],
+        }],
+      },
+    })
+    setPostLike.mockResolvedValueOnce({ result: { count: 1, active: true } })
+    createPostComment.mockResolvedValueOnce({
+      result: {
+        id: 'pc-1',
+        postId: 'post-int-1',
+        authorId: 'me-1',
+        author: 'Nguyễn Văn An',
+        content: 'Cảm ơn bài chia sẻ rất chi tiết!',
+        depth: 0,
+        likeCount: 0,
+        liked: false,
+        replyCount: 0,
+        isOwner: true,
+        canDelete: true,
+        deleted: false,
+        edited: false,
+        reported: false,
+        createdAt: '2026-12-10T08:05:00Z',
+        updatedAt: '2026-12-10T08:05:00Z',
+      },
+    })
+
+    render(
+      <MemoryRouter>
+        <FeedPage authenticated currentUser={{ id: 'me-1', fullName: 'Nguyễn Văn An' }} />
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('Thảo luận thuật toán Dijkstra')
+    fireEvent.click(screen.getByRole('button', { name: 'Thích' }))
+    await waitFor(() => expect(setPostLike).toHaveBeenCalledWith('post-int-1', true))
+    expect(await screen.findByRole('button', { name: 'Đã thích' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bình luận' }))
+    const commentInput = await screen.findByPlaceholderText('Viết bình luận công khai…')
+    fireEvent.change(commentInput, { target: { value: 'Cảm ơn bài chia sẻ rất chi tiết!' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi' }))
+
+    await waitFor(() =>
+      expect(createPostComment).toHaveBeenCalledWith('post-int-1', 'Cảm ơn bài chia sẻ rất chi tiết!', null),
+    )
+    expect(await screen.findByText('Cảm ơn bài chia sẻ rất chi tiết!')).toBeInTheDocument()
+  })
+
+  it('asks confirmation before deleting a comment with replies and removes it completely', async () => {
+    getFeedPosts.mockResolvedValueOnce({
+      result: {
+        items: [{
+          id: 'post-del-1',
+          authorId: 'me-1',
+          author: 'Nguyễn Văn An',
+          content: 'Bài viết test xóa bình luận',
+          audience: 'Công khai sinh viên',
+          visibility: 'PUBLIC',
+          createdAt: '2026-12-10T08:00:00Z',
+          reactions: 0,
+          comments: 2,
+          shares: 0,
+          saves: 0,
+          likedByMe: false,
+          savedByMe: false,
+          images: [],
+          documents: [],
+        }],
+      },
+    })
+    getPostComments.mockResolvedValueOnce({
+      result: {
+        items: [{
+          id: 'pc-root',
+          postId: 'post-del-1',
+          authorId: 'other-user',
+          author: 'Lê Minh Khoa',
+          content: 'Bình luận gốc cần xóa',
+          depth: 0,
+          likeCount: 0,
+          liked: false,
+          replyCount: 1,
+          isOwner: false,
+          canDelete: true,
+          deleted: false,
+          edited: false,
+          reported: false,
+          createdAt: '2026-12-10T08:05:00Z',
+          updatedAt: '2026-12-10T08:05:00Z',
+        }],
+        page: 0,
+        size: 10,
+        totalElements: 1,
+        totalPages: 1,
+        hasNext: false,
+      },
+    })
+    deletePostComment.mockResolvedValueOnce({ result: { deletedCount: 2, commentCount: 0 } })
+
+    render(
+      <MemoryRouter>
+        <FeedPage authenticated currentUser={{ id: 'me-1', fullName: 'Nguyễn Văn An' }} />
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('Bài viết test xóa bình luận')
+    fireEvent.click(screen.getByRole('button', { name: 'Bình luận' }))
+    expect(await screen.findByText('Bình luận gốc cần xóa')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Xóa bình luận?' })
+    expect(within(dialog).getByText(/Tất cả phản hồi thuộc bình luận này cũng sẽ bị xóa theo/)).toBeInTheDocument()
+    expect(deletePostComment).not.toHaveBeenCalled()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+    expect(screen.queryByRole('dialog', { name: 'Xóa bình luận?' })).not.toBeInTheDocument()
+    expect(screen.getByText('Bình luận gốc cần xóa')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa' }))
+    const confirmDialog = await screen.findByRole('dialog', { name: 'Xóa bình luận?' })
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Xóa bình luận' }))
+
+    await waitFor(() => expect(deletePostComment).toHaveBeenCalledWith('post-del-1', 'pc-root'))
+    await waitFor(() => expect(screen.queryByText('Bình luận gốc cần xóa')).not.toBeInTheDocument())
+    expect(screen.queryByText('Bình luận này đã bị xóa.')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '0 bình luận' })).toBeInTheDocument()
   })
 })

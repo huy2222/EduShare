@@ -7,6 +7,7 @@ import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostVersion;
+import org.example.edushare.feature.user.ProfileUrls;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -17,13 +18,18 @@ public record PostFeedItemResponse(
         String authorId,
         String author,
         String authorInitial,
+        String authorAvatarUrl,
         String content,
         String audience,
+        String visibility,
         LocalDateTime createdAt,
         long reactions,
         long comments,
         long shares,
         long saves,
+        boolean likedByMe,
+        boolean savedByMe,
+        boolean reportedByMe,
         String subjectId,
         String subject,
         List<Image> images,
@@ -44,6 +50,20 @@ public record PostFeedItemResponse(
     ) {}
 
     public static PostFeedItemResponse from(Post post) {
+        return from(post, false, false, false);
+    }
+
+    public static PostFeedItemResponse from(Post post, boolean likedByMe, boolean savedByMe, boolean reportedByMe) {
+        return from(post, likedByMe, savedByMe, reportedByMe, safe(post.getCommentCount()));
+    }
+
+    public static PostFeedItemResponse from(
+            Post post,
+            boolean likedByMe,
+            boolean savedByMe,
+            boolean reportedByMe,
+            long visibleCommentCount
+    ) {
         PostVersion version = post.getPublishedVersion();
         if (version == null) version = post.getLatestVersion();
         String author = displayName(post);
@@ -66,11 +86,24 @@ public record PostFeedItemResponse(
         String subjectId = documents.isEmpty() ? null : documents.get(0).subjectId();
         String subject = documents.isEmpty() ? null : documents.get(0).subjectName();
         return new PostFeedItemResponse(
-                post.getId(), post.getAuthor().getId(), author, author.substring(0, 1).toUpperCase(),
+                post.getId(),
+                post.getAuthor().getId(),
+                author,
+                author.substring(0, 1).toUpperCase(),
+                ProfileUrls.avatarUrl(post.getAuthor()),
                 version == null ? null : version.getContent(),
-                audience(post), post.getPublishedAt() == null ? post.getCreatedAt() : post.getPublishedAt(),
-                safe(post.getReactionCount()), safe(post.getCommentCount()), safe(post.getShareCount()), 0L,
-                subjectId, subject,
+                audience(post),
+                post.getVisibility().name(),
+                post.getPublishedAt() == null ? post.getCreatedAt() : post.getPublishedAt(),
+                safe(post.getReactionCount()),
+                Math.max(0L, visibleCommentCount),
+                safe(post.getShareCount()),
+                safe(post.getSaveCount()),
+                likedByMe,
+                savedByMe,
+                reportedByMe,
+                subjectId,
+                subject,
                 version == null ? List.of() : version.getImages().stream()
                         .sorted((left, right) -> Integer.compare(left.getDisplayOrder(), right.getDisplayOrder()))
                         .map(image -> new Image(image.getId(), PostImageUrls.normalize(image.getImageUrl()), image.getDisplayOrder())).toList(),
@@ -94,6 +127,7 @@ public record PostFeedItemResponse(
     private static String audience(Post post) {
         return switch (post.getVisibility()) {
             case PUBLIC -> "Công khai sinh viên";
+            case FRIENDS -> "Chỉ bạn bè";
             case FOLLOWERS -> "Người theo dõi";
             case PRIVATE -> "Chỉ mình tôi";
         };
