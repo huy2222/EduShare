@@ -20,6 +20,8 @@ import outlineImg from '../assets/categories/outline.jpg'
 import projectImg from '../assets/categories/project.jpg'
 import '../styles/home.css'
 import NotificationBell from '../components/NotificationBell'
+import ChatHeaderButton from '../components/ChatHeaderButton'
+import UserAvatar from '../components/UserAvatar'
 
 const DOCUMENT_SHELVES = [
   { key: 'TEXTBOOK', label: 'Giáo trình', hint: 'Tài liệu nền tảng theo môn', variant: 'TEXTBOOK', image: textbookImg, alt: 'Chồng sách giáo trình học tập' },
@@ -46,6 +48,32 @@ function Icon({ name, size = 16, className = '' }) {
       <>
         <circle cx="12" cy="8" r="4" />
         <path d="M4 21a8 8 0 0 1 16 0" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M12 3 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z" />
+        <path d="m9 12 2 2 4-4" />
+      </>
+    ),
+    folder: <path d="M3 7h6l2 2h10v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
+    quiz: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <path d="M9 9h6M9 13h4M9 17h2" />
+      </>
+    ),
+    lock: (
+      <>
+        <rect x="5" y="10" width="14" height="11" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+      </>
+    ),
+    logout: (
+      <>
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <path d="m16 17 5-5-5-5" />
+        <path d="M21 12H9" />
       </>
     ),
     menu: (
@@ -92,7 +120,8 @@ function inferActivePage(pathname) {
   if (pathname.startsWith('/explore') || pathname.startsWith('/documents')) return 'explore'
   if (pathname.startsWith('/subjects')) return 'subjects'
   if (pathname.startsWith('/quizzes') || pathname.startsWith('/my-quizzes')) return 'quizzes'
-  if (pathname.startsWith('/feed')) return 'feed'
+  if (pathname.startsWith('/friends')) return 'friends'
+  if (pathname.startsWith('/feed') || pathname.startsWith('/posts') || pathname.startsWith('/users')) return 'feed'
   if (pathname.startsWith('/upload')) return 'upload'
   return ''
 }
@@ -175,6 +204,7 @@ export function HomeHeader({
     { key: 'subjects', label: 'Môn học', to: '/subjects' },
     { key: 'quizzes', label: 'Trắc nghiệm', to: '/quizzes' },
     { key: 'feed', label: 'Bảng tin', to: '/feed' },
+    { key: 'friends', label: 'Bạn bè', to: '/friends' },
     { key: 'upload', label: 'Tải lên', to: '/upload' },
   ]
 
@@ -191,26 +221,6 @@ export function HomeHeader({
               <span className="home-brand__text">EduShare</span>
             </Link>
 
-            <nav
-              id="utex-main-nav"
-              className={`home-nav${mobileMenuOpen ? ' home-nav--open' : ''}`}
-              aria-label="Điều hướng chính"
-            >
-              {navItems.map((item) => (
-                <Link
-                  key={item.key}
-                  className={`home-nav__link${resolvedActivePage === item.key ? ' home-nav__link--active' : ''}`}
-                  aria-current={resolvedActivePage === item.key ? 'page' : undefined}
-                  to={item.to}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          <div className="home-header__actions">
             {resolvedActivePage !== 'home' && !hideSearch && (
               <form
                 className="home-header__search"
@@ -232,7 +242,28 @@ export function HomeHeader({
                 </label>
               </form>
             )}
+          </div>
 
+          <nav
+            id="utex-main-nav"
+            className={`home-nav${mobileMenuOpen ? ' home-nav--open' : ''}`}
+            aria-label="Điều hướng chính"
+          >
+            {navItems.map((item) => (
+              <Link
+                key={item.key}
+                className={`home-nav__link${resolvedActivePage === item.key ? ' home-nav__link--active' : ''}`}
+                aria-current={resolvedActivePage === item.key ? 'page' : undefined}
+                to={item.to}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="home-header__actions">
+            {authenticated && <ChatHeaderButton currentUser={currentUser} />}
             {authenticated && <NotificationBell />}
 
             {authenticated ? (
@@ -248,9 +279,12 @@ export function HomeHeader({
                   aria-label="Mở trình đơn tài khoản"
                   onClick={() => setProfileMenuOpen((open) => !open)}
                 >
-                  <span className="home-profile__avatar" aria-hidden="true">
-                    {getUserInitial(currentUser)}
-                  </span>
+                  <UserAvatar
+                    name={currentUser?.fullName || 'Sinh viên'}
+                    avatarUrl={currentUser?.avatarUrl}
+                    size="xs"
+                    className="home-profile__avatar-el"
+                  />
                   <span className="home-profile__name">{currentUser?.fullName || 'Sinh viên'}</span>
                   <Icon className="home-profile__chevron" name="down" size={14} />
                   <span className="sr-only">Tài khoản</span>
@@ -258,26 +292,22 @@ export function HomeHeader({
                 <div id="home-profile-popover" className="home-profile-menu__popover">
                   {canEnterAdmin(currentUser) && (
                     <Link to="/admin" onClick={() => setProfileMenuOpen(false)}>
-                      Quản trị hệ thống
+                      <Icon name="shield" size={15} /> Quản trị hệ thống
                     </Link>
                   )}
                   <Link to="/profile" onClick={() => setProfileMenuOpen(false)}>
                     <Icon name="user" size={15} /> Hồ sơ cá nhân
                   </Link>
+                  <span className="home-profile-menu__divider" role="separator" />
                   <Link to="/my-documents" onClick={() => setProfileMenuOpen(false)}>
-                    Tài liệu của tôi
+                    <Icon name="folder" size={15} /> Thư viện cá nhân
                   </Link>
                   <Link to="/my-quizzes" onClick={() => setProfileMenuOpen(false)}>
-                    Quiz của tôi
+                    <Icon name="quiz" size={15} /> Quiz của tôi
                   </Link>
-                  <Link to="/favorites" onClick={() => setProfileMenuOpen(false)}>
-                    Tài liệu yêu thích
-                  </Link>
-                  <Link to="/downloads" onClick={() => setProfileMenuOpen(false)}>
-                    Lịch sử tải xuống
-                  </Link>
+                  <span className="home-profile-menu__divider" role="separator" />
                   <Link to="/sessions" onClick={() => setProfileMenuOpen(false)}>
-                    Phiên đăng nhập
+                    <Icon name="lock" size={15} /> Phiên đăng nhập
                   </Link>
                   <button
                     aria-label="Đăng xuất"
@@ -287,7 +317,7 @@ export function HomeHeader({
                     }}
                     type="button"
                   >
-                    Đăng xuất
+                    <Icon name="logout" size={15} /> Đăng xuất
                   </button>
                 </div>
               </div>

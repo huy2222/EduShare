@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import App from './App'
@@ -198,5 +198,24 @@ describe('App authentication navigation', () => {
     expect(localStorage.getItem('edushare.sessionPresent')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập lại' }))
     expect(await screen.findByRole('heading', { name: 'Đăng nhập EduShare' })).toBeInTheDocument()
+  })
+
+  it('shows streamlined account menu items and 3-tab personal library', async () => {
+    getCurrentUser.mockResolvedValue({ result: { email: 'student@university.edu.vn', fullName: 'Hoàng Thiện', roles: ['USER'] } })
+    render(<MemoryRouter initialEntries={['/my-documents']}><App /></MemoryRouter>)
+
+    const libraryNav = await screen.findByRole('navigation', { name: 'Thư viện cá nhân' })
+    expect(within(libraryNav).getByRole('link', { name: 'Tài liệu của tôi' })).toHaveAttribute('aria-current', 'page')
+    expect(within(libraryNav).getByRole('link', { name: 'Tài liệu yêu thích' })).toHaveAttribute('href', '/favorites')
+    expect(within(libraryNav).getByRole('link', { name: 'Lịch sử tải xuống' })).toHaveAttribute('href', '/downloads')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở trình đơn tài khoản' }))
+    const popover = document.getElementById('home-profile-popover')
+    expect(within(popover).getByRole('link', { name: 'Hồ sơ cá nhân' })).toHaveAttribute('href', '/profile')
+    expect(within(popover).getByRole('link', { name: 'Thư viện cá nhân' })).toHaveAttribute('href', '/my-documents')
+    expect(within(popover).getByRole('link', { name: 'Quiz của tôi' })).toHaveAttribute('href', '/my-quizzes')
+    expect(within(popover).getByRole('link', { name: 'Phiên đăng nhập' })).toHaveAttribute('href', '/sessions')
+    expect(within(popover).queryByRole('link', { name: /Bạn bè/ })).not.toBeInTheDocument()
+    expect(within(popover).queryByRole('link', { name: 'Tài liệu yêu thích' })).not.toBeInTheDocument()
   })
 })

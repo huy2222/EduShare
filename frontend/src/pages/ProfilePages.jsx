@@ -4,31 +4,29 @@ import { HomeHeader } from './HomePage'
 import { getAcademicCatalog } from '../services/academicApi'
 import { uploadDocument } from '../services/documentApi'
 import { documentTypeOptions, getAcademicYearOptions } from '../services/documentDisplay'
-import { getMyProfile, updateMyProfile, uploadMyAvatar } from '../services/profileApi'
+import { getMyProfile, updateMyProfile, uploadMyAvatar, uploadMyCover, deleteMyCover } from '../services/profileApi'
 import { getMyPostDetail, getMyPosts, submitMyPostForReview, updateMyPost, uploadPostImage } from '../services/postApi'
+import PublicProfilePage from './PublicProfilePage'
 import PortalFooter from '../components/PortalFooter'
-import '../styles/profile.css'
+import UserAvatar from '../components/UserAvatar'
+import '../styles/public-profile.css'
 import '../styles/my-posts.css'
 import '../styles/post-edit.css'
 
-const sidebarItems = [
-  { icon: 'user', label: 'Hồ sơ cá nhân', href: '/profile', key: 'profile' },
-  { icon: 'post', label: 'Bài viết của tôi', href: '/my-posts', key: 'posts' },
-  { icon: 'folder', label: 'Tài liệu của tôi', href: '/my-documents', key: 'documents' },
-  { icon: 'bookmark', label: 'Tài liệu yêu thích', href: '/favorites', key: 'favorites' },
-  { icon: 'download', label: 'Lịch sử tải xuống', href: '/downloads', key: 'downloads' },
-  { icon: 'bell', label: 'Thông báo', href: '/notifications', key: 'notifications' },
-  { icon: 'lock', label: 'Phiên đăng nhập', href: '/sessions', key: 'sessions' },
-]
-
 const EMPTY_PROFILE = {
+  userId: '',
   fullName: '',
   email: '',
   phone: '',
   bio: '',
+  cohort: '',
   avatarUrl: '',
+  coverUrl: '',
   facultyId: '',
   majorId: '',
+  showEmailPublic: false,
+  showPhonePublic: false,
+  messagePermission: 'EVERYONE',
 }
 
 export function ProfileIcon({ name, size = 20 }) {
@@ -58,6 +56,8 @@ export function ProfileIcon({ name, size = 20 }) {
     grid: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>,
     plus: <><path d="M12 5v14M5 12h14" /></>,
     trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M9 7V4h6v3M6 7l1 14h10l1-14" /></>,
+    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+    globe: <><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20M12 2a15.3 15.3 0 0 0 0 20" /></>,
   }
 
   return (
@@ -72,52 +72,12 @@ function getInitials(fullName = '') {
   return (parts.length ? `${parts[0][0]}${parts.length > 1 ? parts.at(-1)[0] : ''}` : 'ES').toUpperCase()
 }
 
-function ProfileAvatar({ profile, previewUrl = '', className = '' }) {
-  const source = previewUrl || profile?.avatarUrl
-  const [imageFailed, setImageFailed] = useState(false)
-
-  useEffect(() => setImageFailed(false), [source])
-
-  if (source && !imageFailed) {
-    return <img alt={`Ảnh đại diện của ${profile?.fullName || 'người dùng'}`} className={`profile-avatar ${className}`} onError={() => setImageFailed(true)} src={source} />
-  }
-
-  return <span aria-label="Ảnh đại diện mặc định" className={`profile-avatar profile-avatar--fallback ${className}`}>{getInitials(profile?.fullName)}</span>
-}
-
-function ProfileSidebar({ active = 'profile', editMode = false }) {
-  return (
-    <aside className="profile-sidebar">
-      <p>Không gian cá nhân</p>
-      <nav aria-label="Không gian cá nhân">
-        {sidebarItems.map((item) => (
-          <Link
-            className={active === item.key ? 'profile-sidebar__active' : ''}
-            aria-current={active === item.key ? 'page' : undefined}
-            to={item.href}
-            key={item.key}
-          >
-            <ProfileIcon name={item.icon} size={20} />
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      {editMode && (
-        <div className="profile-contributor">
-          <span><ProfileIcon name="graduation" size={18} /></span>
-          <div><strong>Hồ sơ học thuật</strong><small>Cập nhật khoa và chuyên ngành</small></div>
-        </div>
-      )}
-    </aside>
-  )
-}
-
-export function ProfileShell({ authenticated, currentUser, onLogout, activeSidebar = 'profile', editMode = false, children }) {
+export function ProfileShell({ authenticated, currentUser, onLogout, children }) {
   const [searchInput, setSearchInput] = useState('')
   const navigate = useNavigate()
 
   return (
-    <div className="profile-page">
+    <div className="public-profile-page">
       <HomeHeader
         activePage=""
         authenticated={authenticated}
@@ -131,84 +91,23 @@ export function ProfileShell({ authenticated, currentUser, onLogout, activeSideb
         }}
         searchInput={searchInput}
       />
-      <main className="profile-main">
-        <ProfileSidebar active={activeSidebar} editMode={editMode} />
-        <div className="profile-content">{children}</div>
+      <main id="main-content" className="fb-profile-shell">
+        {children}
       </main>
       <PortalFooter authenticated={authenticated} />
     </div>
   )
 }
 
-export function ProfilePage({ authenticated = false, currentUser, onLogout = () => {} }) {
-  const location = useLocation()
-  const [profile, setProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const loadProfile = () => {
-    setLoading(true)
-    setError('')
-    getMyProfile()
-      .then((response) => setProfile(response.result))
-      .catch((requestError) => setError(requestError.message || 'Không thể tải hồ sơ cá nhân.'))
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => {
-    loadProfile()
-  }, [])
-
-  const joinedAt = profile?.createdAt
-    ? new Intl.DateTimeFormat('vi-VN', { month: 'long', year: 'numeric' }).format(new Date(profile.createdAt))
-    : 'Chưa xác định'
-
+export function ProfilePage({ authenticated = false, currentUser, onLogout = () => {}, onUserUpdated }) {
   return (
-    <ProfileShell authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
-      {location.state?.profileUpdated && (
-        <p className="profile-message profile-message--success" role="status">Thông tin cá nhân đã được cập nhật.</p>
-      )}
-
-      {loading && <div className="profile-state" role="status">Đang tải hồ sơ cá nhân…</div>}
-
-      {!loading && error && (
-        <div className="profile-state profile-state--error" role="alert">
-          <p>{error}</p>
-          <button onClick={loadProfile} type="button">Thử lại</button>
-        </div>
-      )}
-
-      {!loading && !error && profile && (
-        <>
-          <section className="profile-overview-card">
-            <div className="profile-overview-card__body">
-              <ProfileAvatar className="profile-avatar--hero" profile={profile} />
-              <div className="profile-overview-card__identity">
-                <div className="profile-name-row"><h1>{profile.fullName}</h1></div>
-                <p className="profile-email"><ProfileIcon name="mail" size={16} /> {profile.email}</p>
-                <div className="profile-education-grid">
-                  <div><span><ProfileIcon name="building" size={18} /></span><small>Khoa</small><strong>{profile.facultyName || 'Chưa cập nhật'}</strong></div>
-                  <div><span><ProfileIcon name="graduation" size={18} /></span><small>Chuyên ngành</small><strong>{profile.majorName || 'Chưa cập nhật'}</strong></div>
-                </div>
-                <p className="profile-meta"><ProfileIcon name="calendar" size={15} /> Tham gia: {joinedAt}</p>
-              </div>
-              <div className="profile-overview-card__actions">
-                <Link to="/profile/edit"><ProfileIcon name="edit" size={17} /> Chỉnh sửa hồ sơ</Link>
-                <Link className="profile-overview-card__password" state={{ email: profile.email }} to="/forgot-password"><ProfileIcon name="lock" size={17} /> Đổi mật khẩu</Link>
-              </div>
-            </div>
-            <div className="profile-overview-card__about">
-              <h2>Giới thiệu bản thân</h2>
-              <p>{profile.bio || 'Bạn chưa thêm phần giới thiệu bản thân.'}</p>
-              <div className="profile-contact-row">
-                <ProfileIcon name="phone" size={17} />
-                <span>{profile.phone || 'Chưa cập nhật số điện thoại'}</span>
-              </div>
-            </div>
-          </section>
-        </>
-      )}
-    </ProfileShell>
+    <PublicProfilePage
+      selfMode
+      authenticated={authenticated}
+      currentUser={currentUser}
+      onLogout={onLogout}
+      onUserUpdated={onUserUpdated}
+    />
   )
 }
 
@@ -673,30 +572,34 @@ function formatProfileFileSize(size) {
   return `${size} B`
 }
 
-function SectionHeader({ icon, title, subtitle, trailing }) {
+function EditCardHeader({ icon, title, subtitle }) {
   return (
-    <header className="profile-form-section__header">
-      <span><ProfileIcon name={icon} size={19} /></span>
-      <div><h2>{title}</h2><p>{subtitle}</p></div>
-      {trailing}
+    <header className="fb-edit-card__head">
+      <span className="fb-edit-card__icon" aria-hidden="true">
+        <ProfileIcon name={icon} size={18} />
+      </span>
+      <div>
+        <h2>{title}</h2>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
     </header>
   )
 }
 
 function ProfileField({ label, icon, children, note, className = '' }) {
   return (
-    <label className={`profile-form-field ${className}`}>
-      <span>{label}</span>
-      <span className="profile-form-field__control">
+    <label className={`fb-edit-field ${className}`}>
+      <span className="fb-edit-field__label">{label}</span>
+      <span className="fb-edit-field__control">
         {icon && <ProfileIcon name={icon} size={16} />}
         {children}
       </span>
-      {note && <small>{note}</small>}
+      {note && <small className="fb-edit-field__note">{note}</small>}
     </label>
   )
 }
 
-export function EditProfilePage({ authenticated = false, onLogout = () => {} }) {
+export function EditProfilePage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const navigate = useNavigate()
   const [form, setForm] = useState(EMPTY_PROFILE)
   const [faculties, setFaculties] = useState([])
@@ -706,6 +609,10 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState('')
   const [avatarError, setAvatarError] = useState('')
+  const [coverFile, setCoverFile] = useState(null)
+  const [coverPreview, setCoverPreview] = useState('')
+  const [coverRemoved, setCoverRemoved] = useState(false)
+  const [coverError, setCoverError] = useState('')
 
   const availableMajors = useMemo(
     () => faculties.find((faculty) => String(faculty.id) === form.facultyId)?.majors || [],
@@ -720,13 +627,19 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
         const profile = profileResponse.result
         setFaculties(catalogResponse.result || [])
         setForm({
+          userId: profile.userId || '',
           fullName: profile.fullName || '',
           email: profile.email || '',
           phone: profile.phone || '',
           bio: profile.bio || '',
+          cohort: profile.cohort || '',
           avatarUrl: profile.avatarUrl || '',
+          coverUrl: profile.coverUrl || '',
           facultyId: profile.facultyId ? String(profile.facultyId) : '',
           majorId: profile.majorId ? String(profile.majorId) : '',
+          showEmailPublic: Boolean(profile.showEmailPublic),
+          showPhonePublic: Boolean(profile.showPhonePublic),
+          messagePermission: profile.messagePermission || 'EVERYONE',
         })
       })
       .catch((requestError) => {
@@ -743,8 +656,16 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
     if (avatarPreview.startsWith('blob:')) URL.revokeObjectURL(avatarPreview)
   }, [avatarPreview])
 
+  useEffect(() => () => {
+    if (coverPreview.startsWith('blob:')) URL.revokeObjectURL(coverPreview)
+  }, [coverPreview])
+
   const updateField = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))
+  }
+
+  const updateToggle = (field) => (event) => {
+    setForm((current) => ({ ...current, [field]: event.target.checked }))
   }
 
   const handleFacultyChange = (event) => {
@@ -779,6 +700,29 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
     setAvatarPreview(typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '')
   }
 
+  const handleCoverChange = (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setCoverError('Vui lòng chọn ảnh bìa JPG, PNG hoặc WEBP.')
+      setCoverFile(null)
+      setCoverPreview('')
+      event.target.value = ''
+      return
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setCoverError('Ảnh bìa không được vượt quá 8 MB.')
+      setCoverFile(null)
+      setCoverPreview('')
+      event.target.value = ''
+      return
+    }
+    setCoverError('')
+    setCoverRemoved(false)
+    setCoverFile(file)
+    setCoverPreview(typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '')
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
@@ -788,10 +732,16 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
         fullName: form.fullName.trim(),
         phone: form.phone.trim(),
         bio: form.bio.trim(),
+        cohort: form.cohort.trim(),
         facultyId: form.facultyId || null,
         majorId: form.majorId || null,
+        showEmailPublic: Boolean(form.showEmailPublic),
+        showPhonePublic: Boolean(form.showPhonePublic),
+        messagePermission: form.messagePermission || 'EVERYONE',
       })
       if (avatarFile) await uploadMyAvatar(avatarFile)
+      if (coverFile) await uploadMyCover(coverFile)
+      else if (coverRemoved && form.coverUrl) await deleteMyCover()
       navigate('/profile', { replace: true, state: { profileUpdated: true } })
     } catch (requestError) {
       setError(requestError.message || 'Không thể lưu thay đổi. Vui lòng thử lại.')
@@ -800,66 +750,194 @@ export function EditProfilePage({ authenticated = false, onLogout = () => {} }) 
     }
   }
 
+  const activeCoverUrl = coverRemoved ? '' : (coverPreview || form.coverUrl)
+  const activeAvatarUrl = avatarPreview || form.avatarUrl
+  const selectedFaculty = faculties.find((f) => String(f.id) === form.facultyId)
+  const selectedMajor = availableMajors.find((m) => String(m.id) === form.majorId)
+  const academicPreview = [
+    selectedFaculty?.name,
+    selectedMajor?.name,
+    form.cohort.trim() ? `Khóa ${form.cohort.trim()}` : '',
+  ].filter(Boolean).join(' · ') || 'Cập nhật thông tin học vấn để kết nối sinh viên cùng ngành'
+
   return (
-    <ProfileShell authenticated={authenticated} editMode onLogout={onLogout}>
-      <div className="profile-edit-heading">
-        <div>
-          <h1>Chỉnh sửa hồ sơ cá nhân</h1>
-        </div>
+    <ProfileShell authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
+      <div className="fb-edit-topbar">
+        <Link className="fb-edit-back" to="/profile">
+          ← Quay lại trang cá nhân
+        </Link>
+        <h1>Chỉnh sửa trang cá nhân</h1>
       </div>
 
       {loading ? (
         <div className="profile-state" role="status">Đang tải thông tin cá nhân…</div>
       ) : (
-        <form className="profile-edit-form" onSubmit={handleSubmit}>
+        <form className="fb-edit-form" onSubmit={handleSubmit}>
           {error && <p className="profile-message profile-message--error" role="alert">{error}</p>}
 
-          <section className="profile-form-section profile-avatar-section">
-            <SectionHeader icon="camera" title="Ảnh đại diện" subtitle="Ảnh vuông sẽ hiển thị đẹp nhất trên hồ sơ." />
-            <div className="profile-avatar-editor">
-              <ProfileAvatar className="profile-avatar--editor" previewUrl={avatarPreview} profile={form} />
-              <div>
-                <strong>Cập nhật ảnh đại diện</strong>
-                <p>Chọn ảnh JPG, PNG hoặc WEBP, dung lượng tối đa 5 MB.</p>
-                <label className="profile-avatar-picker" htmlFor="profile-avatar-input"><ProfileIcon name="camera" size={17} /> Chọn ảnh mới</label>
-                <input accept="image/jpeg,image/png,image/webp" id="profile-avatar-input" onChange={handleAvatarChange} type="file" />
-                {avatarError && <small role="alert">{avatarError}</small>}
+          <section className="fb-profile-header">
+            <div
+              className="fb-profile-cover"
+              style={activeCoverUrl ? { backgroundImage: `url(${activeCoverUrl})` } : undefined}
+            >
+              {!activeCoverUrl && (
+                <span className="fb-profile-cover__hint">Chưa có ảnh bìa (JPG, PNG, WEBP tối đa 8 MB)</span>
+              )}
+              <div className="fb-cover-actions">
+                <label className="fb-cover-btn" htmlFor="profile-cover-input">
+                  <ProfileIcon name="camera" size={15} /> Chọn ảnh bìa
+                </label>
+                <input
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  id="profile-cover-input"
+                  onChange={handleCoverChange}
+                  type="file"
+                />
+                {activeCoverUrl && (
+                  <button
+                    type="button"
+                    className="fb-cover-btn fb-cover-btn--danger"
+                    onClick={() => {
+                      setCoverFile(null)
+                      setCoverPreview('')
+                      setCoverRemoved(true)
+                    }}
+                  >
+                    <ProfileIcon name="trash" size={15} /> Gỡ ảnh bìa
+                  </button>
+                )}
               </div>
             </div>
-          </section>
 
-          <section className="profile-form-section">
-            <SectionHeader icon="graduation" title="Thông tin học vấn"  />
-            <div className="profile-form-grid">
-              <ProfileField label="Khoa / Viện đào tạo">
-                <select onChange={handleFacultyChange} value={form.facultyId}>
-                  <option value="">Chưa cập nhật</option>
-                  {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
-                </select>
-              </ProfileField>
-              <ProfileField label="Chuyên ngành đào tạo">
-                <select disabled={!form.facultyId} onChange={updateField('majorId')} value={form.majorId}>
-                  <option value="">Chưa cập nhật</option>
-                  {availableMajors.map((major) => <option key={major.id} value={major.id}>{major.name}</option>)}
-                </select>
-              </ProfileField>
+            <div className="fb-profile-hero__row">
+              <div className="fb-profile-avatar-wrap">
+                <UserAvatar name={form.fullName || 'Sinh viên'} avatarUrl={activeAvatarUrl} size="xl" />
+                <button
+                  type="button"
+                  className="fb-avatar-edit-btn"
+                  aria-label="Thay ảnh đại diện"
+                  title="Thay ảnh đại diện"
+                  onClick={() => document.getElementById('profile-avatar-input')?.click()}
+                >
+                  <ProfileIcon name="camera" size={16} />
+                </button>
+              </div>
+
+              <div className="public-profile-hero__identity">
+                <h2 className="fb-edit-preview-name">{form.fullName.trim() || 'Sinh viên EduShare'}</h2>
+                <p>{academicPreview}</p>
+              </div>
+
+              <div className="fb-profile-hero__actions">
+                <label className="social-btn social-btn--secondary" htmlFor="profile-avatar-input">
+                  <ProfileIcon name="camera" size={16} /> Chọn ảnh mới
+                </label>
+                <input
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  id="profile-avatar-input"
+                  onChange={handleAvatarChange}
+                  type="file"
+                />
+              </div>
             </div>
+
+            {(avatarError || coverError) && (
+              <div className="fb-edit-media-errors">
+                {avatarError && <small role="alert">{avatarError}</small>}
+                {coverError && <small role="alert">{coverError}</small>}
+              </div>
+            )}
           </section>
 
-          <section className="profile-form-section">
-            <SectionHeader icon="user" title="Thông tin cá nhân & Giới thiệu" />
-            <div className="profile-form-grid">
-              <ProfileField label="Họ và tên hiển thị" icon="user"><input maxLength="100" onChange={updateField('fullName')} required value={form.fullName} /></ProfileField>
-              <ProfileField label="Email" icon="mail"><input disabled value={form.email} /></ProfileField>
-              <ProfileField label="Số điện thoại liên hệ" icon="phone"><input maxLength="20" onChange={updateField('phone')} value={form.phone} /></ProfileField>
-              <ProfileField className="profile-form-field--wide" label="Giới thiệu bản thân (Bio)"><textarea maxLength="1000" onChange={updateField('bio')} rows="4" value={form.bio} /></ProfileField>
+          <div className="fb-edit-grid">
+            <div className="fb-edit-column">
+              <section className="fb-edit-card">
+                <EditCardHeader icon="user" title="Thông tin cá nhân & Giới thiệu" />
+                <div className="fb-edit-fields-grid">
+                  <ProfileField label="Họ và tên hiển thị" icon="user">
+                    <input maxLength="100" onChange={updateField('fullName')} required value={form.fullName} />
+                  </ProfileField>
+                  <ProfileField label="Email" icon="mail">
+                    <input disabled value={form.email} />
+                  </ProfileField>
+                  <ProfileField label="Số điện thoại liên hệ" icon="phone">
+                    <input maxLength="20" onChange={updateField('phone')} value={form.phone} />
+                  </ProfileField>
+                  <ProfileField className="fb-edit-field--wide" label="Giới thiệu bản thân (Bio)">
+                    <textarea maxLength="1000" onChange={updateField('bio')} rows="4" value={form.bio} />
+                  </ProfileField>
+                </div>
+              </section>
+
+              <section className="fb-edit-card">
+                <EditCardHeader icon="graduation" title="Thông tin học vấn" />
+                <div className="fb-edit-fields-grid">
+                  <ProfileField label="Khoa / Viện đào tạo">
+                    <select onChange={handleFacultyChange} value={form.facultyId}>
+                      <option value="">Chưa cập nhật</option>
+                      {faculties.map((faculty) => <option key={faculty.id} value={faculty.id}>{faculty.name}</option>)}
+                    </select>
+                  </ProfileField>
+                  <ProfileField label="Chuyên ngành đào tạo">
+                    <select disabled={!form.facultyId} onChange={updateField('majorId')} value={form.majorId}>
+                      <option value="">Chưa cập nhật</option>
+                      {availableMajors.map((major) => <option key={major.id} value={major.id}>{major.name}</option>)}
+                    </select>
+                  </ProfileField>
+                  <ProfileField label="Khóa / Niên khóa" icon="calendar">
+                    <input maxLength="50" onChange={updateField('cohort')} placeholder="Ví dụ: K22, K2023" value={form.cohort} />
+                  </ProfileField>
+                </div>
+              </section>
             </div>
-          </section>
 
-          <div className="profile-form-actions">
-            <p><ProfileIcon name="info" size={16} /> Thay đổi sẽ hiển thị ngay trên hồ sơ cá nhân.</p>
-            <button className="profile-form-actions__cancel" disabled={submitting} onClick={() => navigate('/profile')} type="button">Hủy bỏ</button>
-            <button disabled={submitting} type="submit"><ProfileIcon name="save" size={16} /> {submitting ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
+            <div className="fb-edit-column">
+              <section className="fb-edit-card">
+                <EditCardHeader
+                  icon="lock"
+                  title="Quyền riêng tư hồ sơ"
+                  subtitle="Kiểm soát thông tin hiển thị trên trang cá nhân công khai."
+                />
+                <div className="fb-edit-privacy-list">
+                  <label className="fb-edit-privacy-row">
+                    <input type="checkbox" checked={Boolean(form.showEmailPublic)} onChange={updateToggle('showEmailPublic')} />
+                    <span>Hiển thị email sinh viên trên trang cá nhân công khai</span>
+                  </label>
+                  <label className="fb-edit-privacy-row">
+                    <input type="checkbox" checked={Boolean(form.showPhonePublic)} onChange={updateToggle('showPhonePublic')} />
+                    <span>Hiển thị số điện thoại trên trang cá nhân công khai</span>
+                  </label>
+                  <ProfileField label="Ai có thể nhắn tin cho bạn">
+                    <select value={form.messagePermission} onChange={updateField('messagePermission')}>
+                      <option value="EVERYONE">Mọi thành viên EduShare</option>
+                      <option value="FRIENDS_ONLY">Chỉ bạn bè</option>
+                    </select>
+                  </ProfileField>
+                </div>
+              </section>
+
+              <section className="fb-edit-card fb-edit-save-card">
+                <p className="fb-edit-save-note">
+                  <ProfileIcon name="info" size={16} />
+                  <span>Thay đổi sẽ hiển thị ngay trên trang cá nhân của bạn.</span>
+                </p>
+                <div className="fb-edit-actions">
+                  <button
+                    className="social-btn social-btn--secondary"
+                    disabled={submitting}
+                    onClick={() => navigate('/profile')}
+                    type="button"
+                  >
+                    Hủy bỏ
+                  </button>
+                  <button className="social-btn social-btn--primary" disabled={submitting} type="submit">
+                    <ProfileIcon name="save" size={16} /> {submitting ? 'Đang lưu…' : 'Lưu thay đổi'}
+                  </button>
+                </div>
+              </section>
+            </div>
           </div>
         </form>
       )}

@@ -26,4 +26,15 @@ public class PostFeedPageResponse {
                 .hasNext(page.hasNext())
                 .build();
     }
+
+    public static PostFeedPageResponse ofItems(Page<?> page, List<PostFeedItemResponse> items) {
+        return builder()
+                .items(items)
+                .page(page.getNumber())
+                .size(page.getSize())
+                .totalElements(page.getTotalElements())
+                .totalPages(page.getTotalPages())
+                .hasNext(page.hasNext())
+                .build();
+    }
 }

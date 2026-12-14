@@ -32,7 +32,7 @@ import java.util.List;
 @Entity
 @DynamicUpdate
 @Check(constraints = "reaction_count >= 0 and comment_count >= 0 "
-        + "and share_count >= 0 and view_count >= 0")
+        + "and share_count >= 0 and save_count >= 0 and view_count >= 0")
 @Table(name = "posts", indexes = {
         @Index(name = "idx_post_author", columnList = "author_id"),
         @Index(name = "idx_post_status_published_at", columnList = "status, published_at")
@@ -73,6 +73,10 @@ public class Post {
     @Column(name = "share_count", nullable = false)
     @Builder.Default
     private Long shareCount = 0L;
+
+    @Column(name = "save_count", nullable = false)
+    @Builder.Default
+    private Long saveCount = 0L;
 
     @Column(name = "view_count", nullable = false)
     @Builder.Default
@@ -116,6 +120,7 @@ public class Post {
         reactionCount = nonNegativeOrZero(reactionCount);
         commentCount = nonNegativeOrZero(commentCount);
         shareCount = nonNegativeOrZero(shareCount);
+        saveCount = nonNegativeOrZero(saveCount);
         viewCount = nonNegativeOrZero(viewCount);
     }
 
@@ -137,6 +142,7 @@ public class Post {
         reactionCount = nonNegativeOrZero(reactionCount);
         commentCount = nonNegativeOrZero(commentCount);
         shareCount = nonNegativeOrZero(shareCount);
+        saveCount = nonNegativeOrZero(saveCount);
         viewCount = nonNegativeOrZero(viewCount);
     }
 }

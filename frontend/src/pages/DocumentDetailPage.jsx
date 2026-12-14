@@ -16,6 +16,7 @@ import {
   rateDocument,
   setDocumentFavorite,
 } from '../services/libraryApi'
+import { recordDownloadEntry } from '../services/downloadHistory'
 import { HomeHeader } from './HomePage'
 import '../styles/document-detail.css'
 
@@ -218,6 +219,15 @@ function DocumentDetail({ id, authenticated, currentUser, onLogout }) {
                     {authenticated ? <button type="button" className="reader-button reader-button--primary" disabled={Boolean(pending)}
                       onClick={() => run('download', async () => {
                         await downloadPublishedDocument(id, document.fileName)
+                        recordDownloadEntry({
+                          id,
+                          fileName: document.fileName,
+                          title: document.title,
+                          fileType: document.fileType,
+                          fileSize: document.fileSize,
+                          subjectCode: document.subjectCode,
+                          subjectName: document.subjectName,
+                        })
                         setDetail((previous) => ({
                           ...previous,
                           document: { ...previous.document, downloads: previous.document.downloads + 1 },

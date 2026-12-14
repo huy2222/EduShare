@@ -41,8 +41,16 @@ public class R2StorageService {
         return uploadToPrefix(file, "profile-avatars/");
     }
 
+    public String uploadProfileCover(MultipartFile file) throws IOException {
+        return uploadToPrefix(file, "profile-covers/");
+    }
+
     public String uploadQuizImage(MultipartFile file) throws IOException {
         return uploadToPrefix(file, "quiz-images/");
+    }
+
+    public String uploadChatImage(MultipartFile file) throws IOException {
+        return uploadToPrefix(file, "chat-images/");
     }
 
     public String uploadPreview(byte[] content, String sourceFileName) {
@@ -146,9 +154,29 @@ public class R2StorageService {
                 .build());
     }
 
+    public ResponseBytes<GetObjectResponse> getProfileCoverBytes(String objectKey) {
+        if (objectKey == null || !objectKey.startsWith("profile-covers/")) {
+            throw new IllegalArgumentException("Only profile cover objects can be read");
+        }
+        return s3Client.getObjectAsBytes(GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .build());
+    }
+
     public ResponseBytes<GetObjectResponse> getQuizImageBytes(String objectKey) {
         if (objectKey == null || !objectKey.startsWith("quiz-images/")) {
             throw new IllegalArgumentException("Only quiz image objects can be read");
+        }
+        return s3Client.getObjectAsBytes(GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(objectKey)
+                .build());
+    }
+
+    public ResponseBytes<GetObjectResponse> getChatImageBytes(String objectKey) {
+        if (objectKey == null || !objectKey.startsWith("chat-images/")) {
+            throw new IllegalArgumentException("Only chat image objects can be read");
         }
         return s3Client.getObjectAsBytes(GetObjectRequest.builder()
                 .bucket(bucketName)

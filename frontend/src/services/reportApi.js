@@ -4,6 +4,7 @@ export const REPORT_TARGET_LABELS = {
   DOCUMENT: 'tài liệu',
   POST: 'bài viết',
   COMMENT: 'bình luận',
+  POST_COMMENT: 'bình luận bài viết',
   QUIZ: 'bộ quiz',
 }
 
@@ -132,6 +133,28 @@ export const REPORT_REASONS_BY_TYPE = {
       hint: 'Nhập mô tả cụ thể để quản trị viên dễ kiểm tra.',
     },
   ],
+  POST_COMMENT: [
+    {
+      value: 'INAPPROPRIATE_CONTENT',
+      label: 'Ngôn từ xúc phạm / công kích',
+      hint: 'Bình luận chửi bới, quấy rối hoặc xúc phạm người khác.',
+    },
+    {
+      value: 'SPAM_OR_DUPLICATE',
+      label: 'Spam / bình luận rác',
+      hint: 'Chứa liên kết quảng cáo, nội dung rác hoặc lặp lại vô nghĩa.',
+    },
+    {
+      value: 'INCORRECT_INFORMATION',
+      label: 'Thông tin sai lệch / gây hiểu nhầm',
+      hint: 'Hướng dẫn hoặc góp ý sai làm người đọc hiểu nhầm.',
+    },
+    {
+      value: 'OTHER',
+      label: 'Lý do khác',
+      hint: 'Nhập mô tả cụ thể để quản trị viên dễ kiểm tra.',
+    },
+  ],
   QUIZ: [
     {
       value: 'INCORRECT_INFORMATION',
@@ -170,6 +193,7 @@ export const REPORT_PLACEHOLDERS_BY_TYPE = {
   DOCUMENT: 'Ví dụ: Trang 5 sai công thức, gắn nhầm môn học hoặc tệp bị thiếu trang…',
   POST: 'Ví dụ: Bài viết quảng cáo bán hàng hoặc chứa thông tin sai về lịch thi…',
   COMMENT: 'Ví dụ: Bình luận dùng lời lẽ công kích cá nhân hoặc gắn liên kết spam…',
+  POST_COMMENT: 'Ví dụ: Bình luận dùng lời lẽ công kích cá nhân hoặc gắn liên kết spam…',
   QUIZ: 'Ví dụ: Câu số 3 chọn sai đáp án đúng hoặc ảnh minh họa không phù hợp…',
 }
 

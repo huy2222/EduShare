@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.example.edushare.feature.user.entity.MessagePermission;
 
 @Getter
 @Setter
@@ -24,4 +25,19 @@ public class ProfileUpdateRequest {
 
     private String facultyId;
     private String majorId;
+
+    @Size(max = 50, message = "Khóa / niên khóa không được vượt quá 50 ký tự.")
+    private String cohort;
+
+    private Boolean showEmailPublic;
+    private Boolean showPhonePublic;
+    private MessagePermission messagePermission;
+
+    public ProfileUpdateRequest(String fullName, String phone, String bio, String facultyId, String majorId) {
+        this.fullName = fullName;
+        this.phone = phone;
+        this.bio = bio;
+        this.facultyId = facultyId;
+        this.majorId = majorId;
+    }
 }

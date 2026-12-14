@@ -5,6 +5,8 @@ import HomePage, { HomeHeader } from './pages/HomePage'
 import PortalFooter from './components/PortalFooter'
 import FeedPage from './pages/FeedPage'
 import PublicProfilePage from './pages/PublicProfilePage'
+import FriendsPage from './pages/FriendsPage'
+import PostDetailPage from './pages/PostDetailPage'
 import AdminLayout from './pages/AdminLayout'
 import DocumentDetailPage from './pages/DocumentDetailPage'
 import ExplorePage from './pages/ExplorePage'
@@ -12,6 +14,7 @@ import SubjectsPage from './pages/SubjectsPage'
 import SubjectDetailPage from './pages/SubjectDetailPage'
 import LoginPage from './pages/LoginPage'
 import LoginRequiredPage from './pages/LoginRequiredPage'
+import MessagesPage from './pages/MessagesPage'
 import SessionsPage from './pages/SessionsPage'
 import RegisterPage from './pages/RegisterPage'
 import LegalPage from './pages/LegalPage'
@@ -28,15 +31,19 @@ import {
   ResetPasswordPage,
 } from './pages/PasswordRecoveryPages'
 import { EditProfilePage, MyPostDetailPage, MyPostsPage, ProfilePage } from './pages/ProfilePages'
-import { DownloadHistoryPage, MyDocumentsPage, NotificationsPage } from './pages/WorkspacePages'
+import { DownloadHistoryPage, MyDocumentsPage } from './pages/WorkspacePages'
 import MyDocumentDetailPage from './pages/MyDocumentDetailPage'
 import EditMyDocumentPage from './pages/EditMyDocumentPage'
 import {
   FavoriteDocumentsPage,
 } from './pages/SettingsFavoritesPages'
 import { clearCurrentUserCache, getCurrentUser, logout } from './services/authApi'
+import ChatDock from './components/ChatDock'
+import { ChatProvider } from './components/ChatProvider'
 import { NotificationProvider } from './components/NotificationProvider'
 import SessionExpiredDialog from './components/SessionExpiredDialog'
+import './styles/social.css'
+import './styles/chat.css'
 
 const SESSION_PRESENT_KEY = 'edushare.sessionPresent'
 const safeReturnTo = (path) => typeof path === 'string'
@@ -151,7 +158,16 @@ export default function App() {
     navigate('/login', { replace: true, state: { returnTo: '/sessions' } })
   }
 
-  const sharedProps = { authenticated, currentUser, onLogout: handleLogout }
+  const handleUserUpdated = (updates) => {
+    setCurrentUser((prev) => (prev ? { ...prev, ...updates } : prev))
+  }
+
+  const sharedProps = {
+    authenticated,
+    currentUser,
+    onLogout: handleLogout,
+    onUserUpdated: handleUserUpdated,
+  }
   const protectedPage = (element, title, description, path) => authLoading
     ? null
     : authError ? (
@@ -187,6 +203,7 @@ export default function App() {
 
   return (
     <NotificationProvider authenticated={authenticated}>
+    <ChatProvider authenticated={authenticated}>
     <Routes>
       <Route
         path="/admin"
@@ -217,8 +234,27 @@ export default function App() {
         <FeedPage {...sharedProps} />,
         'Đăng nhập để xem Bảng tin',
         'Đăng nhập để xem bài viết, thảo luận và chia sẻ tài liệu với cộng đồng.',
-        location.search === '?view=mine' ? '/feed?view=mine' : '/feed',
+        location.pathname + location.search,
       )} />
+      <Route path="/posts/:id" element={protectedPage(
+        <PostDetailPage {...sharedProps} />,
+        'Đăng nhập để xem bài viết',
+        'Đăng nhập để xem chi tiết bài viết và tham gia bình luận.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/friends" element={protectedPage(
+        <FriendsPage {...sharedProps} />,
+        'Đăng nhập để xem Bạn bè',
+        'Đăng nhập để quản lý bạn bè, lời mời kết bạn và tìm kiếm sinh viên EduShare.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/messages" element={protectedPage(
+        <MessagesPage {...sharedProps} />,
+        'Đăng nhập để nhắn tin',
+        'Đăng nhập để trò chuyện và trao đổi tài liệu học tập với sinh viên EduShare.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/users/:userId" element={<PublicProfilePage {...sharedProps} />} />
       <Route path="/feed/profile/:slug" element={<PublicProfilePage {...sharedProps} />} />
       <Route path="/explore" element={<ExplorePage {...sharedProps} />} />
       <Route path="/documents/:id" element={<DocumentDetailPage {...sharedProps} />} />
@@ -323,7 +359,7 @@ export default function App() {
       />
       <Route
         path="/notifications"
-        element={<NotificationsPage {...sharedProps} />}
+        element={<Navigate to="/" replace />}
       />
       <Route
         path="/settings"
@@ -344,6 +380,8 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     {expiredReturnTo && <SessionExpiredDialog onLoginAgain={handleLoginAgain} />}
+    <ChatDock authenticated={authenticated} />
+    </ChatProvider>
     </NotificationProvider>
   )
 }

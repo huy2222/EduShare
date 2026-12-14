@@ -1,25 +1,53 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ProfileIcon, ProfileShell } from './ProfilePages'
+import { ProfileShell } from './ProfilePages'
 import { useNotifications } from '../components/NotificationProvider'
 import { isAdminNotification } from '../services/notificationScope'
+import PersonalLibraryLayout from '../components/PersonalLibraryLayout'
 import { getMyDocuments } from '../services/documentApi'
+import { downloadPublishedDocument } from '../services/libraryApi'
+import { clearDownloadHistory, getDownloadHistory, removeDownloadEntry } from '../services/downloadHistory'
+import { formatDocumentSize } from '../services/documentDisplay'
 import '../styles/workspace.css'
-import '../styles/my-documents.css'
-import '../styles/my-documents-readable.css'
-import '../styles/my-documents-flat.css'
 
 const MY_DOCUMENT_PAGE_SIZE = 6
 
-function MyDocumentIcon({ name, size = 16 }) {
+function WorkspaceIcon({ name, size = 18 }) {
+  const paths = {
+    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6l4 2" /></>,
+    eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" /><circle cx="12" cy="12" r="2.5" /></>,
+    check: <path d="m7 12 3 3 7-7" />,
+    comment: <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />,
+    alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 17h.01" /></>,
+    at: <><circle cx="12" cy="12" r="4" /><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" /></>,
+    bookmark: <path d="M6 3h12v18l-6-4-6 4Z" />,
+    doubleCheck: <><path d="m2 12 4 4L14 8" /><path d="m10 12 4 4 8-8" /></>,
+  }
+
+  return (
+    <svg aria-hidden="true" fill="none" height={size} viewBox="0 0 24 24" width={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
+      {paths[name]}
+    </svg>
+  )
+}
+
+function LibraryIcon({ name, size = 16 }) {
   const paths = {
     upload: <><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></>,
     file: <><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v5h4" /><path d="M9 13h6M9 17h6" /></>,
     star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />,
     grid: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>,
+    list: <><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></>,
     trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M9 7V4h6v3M6 7l1 14h10l1-14" /></>,
+    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+    download: <><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></>,
   }
-  return <svg aria-hidden="true" fill="none" height={size} viewBox="0 0 24 24" width={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">{paths[name]}</svg>
+  return (
+    <svg aria-hidden="true" fill="none" height={size} viewBox="0 0 24 24" width={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.9">
+      {paths[name]}
+    </svg>
+  )
 }
 
 export function MyDocumentsPage({ authenticated = false, currentUser, onLogout = () => {} }) {
@@ -27,19 +55,22 @@ export function MyDocumentsPage({ authenticated = false, currentUser, onLogout =
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('newest')
-  const [view, setView] = useState('list')
+  const [view, setView] = useState('grid')
   const [documents, setDocuments] = useState([])
   const [page, setPage] = useState(0)
   const [pageData, setPageData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [reloadNonce, setReloadNonce] = useState(0)
 
   const visibleDocuments = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('vi')
     return documents
       .filter((item) => filter === 'all' || item.status === filter)
       .filter((item) => !normalized || `${item.title} ${item.code} ${item.subject}`.toLocaleLowerCase('vi').includes(normalized))
-      .sort((a, b) => sort === 'name' ? a.title.localeCompare(b.title, 'vi') : b.id - a.id)
+      .sort((a, b) => sort === 'name'
+        ? a.title.localeCompare(b.title, 'vi')
+        : new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
   }, [documents, filter, query, sort])
 
   useEffect(() => {
@@ -59,54 +90,202 @@ export function MyDocumentsPage({ authenticated = false, currentUser, onLogout =
         if (active) setLoading(false)
       })
     return () => { active = false }
-  }, [page])
+  }, [page, reloadNonce])
 
   const statusCounts = pageData?.statusCounts || {}
   const totalPages = Math.max(1, Math.ceil((pageData?.totalElements || 0) / MY_DOCUMENT_PAGE_SIZE))
-  const countFor = (status) => status === 'all'
+  const countFor = (status) => (status === 'all'
     ? pageData?.totalElements || 0
-    : statusCounts[status.toUpperCase()] || 0
+    : statusCounts[status.toUpperCase()] || 0)
 
   return (
-    <ProfileShell activeSidebar="documents" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
-      <section className="my-documents-heading">
-        <div><h1>Tài liệu của tôi</h1><p>Quản lý, theo dõi trạng thái kiểm duyệt và cập nhật các tài liệu học tập bạn đã chia sẻ.</p></div>
-        <Link className="my-documents-upload" to="/upload"><MyDocumentIcon name="upload" size={17} /> Đăng tải tài liệu mới</Link>
-      </section>
-
-      <section className="my-document-stats" aria-label="Thống kê tài liệu">
-        <article><span className="my-document-stat-icon my-document-stat-icon--blue"><MyDocumentIcon name="file" size={22} /></span><div><small>Tổng tài liệu</small><strong className="tabular-nums">{countFor('all')}</strong></div></article>
-        <article><span className="my-document-stat-icon my-document-stat-icon--green"><ProfileIcon name="graduation" size={22} /></span><div><small>Đã duyệt</small><strong className="tabular-nums">{countFor('approved')}</strong></div></article>
-        <article><span className="my-document-stat-icon my-document-stat-icon--amber"><ProfileIcon name="calendar" size={22} /></span><div><small>Chờ duyệt</small><strong className="tabular-nums">{countFor('pending')}</strong></div></article>
-        <article><span className="my-document-stat-icon my-document-stat-icon--red"><ProfileIcon name="info" size={22} /></span><div><small>Bị từ chối</small><strong className="tabular-nums">{countFor('rejected')}</strong></div></article>
-      </section>
-
-      <section className="my-documents-panel">
-        <div className="my-documents-toolbar">
-          <div className="my-document-tabs" role="tablist" aria-label="Lọc trạng thái tài liệu">
-            {[['all', 'Tất cả'], ['approved', 'Đã duyệt'], ['pending', 'Chờ duyệt'], ['rejected', 'Bị từ chối']].map(([key, label]) => <button aria-selected={filter === key} className={filter === key ? 'is-active' : ''} key={key} onClick={() => { setFilter(key); setPage(0) }} role="tab" type="button">{label} ({countFor(key)})</button>)}
-          </div>
-          <div className="my-document-controls">
-            <label className="my-document-search"><WorkspaceIcon name="search" size={16} /><input aria-label="Tìm tài liệu đã tải" onChange={(event) => { setQuery(event.target.value); setPage(0) }} placeholder="Tìm tài liệu đã tải..." type="search" value={query} /></label>
-            <select aria-label="Sắp xếp tài liệu" onChange={(event) => setSort(event.target.value)} value={sort}><option value="newest">Mới nhất</option><option value="name">Tên A–Z</option></select>
-            <button aria-label="Đổi kiểu hiển thị" className="my-document-view-toggle" onClick={() => setView(view === 'grid' ? 'list' : 'grid')} type="button"><MyDocumentIcon name="grid" size={17} /></button>
-          </div>
+    <PersonalLibraryLayout active="documents" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
+      <section className="pl-toolbar" aria-label="Bộ lọc tài liệu của tôi">
+        <div className="pl-pills" role="tablist" aria-label="Lọc trạng thái tài liệu">
+          {[
+            ['all', 'Tất cả'],
+            ['approved', 'Đã duyệt'],
+            ['pending', 'Chờ duyệt'],
+            ['rejected', 'Bị từ chối'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={filter === key}
+              className={`pl-pill${filter === key ? ' is-active' : ''}`}
+              onClick={() => { setFilter(key); setPage(0) }}
+            >
+              <span>{label}</span>
+              <span className="pl-pill__count">{countFor(key)}</span>
+            </button>
+          ))}
         </div>
 
-        {loading && <div className="my-document-empty">Đang tải tài liệu của bạn…</div>}
-        {!loading && error && <div className="my-document-empty" role="alert">{error}</div>}
-        {!loading && !error && <div className={`my-document-grid ${view === 'list' ? 'my-document-grid--list' : ''}`}>
-          {visibleDocuments.map((item) => <article aria-label={`Mở chi tiết ${item.title}`} className={`my-document-card my-document-card--${item.status}`} key={item.id} onClick={() => navigate(`/my-documents/${item.id}`)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') navigate(`/my-documents/${item.id}`) }} role="link" tabIndex={0}>
-            <header><div><span className="my-document-code">{item.code}</span><span className={`my-document-status my-document-status--${item.status}`}>{item.statusLabel}</span></div><span className="my-document-pages"><MyDocumentIcon name="file" size={13} /> {item.pages}</span></header>
-            <p className="my-document-meta"><ProfileIcon name="graduation" size={13} /> {item.subject} <i>•</i> {item.updated}</p>
-            <h2>{item.title}</h2>
-            <footer><div className="my-document-footer-copy-wrap">{item.status === 'approved' ? <div aria-label="Thống kê tài liệu" className="my-document-approved-metrics"><span title="Lượt xem"><WorkspaceIcon name="eye" size={16} /> {item.viewCount || 0}</span><span title="Lượt tải"><ProfileIcon name="download" size={16} /> {item.downloadCount || 0}</span><span title="Đánh giá"><MyDocumentIcon name="star" size={16} /> {item.averageRating ? item.averageRating.toFixed(1) : '—'} ({item.ratingCount || 0})</span><span title="Thảo luận"><WorkspaceIcon name="comment" size={16} /> {item.commentCount || 0}</span></div> : <span className={`my-document-footer-copy my-document-footer-copy--${item.status}`}>{item.updated}</span>}</div><Link className="my-document-detail-link" onClick={(event) => event.stopPropagation()} to={`/my-documents/${item.id}`}>Xem chi tiết</Link></footer>
-          </article>)}
-        </div>}
-        {!loading && !error && visibleDocuments.length === 0 && <div className="my-document-empty">Không tìm thấy tài liệu phù hợp.</div>}
-        <footer className="my-document-pagination"><span>Hiển thị <strong>{pageData?.totalElements ? `${page * MY_DOCUMENT_PAGE_SIZE + 1} - ${Math.min((page + 1) * MY_DOCUMENT_PAGE_SIZE, pageData.totalElements)}` : '0'}</strong> trong tổng số <strong>{pageData?.totalElements || 0}</strong> tài liệu đã tải lên</span><nav aria-label="Phân trang"><button aria-label="Trang trước" disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))} type="button">‹</button>{Array.from({ length: totalPages }, (_, index) => index).slice(0, 5).map((index) => <button aria-current={page === index ? 'page' : undefined} key={index} onClick={() => setPage(index)} type="button">{index + 1}</button>)}<button aria-label="Trang sau" disabled={page >= totalPages - 1} onClick={() => setPage((current) => Math.min(totalPages - 1, current + 1))} type="button">›</button></nav></footer>
+        <div className="pl-controls">
+          <label className="pl-search">
+            <LibraryIcon name="search" size={16} />
+            <input
+              aria-label="Tìm tài liệu đã tải"
+              onChange={(event) => { setQuery(event.target.value); setPage(0) }}
+              placeholder="Tìm tên tài liệu, mã môn…"
+              type="search"
+              value={query}
+            />
+          </label>
+          <select
+            aria-label="Sắp xếp tài liệu"
+            className="pl-select"
+            onChange={(event) => setSort(event.target.value)}
+            value={sort}
+          >
+            <option value="newest">Mới nhất</option>
+            <option value="name">Tên A–Z</option>
+          </select>
+          <div className="pl-view-toggle" role="group" aria-label="Kiểu hiển thị">
+            <button
+              type="button"
+              aria-label="Hiển thị dạng lưới"
+              aria-pressed={view === 'grid'}
+              className={view === 'grid' ? 'is-active' : ''}
+              onClick={() => setView('grid')}
+            >
+              <LibraryIcon name="grid" size={16} />
+            </button>
+            <button
+              type="button"
+              aria-label="Hiển thị dạng danh sách"
+              aria-pressed={view === 'list'}
+              className={view === 'list' ? 'is-active' : ''}
+              onClick={() => setView('list')}
+            >
+              <LibraryIcon name="list" size={16} />
+            </button>
+          </div>
+        </div>
       </section>
-    </ProfileShell>
+
+      {error && (
+        <div className="pl-alert" role="alert">
+          <span>{error}</span>
+          <button type="button" className="pl-btn" onClick={() => setReloadNonce((n) => n + 1)}>
+            Thử lại
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="pl-empty" role="status">
+          <strong>Đang tải tài liệu của bạn…</strong>
+        </div>
+      ) : visibleDocuments.length > 0 ? (
+        <div className={`pl-doc-grid${view === 'list' ? ' pl-doc-grid--list' : ''}`}>
+          {visibleDocuments.map((item) => (
+            <article
+              key={item.id}
+              aria-label={`Mở chi tiết ${item.title}`}
+              className="pl-doc-card"
+              onClick={() => navigate(`/my-documents/${item.id}`)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  navigate(`/my-documents/${item.id}`)
+                }
+              }}
+              role="link"
+              tabIndex={0}
+            >
+              <div className="pl-doc-card__body">
+                <header className="pl-doc-card__head">
+                  <div className="pl-doc-card__tags">
+                    <span className="pl-code-badge">{item.code}</span>
+                    <span className="pl-type-badge">{item.type}</span>
+                    <span className="pl-size-label">{item.pages}</span>
+                  </div>
+                  <span className={`pl-status pl-status--${item.status}`}>{item.statusLabel}</span>
+                </header>
+                <h2 style={{ marginTop: 12 }}>{item.title}</h2>
+                <p className="pl-doc-card__meta">
+                  <span>{item.subject}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{item.updated}</span>
+                </p>
+                {item.status === 'rejected' && item.reason && (
+                  <p className="pl-doc-card__reason">Lý do từ chối: {item.reason}</p>
+                )}
+              </div>
+
+              <footer className="pl-doc-card__foot">
+                {item.status === 'approved' && (
+                  <div aria-label="Thống kê tài liệu" className="pl-metrics">
+                    <span title="Lượt xem"><WorkspaceIcon name="eye" size={15} /> {item.viewCount || 0}</span>
+                    <span title="Lượt tải"><LibraryIcon name="download" size={15} /> {item.downloadCount || 0}</span>
+                    <span title="Đánh giá"><LibraryIcon name="star" size={15} /> {item.averageRating ? item.averageRating.toFixed(1) : '—'}</span>
+                    <span title="Thảo luận"><WorkspaceIcon name="comment" size={15} /> {item.commentCount || 0}</span>
+                  </div>
+                )}
+                <div className="pl-card-links">
+                  <Link
+                    className="pl-card-link pl-card-link--muted"
+                    onClick={(event) => event.stopPropagation()}
+                    to={`/my-documents/${item.id}/edit`}
+                  >
+                    Chỉnh sửa
+                  </Link>
+                  <Link
+                    className="pl-card-link"
+                    onClick={(event) => event.stopPropagation()}
+                    to={`/my-documents/${item.id}`}
+                  >
+                    Xem chi tiết
+                  </Link>
+                </div>
+              </footer>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="pl-empty">
+          <LibraryIcon name="file" size={28} />
+          <strong>{query || filter !== 'all' ? 'Không tìm thấy tài liệu phù hợp' : 'Bạn chưa chia sẻ tài liệu nào'}</strong>
+          <p>
+            {query || filter !== 'all'
+              ? 'Thử đổi từ khóa tìm kiếm hoặc chọn bộ lọc trạng thái khác.'
+              : 'Chia sẻ giáo trình, đề thi hoặc ghi chú môn học để cộng đồng cùng ôn tập.'}
+          </p>
+          {query || filter !== 'all' ? (
+            <button
+              type="button"
+              className="pl-btn"
+              onClick={() => { setQuery(''); setFilter('all'); setPage(0) }}
+            >
+              Xóa bộ lọc
+            </button>
+          ) : (
+            <Link className="pl-btn pl-btn--primary" to="/upload">
+              <LibraryIcon name="upload" size={15} /> Đăng tải tài liệu đầu tiên
+            </Link>
+          )}
+        </div>
+      )}
+
+      {(pageData?.totalElements || 0) > 0 && (
+        <footer className="pl-pagination">
+          <span>
+            Hiển thị <strong>{page * MY_DOCUMENT_PAGE_SIZE + 1}–{Math.min((page + 1) * MY_DOCUMENT_PAGE_SIZE, pageData.totalElements)}</strong> / <strong>{pageData.totalElements}</strong> tài liệu
+          </span>
+          <nav aria-label="Phân trang">
+            <button aria-label="Trang trước" disabled={page === 0} onClick={() => setPage((current) => Math.max(0, current - 1))} type="button">‹</button>
+            {Array.from({ length: totalPages }, (_, index) => index).slice(0, 5).map((index) => (
+              <button aria-current={page === index ? 'page' : undefined} key={index} onClick={() => setPage(index)} type="button">
+                {index + 1}
+              </button>
+            ))}
+            <button aria-label="Trang sau" disabled={page >= totalPages - 1} onClick={() => setPage((current) => Math.min(totalPages - 1, current + 1))} type="button">›</button>
+          </nav>
+        </footer>
+      )}
+    </PersonalLibraryLayout>
   )
 }
 
@@ -150,73 +329,174 @@ function formatMyDocumentSize(bytes) {
   return `${bytes} B`
 }
 
-const downloadItems = [
-  { type: 'PDF', tone: 'red', title: 'Giáo trình Lập trình Web nâng cao - ReactJS & NodeJS', subject: 'Công nghệ thông tin', size: '15.4 MB', time: 'Đã tải 2 giờ trước' },
-  { type: 'DOC', tone: 'blue', title: 'Đề thi cuối kỳ Toán cao cấp A1 (Có lời giải chi tiết)', subject: 'Toán học', size: '2.1 MB', time: 'Đã tải Hôm qua' },
-  { type: 'ZIP', tone: 'sky', title: 'Source code bài tập lớn Cơ sở dữ liệu - Quản lý thư viện', subject: 'Công nghệ thông tin', size: '48.5 MB', time: 'Đã tải 3 ngày trước' },
-  { type: 'PDF', tone: 'red', title: 'Slide bài giảng Kinh tế chính trị Mác - Lênin (Chương 1 đến 5)', subject: 'Triết học', size: '8.2 MB', time: 'Đã tải 5 ngày trước' },
-]
-
-function WorkspaceIcon({ name, size = 18 }) {
-  const paths = {
-    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
-    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6l4 2" /></>,
-    eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" /><circle cx="12" cy="12" r="2.5" /></>,
-    check: <path d="m7 12 3 3 7-7" />,
-    comment: <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />,
-    alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 17h.01" /></>,
-    at: <><circle cx="12" cy="12" r="4" /><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" /></>,
-    bookmark: <path d="M6 3h12v18l-6-4-6 4Z" />,
-    doubleCheck: <><path d="m2 12 4 4L14 8" /><path d="m10 12 4 4 8-8" /></>,
-  }
-
-  return (
-    <svg aria-hidden="true" fill="none" height={size} viewBox="0 0 24 24" width={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
-      {paths[name]}
-    </svg>
-  )
+function formatDownloadTime(iso) {
+  if (!iso) return 'Vừa tải'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return 'Vừa tải'
+  return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(date)
 }
 
 export function DownloadHistoryPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const [query, setQuery] = useState('')
-  const visibleDownloads = downloadItems.filter((item) => item.title.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')))
+  const [typeFilter, setTypeFilter] = useState('ALL')
+  const [items, setItems] = useState(() => getDownloadHistory())
+  const [downloadingId, setDownloadingId] = useState('')
+  const [actionError, setActionError] = useState('')
+
+  const visibleDownloads = useMemo(() => {
+    const normalized = query.trim().toLocaleLowerCase('vi')
+    return items.filter((item) => {
+      if (typeFilter !== 'ALL') {
+        const type = String(item.fileType || '').toUpperCase()
+        if (typeFilter === 'PDF' && type !== 'PDF') return false
+        if (typeFilter === 'DOC' && !['DOC', 'DOCX'].includes(type)) return false
+        if (typeFilter === 'PPT' && !['PPT', 'PPTX'].includes(type)) return false
+        if (typeFilter === 'OTHER' && ['PDF', 'DOC', 'DOCX', 'PPT', 'PPTX'].includes(type)) return false
+      }
+      if (!normalized) return true
+      return `${item.title} ${item.fileName} ${item.subjectCode} ${item.subjectName}`
+        .toLocaleLowerCase('vi')
+        .includes(normalized)
+    })
+  }, [items, query, typeFilter])
+
+  const handleRedownload = async (item) => {
+    if (downloadingId) return
+    setDownloadingId(item.id)
+    setActionError('')
+    try {
+      await downloadPublishedDocument(item.id, item.fileName, item)
+      setItems(getDownloadHistory())
+    } catch (err) {
+      setActionError(err.message || 'Không thể tải lại tài liệu.')
+    } finally {
+      setDownloadingId('')
+    }
+  }
 
   return (
-    <ProfileShell activeSidebar="downloads" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
-      <div className="workspace-heading">
-        <h1>Lịch sử tải xuống</h1>
-        <p>Xem lại và quản lý các tài liệu học tập bạn đã tải về máy</p>
-      </div>
-
-      <section className="download-stats" aria-label="Thống kê tải xuống">
-        <article><span><ProfileIcon name="download" size={24} /></span><div><small>Tổng tài liệu đã tải</small><strong>24</strong></div></article>
-        <article><span><ProfileIcon name="folder" size={24} /></span><div><small>Dung lượng đã dùng</small><strong>128 MB</strong></div></article>
-        <article><span><WorkspaceIcon name="clock" size={24} /></span><div><small>Lần tải gần nhất</small><strong>Hôm nay</strong></div></article>
-      </section>
-
-      <section className="download-card">
-        <div className="download-toolbar">
-          <label><WorkspaceIcon name="search" size={17} /><input onChange={(event) => setQuery(event.target.value)} placeholder="Tìm trong lịch sử tải..." type="search" value={query} /></label>
-          <div><button type="button">Tất cả môn học</button><button type="button">Tất cả định dạng</button><button type="button">Mới nhất</button></div>
-        </div>
-
-        <div className="download-list">
-          {visibleDownloads.map((item) => (
-            <article key={item.title}>
-              <span className={`download-file-type download-file-type--${item.tone}`}>{item.type}</span>
-              <div><h2>{item.title}</h2><p><ProfileIcon name="graduation" size={13} /> {item.subject} <i>•</i> {item.size} <i>•</i> {item.time}</p></div>
-              <div className="download-row-actions"><button type="button"><WorkspaceIcon name="eye" size={16} /> Xem tài liệu</button><button type="button"><ProfileIcon name="download" size={16} /> Tải lại</button></div>
-            </article>
+    <PersonalLibraryLayout active="downloads" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
+      <section className="pl-toolbar" aria-label="Bộ lọc lịch sử tải xuống">
+        <div className="pl-pills" role="tablist" aria-label="Lọc định dạng tệp">
+          {[
+            ['ALL', 'Tất cả'],
+            ['PDF', 'PDF'],
+            ['DOC', 'Word'],
+            ['PPT', 'Slide'],
+            ['OTHER', 'Khác'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={typeFilter === key}
+              className={`pl-pill${typeFilter === key ? ' is-active' : ''}`}
+              onClick={() => setTypeFilter(key)}
+            >
+              {label}
+            </button>
           ))}
-          {visibleDownloads.length === 0 && <p className="download-empty">Không tìm thấy tài liệu phù hợp.</p>}
         </div>
 
-        <footer className="download-pagination">
-          <span>Hiển thị 1-4 trong số 24 tài liệu</span>
-          <nav aria-label="Phân trang"><button type="button">Trang trước</button><button className="download-pagination__active" type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">Trang sau</button></nav>
-        </footer>
+        <div className="pl-controls">
+          <label className="pl-search">
+            <LibraryIcon name="search" size={16} />
+            <input
+              aria-label="Tìm trong lịch sử tải xuống"
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Tìm tài liệu đã tải…"
+              type="search"
+              value={query}
+            />
+          </label>
+          {items.length > 0 && (
+            <button
+              type="button"
+              className="pl-btn pl-btn--danger-ghost"
+              onClick={() => setItems(clearDownloadHistory())}
+            >
+              <LibraryIcon name="trash" size={15} /> Xóa lịch sử
+            </button>
+          )}
+        </div>
       </section>
-    </ProfileShell>
+
+      {actionError && (
+        <div className="pl-alert" role="alert">
+          <span>{actionError}</span>
+        </div>
+      )}
+
+      {visibleDownloads.length > 0 ? (
+        <>
+          <p className="pl-count-note">Hiển thị {visibleDownloads.length} tài liệu đã tải gần đây</p>
+          <div className="pl-dl-list">
+            {visibleDownloads.map((item) => {
+              const meta = [
+                item.subjectCode,
+                item.subjectName,
+                item.fileSize != null ? formatDocumentSize(item.fileSize) : '',
+                `Tải lúc ${formatDownloadTime(item.downloadedAt)}`,
+              ].filter(Boolean).join(' · ')
+              return (
+                <article className="pl-dl-row" key={item.id}>
+                  <div className="pl-dl-row__main">
+                    <span className="pl-dl-row__badge">{item.fileType || 'FILE'}</span>
+                    <div className="pl-dl-row__info">
+                      <Link to={`/documents/${item.id}`}>{item.title || item.fileName}</Link>
+                      <p>{meta}</p>
+                    </div>
+                  </div>
+                  <div className="pl-dl-row__actions">
+                    <Link className="pl-btn" to={`/documents/${item.id}`}>
+                      <WorkspaceIcon name="eye" size={15} /> Xem chi tiết
+                    </Link>
+                    <button
+                      type="button"
+                      className="pl-btn pl-btn--primary"
+                      disabled={downloadingId === item.id}
+                      onClick={() => handleRedownload(item)}
+                    >
+                      <LibraryIcon name="download" size={15} />
+                      <span>{downloadingId === item.id ? 'Đang tải…' : 'Tải lại'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="pl-btn pl-btn--danger-ghost"
+                      aria-label={`Xóa ${item.title || item.fileName} khỏi lịch sử`}
+                      onClick={() => setItems(removeDownloadEntry(item.id))}
+                    >
+                      <LibraryIcon name="trash" size={15} />
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="pl-empty">
+          <LibraryIcon name="download" size={28} />
+          <strong>
+            {items.length > 0 ? 'Không tìm thấy tài liệu phù hợp' : 'Chưa có lịch sử tải xuống trên trình duyệt này'}
+          </strong>
+          <p>
+            {items.length > 0
+              ? 'Thử đổi từ khóa hoặc chọn bộ lọc định dạng khác.'
+              : 'Khi bạn tải tài liệu từ kho học liệu hoặc mục yêu thích, lịch sử tải sẽ tự động hiển thị tại đây.'}
+          </p>
+          {items.length > 0 ? (
+            <button type="button" className="pl-btn" onClick={() => { setQuery(''); setTypeFilter('ALL') }}>
+              Xóa bộ lọc
+            </button>
+          ) : (
+            <Link className="pl-btn pl-btn--primary" to="/explore">
+              Khám phá tài liệu
+            </Link>
+          )}
+        </div>
+      )}
+    </PersonalLibraryLayout>
   )
 }
 
@@ -411,6 +691,3 @@ function formatNotificationTableDate(value) {
     minute: '2-digit',
   }).format(date)
 }
-
-
-

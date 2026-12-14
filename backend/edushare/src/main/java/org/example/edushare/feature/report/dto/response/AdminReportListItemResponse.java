@@ -5,6 +5,7 @@ import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentComment;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 import org.example.edushare.feature.post.entity.Post;
+import org.example.edushare.feature.post.entity.PostComment;
 import org.example.edushare.feature.post.entity.PostVersion;
 import org.example.edushare.feature.quiz.entity.Quiz;
 import org.example.edushare.feature.report.entity.ContentReport;
@@ -89,6 +90,11 @@ public record AdminReportListItemResponse(
                 String body = comment == null ? null : comment.getBody();
                 yield StringUtils.hasText(body) ? truncate(body.trim(), 140) : "Bình luận #" + report.getTargetId();
             }
+            case POST_COMMENT -> {
+                PostComment pc = report.getPostComment();
+                String content = pc == null ? null : pc.getContent();
+                yield StringUtils.hasText(content) ? truncate(content.trim(), 140) : "Bình luận bài viết #" + report.getTargetId();
+            }
             case QUIZ -> {
                 Quiz quiz = report.getQuiz();
                 String title = quiz == null ? null : quiz.getTitle();
@@ -119,6 +125,7 @@ public record AdminReportListItemResponse(
                 }
                 yield "Bình luận tài liệu";
             }
+            case POST_COMMENT -> "Bình luận bài viết";
             case QUIZ -> {
                 Quiz quiz = report.getQuiz();
                 if (quiz != null && quiz.getSubject() != null) {
@@ -134,6 +141,7 @@ public record AdminReportListItemResponse(
             case DOCUMENT -> report.getDocument() == null ? "UNKNOWN" : report.getDocument().getStatus().name();
             case POST -> report.getPost() == null ? "UNKNOWN" : report.getPost().getStatus().name();
             case COMMENT -> report.getComment() == null ? "UNKNOWN" : (report.getComment().isHidden() ? "HIDDEN" : "VISIBLE");
+            case POST_COMMENT -> report.getPostComment() == null ? "UNKNOWN" : (report.getPostComment().isHidden() ? "HIDDEN" : "VISIBLE");
             case QUIZ -> report.getQuiz() == null ? "UNKNOWN" : report.getQuiz().getStatus().name();
         };
     }
@@ -143,6 +151,7 @@ public record AdminReportListItemResponse(
             case DOCUMENT -> report.getDocument() == null ? null : report.getDocument().getUploader();
             case POST -> report.getPost() == null ? null : report.getPost().getAuthor();
             case COMMENT -> report.getComment() == null ? null : report.getComment().getAuthor();
+            case POST_COMMENT -> report.getPostComment() == null ? null : report.getPostComment().getAuthor();
             case QUIZ -> report.getQuiz() == null ? null : report.getQuiz().getCreator();
         };
     }
