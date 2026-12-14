@@ -14,7 +14,8 @@ import AdminPostsPage from "./AdminPostsPage";
 import AdminReportsPage from "./AdminReportsPage";
 import { adminSections } from "./adminSections";
 import "../styles/admin.css";
-import NotificationBell from "../components/NotificationBell";
+import AdminNotificationLink from "../components/AdminNotificationLink";
+import { NotificationsPage } from "./WorkspacePages";
 
 const AdminDocumentDetailPage = lazy(() => import('./AdminDocumentDetailPage'));
 const AdminPostDetailPage = lazy(() => import('./AdminPostDetailPage'));
@@ -82,7 +83,7 @@ export default function AdminLayout({
     );
   if (section === "moderation") return <Navigate to="/admin/documents?status=PENDING" replace />;
   if (section === "postModeration") return <Navigate to="/admin/posts?status=PENDING" replace />;
-  if (!adminSections[section] || !allowed(section))
+  if (section !== "notifications" && (!adminSections[section] || !allowed(section)))
     return (
       <Navigate
         to={visible[0][0] === "overview" ? "/admin" : "/admin/" + visible[0][0]}
@@ -112,6 +113,7 @@ export default function AdminLayout({
               {label}
             </NavLink>
           ))}
+          <AdminNotificationLink />
         </nav>
         <div className="admin-sidebar-bottom">
           <Link to="/">
@@ -162,7 +164,7 @@ export default function AdminLayout({
             </svg>
           </button>
           <span>Không gian quản trị</span>
-          <NotificationBell className="admin-notification" />
+
           <div>
             <span className="admin-avatar">
               {(user.fullName || "A").slice(0, 1)}
@@ -179,9 +181,11 @@ export default function AdminLayout({
             <button type="button" aria-label="Đóng thông báo" onClick={() => setModerationNotice(null)}>×</button>
           </div>}
           {!(section === "documents" && documentId) && !(section === "posts" && documentId) && <div className="admin-heading">
-            <h1>{adminSections[section]}</h1>
+            <h1>{section === "notifications" ? "Thông báo quản trị" : adminSections[section]}</h1>
           </div>}
-          {section === "overview" ? (
+          {section === "notifications" ? (
+            <NotificationsPage admin />
+          ) : section === "overview" ? (
             <AdminOverviewPage visibleSections={visible.map(([key]) => key)} />
           ) : section === "documents" && documentId && action === "review" && !hasPermission(user, 'DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT') ? (
             <Navigate to={`/admin/documents/${documentId}`} replace />
@@ -247,3 +251,4 @@ export default function AdminLayout({
     </div>
   );
 }
+

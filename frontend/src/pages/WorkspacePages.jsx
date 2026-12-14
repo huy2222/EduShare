@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { ProfileShell } from './ProfilePages'
+import { useNotifications } from '../components/NotificationProvider'
+import { isAdminNotification } from '../services/notificationScope'
 import PersonalLibraryLayout from '../components/PersonalLibraryLayout'
 import { getMyDocuments } from '../services/documentApi'
 import { downloadPublishedDocument } from '../services/libraryApi'
@@ -495,4 +498,196 @@ export function DownloadHistoryPage({ authenticated = false, currentUser, onLogo
       )}
     </PersonalLibraryLayout>
   )
+}
+
+export function NotificationsPage({ authenticated = false, currentUser, onLogout = () => {}, admin = false }) {
+  const [filter, setFilter] = useState('all')
+  const [query, setQuery] = useState('')
+  const [selectedNotificationId, setSelectedNotificationId] = useState(null)
+  const {
+    notifications: allNotifications, loading, error,
+    loadNotifications, markRead,
+  } = useNotifications()
+
+  useEffect(() => {
+    loadNotifications()
+  }, [loadNotifications])
+
+  const notifications = useMemo(() => allNotifications.filter((item) => isAdminNotification(item) === admin), [allNotifications, admin])
+  const unreadCount = notifications.filter((item) => !item.read).length
+  const [actionError, setActionError] = useState('')
+  const [marking, setMarking] = useState(false)
+  const markAllRead = async () => {
+    setMarking(true)
+    setActionError('')
+    try { await Promise.all(notifications.filter((item) => !item.read).map((item) => markRead(item.id))) }
+    catch (error) { setActionError(error.message || 'Không thể đánh dấu thông báo.') }
+    finally { setMarking(false) }
+  }
+  const Shell = admin ? 'div' : ProfileShell
+
+  const visibleNotifications = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase('vi')
+    return notifications.filter((notification) => {
+      const matchesFilter = filter === 'unread'
+        ? !notification.read
+        : filter === 'read'
+          ? notification.read
+          : true
+      if (!matchesFilter) return false
+      if (!normalizedQuery) return true
+      return [notification.title, notification.message, notification.type]
+        .filter(Boolean)
+        .some((value) => value.toLocaleLowerCase('vi').includes(normalizedQuery))
+    })
+  }, [filter, notifications, query])
+
+  const selectedNotification = notifications.find(
+    (notification) => notification.id === selectedNotificationId,
+  ) || null
+
+  const display = (notification) => {
+    const pending = notification.type === 'DOCUMENT_PENDING_REVIEW'
+    const rejected = ['DOCUMENT_REJECTED', 'DOCUMENT_REJECTED_VIRUS', 'POST_REJECTED'].includes(notification.type)
+    return {
+      type: pending ? 'update' : rejected ? 'warning' : 'approved',
+    }
+  }
+
+  const openDetail = (notification) => {
+    setSelectedNotificationId(notification.id)
+    if (!notification.read) markRead(notification.id).catch((error) => setActionError(error.message || 'Không thể đánh dấu thông báo.'))
+  }
+
+  return (
+    <Shell {...(admin ? { className: "admin-notifications" } : { activeSidebar: "notifications", authenticated, currentUser, onLogout })}>
+      <div className="notifications-heading">
+        <div>{!admin && <h1>Thông báo</h1>}{unreadCount > 0 && <span>{unreadCount} chưa đọc</span>}</div>
+        <button disabled={unreadCount === 0 || marking} onClick={() => markAllRead()} type="button">Đánh dấu tất cả là đã đọc</button>
+      </div>
+
+      {actionError && <p role="alert">{actionError}</p>}
+      <div className="notification-toolbar">
+        <label className="notification-search">
+          <WorkspaceIcon name="search" size={23} />
+          <span className="sr-only">Tìm kiếm thông báo</span>
+          <input
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Tìm kiếm thông báo"
+            type="search"
+            value={query}
+          />
+        </label>
+        <div className="notification-tabs" role="tablist" aria-label="Bộ lọc thông báo">
+          <button aria-selected={filter === 'all'} className={filter === 'all' ? 'notification-tabs__active' : ''} onClick={() => setFilter('all')} role="tab" type="button">Tất cả ({notifications.length})</button>
+          <button aria-selected={filter === 'unread'} className={filter === 'unread' ? 'notification-tabs__active' : ''} onClick={() => setFilter('unread')} role="tab" type="button">Chưa đọc ({unreadCount})</button>
+          <button aria-selected={filter === 'read'} className={filter === 'read' ? 'notification-tabs__active' : ''} onClick={() => setFilter('read')} role="tab" type="button">Đã đọc ({notifications.length - unreadCount})</button>
+        </div>
+      </div>
+
+      <section className="notification-table-shell" aria-live="polite">
+        {loading && notifications.length === 0 && <div className="notification-empty">Đang tải thông báo…</div>}
+        {!loading && error && <div className="notification-empty" role="alert">{error}</div>}
+        {visibleNotifications.length > 0 && (
+          <div className="notification-table-wrap">
+            <table className="notification-table">
+              <caption className="sr-only">Danh sách thông báo</caption>
+              <thead>
+                <tr><th scope="col">Tiêu đề</th><th scope="col">Người gửi</th><th scope="col">Thời gian gửi</th></tr>
+              </thead>
+              <tbody>
+                {visibleNotifications.map((notification) => (
+                  <tr
+                    aria-label={`Xem chi tiết: ${notification.title}`}
+                    className={!notification.read ? 'notification-table__row--unread' : ''}
+                    key={notification.id}
+                    onClick={() => openDetail(notification)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        openDetail(notification)
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    <td><span className="notification-table__title">{notification.title}{!notification.read && <i aria-label="Chưa đọc" />}</span></td>
+                    <td>Hệ thống EduShare</td>
+                    <td><time dateTime={notification.createdAt}>{formatNotificationTableDate(notification.createdAt)}</time></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {!loading && !error && visibleNotifications.length === 0 && <div className="notification-empty">Không có thông báo trong mục này.</div>}
+      </section>
+      {selectedNotification && (
+        <NotificationDetailModal
+          notification={selectedNotification}
+          onClose={() => setSelectedNotificationId(null)}
+          view={display(selectedNotification)}
+          admin={admin}
+        />
+      )}
+    </Shell>
+  )
+}
+
+function NotificationDetailModal({ notification, view, onClose, admin }) {
+  const dialogRef = useRef(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (dialog && !dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal()
+      else dialog.setAttribute('open', '')
+    }
+    return () => {
+      if (!dialog) return
+      if (typeof dialog.close === 'function') dialog.close()
+      else dialog.removeAttribute('open')
+    }
+  }, [])
+
+  return (
+    <dialog
+      aria-labelledby="notification-detail-title"
+      className={`notification-detail notification-detail--${view.type}`}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+      ref={dialogRef}
+    >
+      <div className="notification-detail__panel">
+        <header>
+          <div>
+            <h2 id="notification-detail-title">{notification.title}</h2>
+          </div>
+          <button aria-label="Đóng chi tiết thông báo" className="notification-detail__close" onClick={onClose} type="button">×</button>
+        </header>
+        <div className="notification-detail__body">
+          <p>{notification.message}</p>
+          {admin && notification.documentId && <Link to={`/admin/documents/${notification.documentId}`} onClick={onClose}>Xem tài liệu cần duyệt →</Link>}
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+function formatNotificationTableDate(value) {
+  if (!value) return 'Không xác định'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Không xác định'
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
 }

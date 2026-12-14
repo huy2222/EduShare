@@ -43,7 +43,7 @@ class RefreshTokenPersistenceTest {
     @Autowired EntityManager entityManager;
 
     @Test
-    void storesHashedIndependentSessionsAndRevokesOnlyTheSelectedSession() {
+    void storesHashedIndependentSessionsAndRevokesOnlyTheCurrentSession() {
         User user = activeUser();
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getHeader("User-Agent")).thenReturn("Test Browser");
@@ -55,30 +55,15 @@ class RefreshTokenPersistenceTest {
         assertThat(tokens.findAll()).hasSize(2).allSatisfy(row -> {
             assertThat(row.getTokenHash()).hasSize(64).doesNotContain(first, second);
         });
-        assertThat(service.sessions(user.getEmail())).hasSize(2);
         assertThat(service.refresh(first)).isNotEqualTo(access);
 
         service.revokeCurrent(first);
         assertThatThrownBy(() -> service.refresh(first)).isInstanceOf(AppException.class);
         assertThat(service.refresh(second)).isNotBlank();
-        assertThat(service.sessions(user.getEmail())).hasSize(1);
     }
 
     @Test
-    void refusesToRevokeAnotherUsersSession() {
-        User user = activeUser();
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getRemoteAddr()).thenReturn("127.0.0.1");
-        service.issueForAccessToken(jwtService.generateToken(user), request);
-        Long id = tokens.findAll().getFirst().getId();
-
-        assertThatThrownBy(() -> service.revokeSession("other@example.com", id))
-                .isInstanceOf(AppException.class);
-        assertThat(service.sessions(user.getEmail())).hasSize(1);
-    }
-
-    @Test
-    void logoutAllRevokesEveryRefreshSessionForTheUser() {
+    void accountSecurityRevocationInvalidatesEveryRefreshTokenForTheUser() {
         User user = activeUser();
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getRemoteAddr()).thenReturn("127.0.0.1");
@@ -86,10 +71,9 @@ class RefreshTokenPersistenceTest {
         String first = service.issueForAccessToken(access, request);
         String second = service.issueForAccessToken(access, request);
 
-        service.revokeAllForEmail(user.getEmail());
+        service.revokeAllForUser(user.getId());
         entityManager.clear();
 
-        assertThat(service.sessions(user.getEmail())).isEmpty();
         assertThatThrownBy(() -> service.refresh(first)).isInstanceOf(AppException.class);
         assertThatThrownBy(() -> service.refresh(second)).isInstanceOf(AppException.class);
     }

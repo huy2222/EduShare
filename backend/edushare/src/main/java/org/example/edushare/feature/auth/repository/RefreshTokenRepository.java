@@ -18,13 +18,6 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Query("select t from RefreshToken t join fetch t.user where t.tokenHash = :hash")
     Optional<RefreshToken> findByHashForUpdate(@Param("hash") String hash);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select t from RefreshToken t where t.id = :id and t.user.email = :email")
-    Optional<RefreshToken> findOwnedForUpdate(@Param("id") Long id, @Param("email") String email);
-
-    @Query("select t from RefreshToken t where t.user.email = :email and t.revokedAt is null and t.expiresAt > :now order by t.createdAt desc")
-    List<RefreshToken> findActiveByEmail(@Param("email") String email, @Param("now") Instant now);
-
     @Modifying
     @Query("update RefreshToken t set t.revokedAt = :now where t.user.id = :userId and t.revokedAt is null")
     int revokeAll(@Param("userId") String userId, @Param("now") Instant now);

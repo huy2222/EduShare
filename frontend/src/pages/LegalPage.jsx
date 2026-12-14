@@ -17,7 +17,7 @@ const LEGAL_CONTENT = {
       },
       {
         heading: '3. Ứng xử cộng đồng và tài khoản',
-        body: 'Giữ trao đổi văn minh trong bình luận và bảng tin; bảo mật thông tin đăng nhập của bản thân và quản lý các phiên thiết bị định kỳ. Tài khoản vi phạm nghiêm trọng có thể bị hạn chế hoặc tạm khóa theo quyền quản trị.',
+        body: 'Giữ trao đổi văn minh trong bình luận và bảng tin; bảo mật thông tin đăng nhập của bản thân và đăng xuất sau khi sử dụng thiết bị dùng chung. Tài khoản vi phạm nghiêm trọng có thể bị hạn chế hoặc tạm khóa theo quyền quản trị.',
       },
     ],
   },
@@ -31,7 +31,7 @@ const LEGAL_CONTENT = {
       },
       {
         heading: '2. Bảo mật phiên đăng nhập',
-        body: 'Phiên đăng nhập được bảo vệ qua cơ chế xác thực máy chủ và bạn có thể xem hoặc thu hồi từng thiết bị bất kỳ lúc nào tại mục Phiên đăng nhập.',
+        body: 'Phiên đăng nhập được bảo vệ qua cơ chế xác thực máy chủ. Bạn có thể đăng xuất trên thiết bị đang sử dụng để kết thúc phiên đăng nhập.',
       },
       {
         heading: '3. Kiểm soát và cập nhật dữ liệu',

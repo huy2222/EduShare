@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { isAdminNotification } from '../services/notificationScope'
 import { useNotifications } from './NotificationProvider'
 import { formatRelativeChatTime } from '../services/chatFormat'
 import { resolveNotificationLink } from '../services/notificationApi'
@@ -60,14 +61,18 @@ export default function NotificationBell({ className = 'home-notification' }) {
   const location = useLocation()
   const navigate = useNavigate()
   const {
-    notifications,
-    unreadCount,
+    notifications: allNotifications,
     loading,
     error,
     loadNotifications,
     markRead,
-    markAllRead,
   } = useNotifications()
+
+  const notifications = useMemo(() => allNotifications.filter((item) => !isAdminNotification(item)), [allNotifications])
+  const unreadCount = notifications.filter((item) => !item.read).length
+  const markAllRead = () => Promise.all(notifications.filter((item) => !item.read).map((item) => markRead(item.id)))
+
+  useEffect(() => { loadNotifications() }, [loadNotifications])
 
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState('all')

@@ -20,7 +20,6 @@ import org.example.edushare.feature.auth.dto.response.AuthenticationResponse;
 import org.example.edushare.feature.auth.dto.response.CsrfTokenResponse;
 import org.example.edushare.feature.auth.dto.response.LoginResponse;
 import org.example.edushare.feature.auth.dto.response.RegisterResponse;
-import org.example.edushare.feature.auth.dto.response.SessionResponse;
 import org.example.edushare.feature.auth.service.AccountLinkService;
 import org.example.edushare.feature.auth.service.AuthenticationService;
 import org.example.edushare.feature.auth.service.EmailVerificationService;
@@ -35,14 +34,10 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.security.core.Authentication;
-import java.util.List;
 
 @RestController
 @RequestMapping({"/auth", "/api/auth", "/api/v1/auth"})
@@ -189,26 +184,6 @@ public class AuthenticationController {
         return ApiResponse.<LoginResponse>builder().result(LoginResponse.builder()
                 .token(accessToken).authenticated(true)
                 .accessExpiresAt(jwtService.verifyAndRead(accessToken).expiresAt()).build()).build();
-    }
-
-    @PostMapping("/logout-all")
-    public ApiResponse<Void> logoutAll(Authentication authentication, HttpServletResponse response) {
-        refreshTokenService.revokeAllForEmail(authentication.getName());
-        refreshTokenCookieService.clear(response);
-        jwtCookieService.clear(response);
-        return ApiResponse.<Void>builder().message("Logged out on all devices").build();
-    }
-
-    @GetMapping("/sessions")
-    public ApiResponse<List<SessionResponse>> sessions(Authentication authentication) {
-        return ApiResponse.<List<SessionResponse>>builder()
-                .result(refreshTokenService.sessions(authentication.getName())).build();
-    }
-
-    @DeleteMapping("/sessions/{sessionId}")
-    public ApiResponse<Void> revokeSession(@PathVariable Long sessionId, Authentication authentication) {
-        refreshTokenService.revokeSession(authentication.getName(), sessionId);
-        return ApiResponse.<Void>builder().message("Session revoked").build();
     }
 
 }
