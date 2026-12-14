@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ProfileIcon, ProfileShell } from './ProfilePages'
 import { useNotifications } from '../components/NotificationProvider'
+import { isAdminNotification } from '../services/notificationScope'
 import { getMyDocuments } from '../services/documentApi'
 import '../styles/workspace.css'
 import '../styles/my-documents.css'
@@ -219,18 +220,31 @@ export function DownloadHistoryPage({ authenticated = false, currentUser, onLogo
   )
 }
 
-export function NotificationsPage({ authenticated = false, currentUser, onLogout = () => {} }) {
+export function NotificationsPage({ authenticated = false, currentUser, onLogout = () => {}, admin = false }) {
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [selectedNotificationId, setSelectedNotificationId] = useState(null)
   const {
-    notifications, unreadCount, loading, error,
-    loadNotifications, markRead, markAllRead,
+    notifications: allNotifications, loading, error,
+    loadNotifications, markRead,
   } = useNotifications()
 
   useEffect(() => {
     loadNotifications()
   }, [loadNotifications])
+
+  const notifications = useMemo(() => allNotifications.filter((item) => isAdminNotification(item) === admin), [allNotifications, admin])
+  const unreadCount = notifications.filter((item) => !item.read).length
+  const [actionError, setActionError] = useState('')
+  const [marking, setMarking] = useState(false)
+  const markAllRead = async () => {
+    setMarking(true)
+    setActionError('')
+    try { await Promise.all(notifications.filter((item) => !item.read).map((item) => markRead(item.id))) }
+    catch (error) { setActionError(error.message || 'Không thể đánh dấu thông báo.') }
+    finally { setMarking(false) }
+  }
+  const Shell = admin ? 'div' : ProfileShell
 
   const visibleNotifications = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('vi')
@@ -262,16 +276,17 @@ export function NotificationsPage({ authenticated = false, currentUser, onLogout
 
   const openDetail = (notification) => {
     setSelectedNotificationId(notification.id)
-    if (!notification.read) markRead(notification.id)
+    if (!notification.read) markRead(notification.id).catch((error) => setActionError(error.message || 'Không thể đánh dấu thông báo.'))
   }
 
   return (
-    <ProfileShell activeSidebar="notifications" authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
+    <Shell {...(admin ? { className: "admin-notifications" } : { activeSidebar: "notifications", authenticated, currentUser, onLogout })}>
       <div className="notifications-heading">
-        <div><h1>Thông báo</h1>{unreadCount > 0 && <span>{unreadCount} chưa đọc</span>}</div>
-        <button disabled={unreadCount === 0} onClick={() => markAllRead()} type="button">Đánh dấu tất cả là đã đọc</button>
+        <div>{!admin && <h1>Thông báo</h1>}{unreadCount > 0 && <span>{unreadCount} chưa đọc</span>}</div>
+        <button disabled={unreadCount === 0 || marking} onClick={() => markAllRead()} type="button">Đánh dấu tất cả là đã đọc</button>
       </div>
 
+      {actionError && <p role="alert">{actionError}</p>}
       <div className="notification-toolbar">
         <label className="notification-search">
           <WorkspaceIcon name="search" size={23} />
@@ -284,9 +299,9 @@ export function NotificationsPage({ authenticated = false, currentUser, onLogout
           />
         </label>
         <div className="notification-tabs" role="tablist" aria-label="Bộ lọc thông báo">
-          <button className={filter === 'all' ? 'notification-tabs__active' : ''} onClick={() => setFilter('all')} role="tab" type="button">Tất cả ({notifications.length})</button>
-          <button className={filter === 'unread' ? 'notification-tabs__active' : ''} onClick={() => setFilter('unread')} role="tab" type="button">Chưa đọc ({unreadCount})</button>
-          <button className={filter === 'read' ? 'notification-tabs__active' : ''} onClick={() => setFilter('read')} role="tab" type="button">Đã đọc ({notifications.length - unreadCount})</button>
+          <button aria-selected={filter === 'all'} className={filter === 'all' ? 'notification-tabs__active' : ''} onClick={() => setFilter('all')} role="tab" type="button">Tất cả ({notifications.length})</button>
+          <button aria-selected={filter === 'unread'} className={filter === 'unread' ? 'notification-tabs__active' : ''} onClick={() => setFilter('unread')} role="tab" type="button">Chưa đọc ({unreadCount})</button>
+          <button aria-selected={filter === 'read'} className={filter === 'read' ? 'notification-tabs__active' : ''} onClick={() => setFilter('read')} role="tab" type="button">Đã đọc ({notifications.length - unreadCount})</button>
         </div>
       </div>
 
@@ -332,13 +347,14 @@ export function NotificationsPage({ authenticated = false, currentUser, onLogout
           notification={selectedNotification}
           onClose={() => setSelectedNotificationId(null)}
           view={display(selectedNotification)}
+          admin={admin}
         />
       )}
-    </ProfileShell>
+    </Shell>
   )
 }
 
-function NotificationDetailModal({ notification, view, onClose }) {
+function NotificationDetailModal({ notification, view, onClose, admin }) {
   const dialogRef = useRef(null)
 
   useEffect(() => {
@@ -376,6 +392,7 @@ function NotificationDetailModal({ notification, view, onClose }) {
         </header>
         <div className="notification-detail__body">
           <p>{notification.message}</p>
+          {admin && notification.documentId && <Link to={`/admin/documents/${notification.documentId}`} onClick={onClose}>Xem tài liệu cần duyệt →</Link>}
         </div>
       </div>
     </dialog>
@@ -394,3 +411,6 @@ function formatNotificationTableDate(value) {
     minute: '2-digit',
   }).format(date)
 }
+
+
+
