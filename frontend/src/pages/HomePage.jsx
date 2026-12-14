@@ -306,9 +306,6 @@ export function HomeHeader({
                     <Icon name="quiz" size={15} /> Quiz của tôi
                   </Link>
                   <span className="home-profile-menu__divider" role="separator" />
-                  <Link to="/sessions" onClick={() => setProfileMenuOpen(false)}>
-                    <Icon name="lock" size={15} /> Phiên đăng nhập
-                  </Link>
                   <button
                     aria-label="Đăng xuất"
                     onClick={() => {

@@ -25,6 +25,7 @@ import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.time.Instant;
 import java.time.Duration;
@@ -38,7 +39,6 @@ import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -223,17 +223,13 @@ class AuthenticationCookieSecurityTest {
     }
 
     @Test
-    void sessionManagementRequiresAuthentication() throws Exception {
-        mockMvc.perform(get("/api/v1/auth/sessions")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/v1/auth/logout-all").with(csrf()))
-                .andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/v1/auth/sessions").with(user("student@example.com")))
-                .andExpect(status().isOk());
-        mockMvc.perform(post("/api/v1/auth/logout-all").with(csrf())
-                        .with(user("student@example.com")))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Set-Cookie", containsString("Max-Age=0")));
-        verify(refreshTokenService).revokeAllForEmail("student@example.com");
+    void sessionManagementEndpointsAreNoLongerAvailable() {
+        var mappings = applicationContext.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping.class)
+                .getHandlerMethods().keySet();
+        for (String prefix : new String[]{"/auth", "/api/auth", "/api/v1/auth"}) {
+            assertThat(mappings).flatExtracting(mapping -> mapping.getPatternValues())
+                    .doesNotContain(prefix + "/sessions", prefix + "/sessions/{sessionId}", prefix + "/logout-all");
+        }
     }
 
     @Test

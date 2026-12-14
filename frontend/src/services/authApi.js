@@ -1,7 +1,6 @@
 import {
   ApiError,
   apiGet,
-  apiDelete,
   apiPostJson,
   clearCsrfToken,
   markAuthChanged,
@@ -94,21 +93,4 @@ export async function logout() {
     clearCsrfToken()
     clearCurrentUserCache()
   }
-}
-
-export function logoutAll() {
-  return apiPostJson('/auth/logout-all').then((response) => {
-    localStorage.removeItem(SESSION_PRESENT_KEY)
-    markAuthChanged()
-    clearCurrentUserCache()
-    return response
-  })
-}
-
-export function getSessions() {
-  return apiGet('/auth/sessions')
-}
-
-export function revokeSession(id) {
-  return apiDelete(`/auth/sessions/${encodeURIComponent(id)}`)
 }

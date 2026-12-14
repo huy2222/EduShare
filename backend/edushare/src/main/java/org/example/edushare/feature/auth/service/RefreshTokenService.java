@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.auth.config.RefreshTokenProperties;
-import org.example.edushare.feature.auth.dto.response.SessionResponse;
 import org.example.edushare.feature.auth.entity.RefreshToken;
 import org.example.edushare.feature.auth.repository.RefreshTokenRepository;
 import org.example.edushare.feature.user.entity.User;
@@ -76,27 +75,6 @@ public class RefreshTokenService {
     @Transactional
     public void revokeAllForUser(String userId) {
         tokens.revokeAll(userId, Instant.now());
-    }
-
-    @Transactional
-    public void revokeAllForEmail(String email) {
-        User user = users.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
-        revokeAllForUser(user.getId());
-    }
-
-    @Transactional(readOnly = true)
-    public List<SessionResponse> sessions(String email) {
-        return tokens.findActiveByEmail(email, Instant.now()).stream()
-                .map(token -> new SessionResponse(token.getId(), token.getDeviceName(), token.getIpAddress(),
-                        token.getUserAgent(), token.getCreatedAt(), token.getLastUsedAt(), token.getExpiresAt()))
-                .toList();
-    }
-
-    @Transactional
-    public void revokeSession(String email, Long id) {
-        RefreshToken token = tokens.findOwnedForUpdate(id, email)
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
-        if (token.getRevokedAt() == null) token.setRevokedAt(Instant.now());
     }
 
     @Transactional

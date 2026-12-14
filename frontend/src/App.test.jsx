@@ -214,7 +214,7 @@ describe('App authentication navigation', () => {
     expect(within(popover).getByRole('link', { name: 'Hồ sơ cá nhân' })).toHaveAttribute('href', '/profile')
     expect(within(popover).getByRole('link', { name: 'Thư viện cá nhân' })).toHaveAttribute('href', '/my-documents')
     expect(within(popover).getByRole('link', { name: 'Quiz của tôi' })).toHaveAttribute('href', '/my-quizzes')
-    expect(within(popover).getByRole('link', { name: 'Phiên đăng nhập' })).toHaveAttribute('href', '/sessions')
+    expect(within(popover).queryByRole('link', { name: 'Phiên đăng nhập' })).not.toBeInTheDocument()
     expect(within(popover).queryByRole('link', { name: /Bạn bè/ })).not.toBeInTheDocument()
     expect(within(popover).queryByRole('link', { name: 'Tài liệu yêu thích' })).not.toBeInTheDocument()
   })

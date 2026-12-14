@@ -15,7 +15,6 @@ import SubjectDetailPage from './pages/SubjectDetailPage'
 import LoginPage from './pages/LoginPage'
 import LoginRequiredPage from './pages/LoginRequiredPage'
 import MessagesPage from './pages/MessagesPage'
-import SessionsPage from './pages/SessionsPage'
 import RegisterPage from './pages/RegisterPage'
 import LegalPage from './pages/LegalPage'
 import UploadPage from './pages/UploadPage'
@@ -147,15 +146,6 @@ export default function App() {
       setAuthError(false)
       navigate('/', { replace: true })
     }
-  }
-
-  const handleAllSessionsRevoked = () => {
-    activeSession.current = false
-    localStorage.removeItem(SESSION_PRESENT_KEY)
-    setAuthenticated(false)
-    setCurrentUser(null)
-    setAuthError(false)
-    navigate('/login', { replace: true, state: { returnTo: '/sessions' } })
   }
 
   const handleUserUpdated = (updates) => {
@@ -329,12 +319,6 @@ export default function App() {
         '/upload',
       )} />
       <Route path="/profile" element={<ProfilePage {...sharedProps} />} />
-      <Route path="/sessions" element={protectedPage(
-        <SessionsPage {...sharedProps} onAllSessionsRevoked={handleAllSessionsRevoked} />,
-        'Đăng nhập để xem phiên đăng nhập',
-        'Đăng nhập để xem và quản lý các thiết bị đang sử dụng tài khoản.',
-        '/sessions',
-      )} />
       <Route path="/my-posts" element={<MyPostsPage {...sharedProps} />} />
       <Route path="/my-posts/:id" element={<MyPostDetailPage {...sharedProps} />} />
       <Route
