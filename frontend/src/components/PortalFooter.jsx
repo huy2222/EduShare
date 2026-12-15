@@ -35,7 +35,7 @@ export default function PortalFooter({ authenticated = false }) {
                   <li><Link to="/my-documents">Tài liệu của tôi</Link></li>
                   <li><Link to="/favorites">Tài liệu yêu thích</Link></li>
                   <li><Link to="/downloads">Lịch sử tải xuống</Link></li>
-                  <li><Link to="/profile">Hồ sơ và phiên đăng nhập</Link></li>
+                  <li><Link to="/profile">Hồ sơ cá nhân</Link></li>
                 </>
               ) : (
                 <>

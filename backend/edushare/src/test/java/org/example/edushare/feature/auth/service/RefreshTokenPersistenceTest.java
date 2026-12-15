@@ -1,6 +1,5 @@
 package org.example.edushare.feature.auth.service;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.persistence.EntityManager;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.feature.auth.config.RefreshTokenProperties;
@@ -22,8 +21,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 @DataJpaTest(properties = {
         "jwt.signerKey=edushare-persistence-test-secret-that-is-at-least-sixty-four-bytes-long!",
@@ -45,13 +42,11 @@ class RefreshTokenPersistenceTest {
     @Test
     void storesHashedIndependentSessionsAndRevokesOnlyTheCurrentSession() {
         User user = activeUser();
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getHeader("User-Agent")).thenReturn("Test Browser");
-        when(request.getRemoteAddr()).thenReturn("127.0.0.1");
+
         String access = jwtService.generateToken(user);
 
-        String first = service.issueForAccessToken(access, request);
-        String second = service.issueForAccessToken(access, request);
+        String first = service.issueForAccessToken(access);
+        String second = service.issueForAccessToken(access);
         assertThat(tokens.findAll()).hasSize(2).allSatisfy(row -> {
             assertThat(row.getTokenHash()).hasSize(64).doesNotContain(first, second);
         });
@@ -65,11 +60,10 @@ class RefreshTokenPersistenceTest {
     @Test
     void accountSecurityRevocationInvalidatesEveryRefreshTokenForTheUser() {
         User user = activeUser();
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getRemoteAddr()).thenReturn("127.0.0.1");
+
         String access = jwtService.generateToken(user);
-        String first = service.issueForAccessToken(access, request);
-        String second = service.issueForAccessToken(access, request);
+        String first = service.issueForAccessToken(access);
+        String second = service.issueForAccessToken(access);
 
         service.revokeAllForUser(user.getId());
         entityManager.clear();

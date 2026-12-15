@@ -173,7 +173,6 @@ class PostControllerIntegrationTest {
         for (Document document : new Document[] { pending, approved }) {
             links.saveAndFlush(PostVersionDocument.builder().postVersion(version).document(document)
                     .documentVersion(document.getLatestVersion())
-                    .documentVersionLockVersion(document.getLatestVersion().getLockVersion())
                     .displayOrder(document == pending ? 0 : 1).build());
         }
         entityManager.flush(); entityManager.clear();
@@ -221,7 +220,6 @@ class PostControllerIntegrationTest {
         for (Document document : new Document[] {valid, invalid}) {
             links.saveAndFlush(PostVersionDocument.builder().postVersion(version).document(document)
                     .documentVersion(document.getLatestVersion())
-                    .documentVersionLockVersion(document.getLatestVersion().getLockVersion())
                     .displayOrder(document == valid ? 0 : 1).build());
         }
         entityManager.flush(); entityManager.clear();

@@ -54,12 +54,6 @@ public class Notification {
     @Column(nullable = false, length = 1000)
     private String message;
 
-    @Column(name = "document_id")
-    private String documentId;
-
-    @Column(name = "post_id")
-    private String postId;
-
     @Column(name = "actor_id")
     private String actorId;
 

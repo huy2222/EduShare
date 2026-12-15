@@ -209,7 +209,6 @@ public class PostService {
                     .postVersion(version)
                     .document(availableDocuments.get(item.getDocumentId()))
                     .documentVersion(availableDocuments.get(item.getDocumentId()).getLatestVersion())
-                    .documentVersionLockVersion(availableDocuments.get(item.getDocumentId()).getLatestVersion().getLockVersion())
                     .documentSnapshotHash(PostAttachmentSnapshot.fingerprint(
                             availableDocuments.get(item.getDocumentId()).getLatestVersion()))
                     .displayOrder(item.getDisplayOrder())
@@ -348,7 +347,6 @@ public class PostService {
                         .postVersion(saved)
                         .document(availableDocuments.get(item.getDocumentId()))
                         .documentVersion(availableDocuments.get(item.getDocumentId()).getLatestVersion())
-                        .documentVersionLockVersion(availableDocuments.get(item.getDocumentId()).getLatestVersion().getLockVersion())
                         .documentSnapshotHash(PostAttachmentSnapshot.fingerprint(
                                 availableDocuments.get(item.getDocumentId()).getLatestVersion()))
                         .displayOrder(item.getDisplayOrder())
@@ -361,7 +359,6 @@ public class PostService {
                         .postVersion(saved)
                         .document(link.getDocument())
                         .documentVersion(link.getDocument().getLatestVersion())
-                        .documentVersionLockVersion(link.getDocument().getLatestVersion().getLockVersion())
                         .documentSnapshotHash(PostAttachmentSnapshot.fingerprint(
                                 link.getDocument().getLatestVersion()))
                         .displayOrder(link.getDisplayOrder())

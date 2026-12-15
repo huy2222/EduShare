@@ -22,11 +22,17 @@ export function resolveNotificationLink(notification) {
       ? { to: `/users/${notification.actorId}`, label: 'Xem trang cá nhân' }
       : { to: '/friends', label: 'Xem bạn bè' }
   }
-  if ((notification.targetType === 'POST' && notification.targetId) || notification.postId) {
-    return { to: `/posts/${notification.targetId || notification.postId}`, label: 'Xem bài viết' }
+  if (notification.targetType === 'POST' && notification.targetId) {
+    return { to: `/posts/${notification.targetId}`, label: 'Xem bài viết' }
   }
   if (notification.targetType === 'QUIZ' && notification.targetId) {
     return { to: `/quizzes/${notification.targetId}`, label: 'Mở bộ quiz' }
+  }
+  if (notification.targetType === 'DOCUMENT' && notification.targetId) {
+    return { to: `/documents/${notification.targetId}`, label: 'Mở tài liệu' }
+  }
+  if (notification.postId) {
+    return { to: `/posts/${notification.postId}`, label: 'Xem bài viết' }
   }
   if (notification.documentId) {
     return { to: `/documents/${notification.documentId}`, label: 'Mở tài liệu' }

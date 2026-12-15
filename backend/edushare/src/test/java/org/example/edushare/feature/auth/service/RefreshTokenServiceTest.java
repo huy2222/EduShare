@@ -1,6 +1,5 @@
 package org.example.edushare.feature.auth.service;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.feature.auth.config.RefreshTokenProperties;
 import org.example.edushare.feature.auth.entity.RefreshToken;
@@ -30,7 +29,6 @@ class RefreshTokenServiceTest {
     @Mock RefreshTokenRepository tokens;
     @Mock UserRepository users;
     @Mock JwtService jwtService;
-    @Mock HttpServletRequest request;
     RefreshTokenService service;
     User user;
 
@@ -47,11 +45,9 @@ class RefreshTokenServiceTest {
     void issueStoresOnlyHashAndCreatesIndependentSessions() {
         when(jwtService.subject("access")).thenReturn(user.getEmail());
         when(users.findForAuthorization(user.getEmail())).thenReturn(Optional.of(user));
-        when(request.getHeader("User-Agent")).thenReturn("Browser A");
-        when(request.getRemoteAddr()).thenReturn("127.0.0.1");
 
-        String first = service.issueForAccessToken("access", request);
-        String second = service.issueForAccessToken("access", request);
+        String first = service.issueForAccessToken("access");
+        String second = service.issueForAccessToken("access");
 
         ArgumentCaptor<RefreshToken> saved = ArgumentCaptor.forClass(RefreshToken.class);
         verify(tokens, times(2)).save(saved.capture());
@@ -66,13 +62,12 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    void refreshReusesSessionAndUpdatesActivity() {
+    void refreshGeneratesAccessTokenWithoutChangingStoredToken() {
         RefreshToken row = activeToken();
         when(tokens.findByHashForUpdate(any())).thenReturn(Optional.of(row));
         when(jwtService.generateToken(user)).thenReturn("new-access");
 
         assertThat(service.refresh("opaque")).isEqualTo("new-access");
-        assertThat(row.getLastUsedAt()).isNotNull();
         verify(tokens, never()).save(any());
     }
 

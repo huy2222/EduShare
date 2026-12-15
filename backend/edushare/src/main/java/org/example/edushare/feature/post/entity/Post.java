@@ -11,7 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -26,8 +25,6 @@ import org.hibernate.annotations.Check;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 @Entity
 @DynamicUpdate
@@ -82,10 +79,6 @@ public class Post {
     @Builder.Default
     private Long viewCount = 0L;
 
-    @OneToMany(mappedBy = "post", fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<PostVersion> versions = new ArrayList<>();
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "latest_version_id")
     private PostVersion latestVersion;
@@ -96,9 +89,6 @@ public class Post {
 
     @Column(name = "published_at")
     private LocalDateTime publishedAt;
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

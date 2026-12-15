@@ -36,8 +36,6 @@ import static org.hamcrest.Matchers.not;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -88,7 +86,7 @@ class AuthenticationCookieSecurityTest {
     void passwordLoginReturnsSeparateHttpOnlyCookiesWithoutJwtInBody() throws Exception {
         when(authenticationService.authenticate(org.mockito.ArgumentMatchers.any()))
                 .thenReturn(LoginResponse.builder().token("signed.jwt.value").authenticated(true).build());
-        when(refreshTokenService.issueForAccessToken(eq("signed.jwt.value"), any())).thenReturn("opaque-refresh");
+        when(refreshTokenService.issueForAccessToken("signed.jwt.value")).thenReturn("opaque-refresh");
         when(jwtService.remainingValidity("signed.jwt.value")).thenReturn(Duration.ofSeconds(900));
         when(jwtService.verifyAndRead("signed.jwt.value")).thenReturn(
                 new JwtService.VerifiedToken("token-id", Instant.now().plusSeconds(900)));
@@ -114,7 +112,7 @@ class AuthenticationCookieSecurityTest {
     void googleLoginSetsCookieButLinkConfirmationDoesNotIssueJwtEarly() throws Exception {
         when(googleAuthenticationService.authenticate("google-token"))
                 .thenReturn(AuthenticationResponse.authenticated("google-jwt"));
-        when(refreshTokenService.issueForAccessToken(eq("google-jwt"), any())).thenReturn("google-refresh");
+        when(refreshTokenService.issueForAccessToken("google-jwt")).thenReturn("google-refresh");
         when(jwtService.remainingValidity("google-jwt")).thenReturn(Duration.ofSeconds(900));
         when(jwtService.verifyAndRead("google-jwt")).thenReturn(
                 new JwtService.VerifiedToken("token-id", Instant.now().plusSeconds(900)));

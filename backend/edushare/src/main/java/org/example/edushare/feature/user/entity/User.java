@@ -41,8 +41,6 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    private LocalDateTime lastLoginAt;
-
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Profile profile;
 

@@ -1,6 +1,7 @@
 package org.example.edushare.feature.aimoderation.service;
 
 import java.util.List;
+import java.util.Map;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
@@ -108,7 +109,10 @@ public class ModerationAdminService {
                 report.getProvider(), report.getModel(), report.getModelUsed(), report.getPromptVersion(),
                 report.getStatus(), report.getRiskLevel(), report.getSummary(),
                 parse(report.getChecksJson()), parse(report.getFindingsJson()),
-                report.getRecommendation(), parse(report.getScopeJson()), report.getLimitations(),
+                report.getRecommendation(), items.stream().map(item -> Map.of(
+                        "documentVersionId", item.documentVersionId(),
+                        "sentToProvider", item.sentToProvider(), "status", item.status().name())).toList(),
+                report.getLimitations(),
                 report.getErrorMessage(), report.getInputTokens(), report.getOutputTokens(),
                 report.getProcessingMillis(), report.getCreatedAt(), report.getUpdatedAt(), items,
                 report.getContentStatus() == null ? null

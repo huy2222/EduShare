@@ -19,13 +19,14 @@ public record NotificationResponse(
         LocalDateTime createdAt) {
 
     public static NotificationResponse from(Notification notification) {
+        // Compatibility aliases for older API consumers; storage uses only the canonical target.
         return new NotificationResponse(
                 notification.getId(),
                 notification.getType(),
                 notification.getTitle(),
                 notification.getMessage(),
-                notification.getDocumentId(),
-                notification.getPostId(),
+                "DOCUMENT".equals(notification.getTargetType()) ? notification.getTargetId() : null,
+                "POST".equals(notification.getTargetType()) ? notification.getTargetId() : null,
                 notification.getActorId(),
                 notification.getTargetType(),
                 notification.getTargetId(),
