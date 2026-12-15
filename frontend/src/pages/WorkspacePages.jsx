@@ -636,6 +636,7 @@ export function NotificationsPage({ authenticated = false, currentUser, onLogout
 
 function NotificationDetailModal({ notification, view, onClose, admin }) {
   const dialogRef = useRef(null)
+  const documentId = notification.targetType === 'DOCUMENT' ? notification.targetId : notification.documentId
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -672,7 +673,7 @@ function NotificationDetailModal({ notification, view, onClose, admin }) {
         </header>
         <div className="notification-detail__body">
           <p>{notification.message}</p>
-          {admin && notification.documentId && <Link to={`/admin/documents/${notification.documentId}`} onClick={onClose}>Xem tài liệu cần duyệt →</Link>}
+          {admin && documentId && <Link to={`/admin/documents/${documentId}`} onClick={onClose}>Xem tài liệu cần duyệt →</Link>}
         </div>
       </div>
     </dialog>

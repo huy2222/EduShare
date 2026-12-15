@@ -178,8 +178,6 @@ public class NotificationService {
                 .type(type)
                 .title(title)
                 .message(message)
-                .documentId(documentId)
-                .postId(postId)
                 .targetType(targetType)
                 .targetId(targetId)
                 .build());
@@ -194,7 +192,6 @@ public class NotificationService {
                 .type(type)
                 .title(title)
                 .message(message)
-                .postId("POST".equals(targetType) ? targetId : null)
                 .targetType(targetType)
                 .targetId(targetId)
                 .build());

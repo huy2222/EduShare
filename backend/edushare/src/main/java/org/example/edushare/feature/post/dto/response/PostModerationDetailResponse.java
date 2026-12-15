@@ -59,7 +59,6 @@ public class PostModerationDetailResponse {
             String status,
             String scanStatus,
             Long fileSize,
-            Long documentVersionLockVersion,
             boolean reusableApproved,
             boolean stale) {}
     public record History(String id, String action, String reason, String moderatorName, LocalDateTime createdAt) {}
@@ -135,7 +134,6 @@ public class PostModerationDetailResponse {
                                             : document.getLatestVersion().getStatus().name(),
                                     document.getLatestVersion() == null ? null : document.getLatestVersion().getScanStatus().name(),
                                     document.getLatestVersion() == null ? document.getFileSize() : document.getLatestVersion().getFileSize(),
-                                    link.getDocumentVersionLockVersion(),
                                     document.getStatus().name().equals("PUBLISHED")
                                             && document.getPublishedVersion() != null
                                             && document.getLatestVersion() != null

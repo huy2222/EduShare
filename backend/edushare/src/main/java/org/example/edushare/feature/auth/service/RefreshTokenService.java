@@ -1,6 +1,5 @@
 package org.example.edushare.feature.auth.service;
 
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
@@ -34,7 +33,7 @@ public class RefreshTokenService {
     private final RefreshTokenProperties properties;
 
     @Transactional
-    public String issueForAccessToken(String accessToken, HttpServletRequest request) {
+    public String issueForAccessToken(String accessToken) {
         String email = jwtService.subject(accessToken);
         User user = users.findForAuthorization(email)
                 .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
@@ -46,11 +45,6 @@ public class RefreshTokenService {
         RefreshToken token = new RefreshToken();
         token.setUser(user);
         token.setTokenHash(hash(raw));
-        String agent = request.getHeader("User-Agent");
-        token.setUserAgent(agent);
-        token.setDeviceName(StringUtils.hasText(agent) ? agent.substring(0, Math.min(agent.length(), 255)) : "Unknown device");
-        String address = request.getRemoteAddr();
-        token.setIpAddress(address == null ? null : address.substring(0, Math.min(address.length(), 45)));
         token.setCreatedAt(now);
         token.setExpiresAt(now.plus(properties.getLifetime()));
         tokens.save(token);
@@ -60,7 +54,6 @@ public class RefreshTokenService {
     @Transactional
     public String refresh(String raw) {
         RefreshToken token = requireActive(raw);
-        token.setLastUsedAt(Instant.now());
         return jwtService.generateToken(token.getUser());
     }
 

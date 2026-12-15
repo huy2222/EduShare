@@ -2,7 +2,6 @@ package org.example.edushare.feature.aimoderation.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import org.example.edushare.feature.aimoderation.config.ModerationSettings;
 import org.example.edushare.feature.aimoderation.entity.ModerationRisk;
 import org.example.edushare.feature.aimoderation.entity.ModerationStatus;
@@ -75,9 +74,6 @@ public class ModerationJobStore {
         report.setProcessingMillis(millis);
         report.setClaimedAt(null);
         report.setErrorMessage(null);
-        report.setScopeJson(mapper.writeValueAsString(outcome.documents().stream().map(item -> Map.of(
-                "documentVersionId", item.documentVersionId(), "sentToProvider", item.sent(),
-                "status", item.status().name())).toList()));
         reports.save(report);
         documents.deleteByReportId(id);
         for (DocumentOutcome item : outcome.documents()) {

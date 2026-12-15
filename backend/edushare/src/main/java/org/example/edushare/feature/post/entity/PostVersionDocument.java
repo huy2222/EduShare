@@ -68,9 +68,6 @@ public class PostVersionDocument {
     @JoinColumn(name = "document_version_id")
     private DocumentVersion documentVersion;
 
-    @Column(name = "document_version_lock_version")
-    private Long documentVersionLockVersion;
-
     @Column(name = "document_snapshot_hash", length = 64)
     private String documentSnapshotHash;
 

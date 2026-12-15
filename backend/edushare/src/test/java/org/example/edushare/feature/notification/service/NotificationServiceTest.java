@@ -96,6 +96,8 @@ class NotificationServiceTest {
         assertThat(saved.getValue().getMessage()).contains("Đề thi Java");
         assertThat(saved.getValue().getMessage()).contains("Sai nội dung");
         assertThat(saved.getValue().getRecipient()).isSameAs(owner);
+        assertThat(saved.getValue().getTargetType()).isEqualTo("DOCUMENT");
+        assertThat(saved.getValue().getTargetId()).isEqualTo("document-id");
         verify(socket, never()).send(any(), any());
 
         TransactionSynchronizationManager.getSynchronizations()
@@ -113,7 +115,8 @@ class NotificationServiceTest {
         ArgumentCaptor<Notification> saved = ArgumentCaptor.forClass(Notification.class);
         verify(notifications).save(saved.capture());
         assertThat(saved.getValue().getType()).isEqualTo(NotificationType.POST_REJECTED);
-        assertThat(saved.getValue().getPostId()).isEqualTo("post-id");
+        assertThat(saved.getValue().getTargetType()).isEqualTo("POST");
+        assertThat(saved.getValue().getTargetId()).isEqualTo("post-id");
         assertThat(saved.getValue().getMessage()).contains("Tài liệu sai", "Nội dung không phù hợp");
         assertThat(saved.getValue().getRecipient()).isSameAs(owner);
     }

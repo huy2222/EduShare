@@ -78,6 +78,43 @@ class NotificationPersistenceTest {
                 .isEqualTo(type);
     }
 
+    @Test
+    void normalizedTargetsSurviveRoundTripAndKeepLegacyResponseLinks() {
+        notifications.save(Notification.builder().recipient(owner)
+                .type(NotificationType.DOCUMENT_APPROVED).title("Document").message("Document")
+                .targetType("DOCUMENT").targetId("document-id").build());
+        notifications.save(Notification.builder().recipient(owner)
+                .type(NotificationType.POST_APPROVED).title("Post").message("Post")
+                .targetType("POST").targetId("post-id").build());
+        notifications.save(Notification.builder().recipient(owner)
+                .type(NotificationType.FRIEND_REQUEST_ACCEPTED).title("Friend").message("Friend")
+                .actorId(other.getId()).targetType("USER").targetId(other.getId()).build());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(service.getMine()).hasSize(3).allSatisfy(item -> {
+            switch (item.targetType()) {
+                case "DOCUMENT" -> {
+                    assertThat(item.targetId()).isEqualTo("document-id");
+                    assertThat(item.documentId()).isEqualTo("document-id");
+                    assertThat(item.postId()).isNull();
+                }
+                case "POST" -> {
+                    assertThat(item.targetId()).isEqualTo("post-id");
+                    assertThat(item.postId()).isEqualTo("post-id");
+                    assertThat(item.documentId()).isNull();
+                }
+                case "USER" -> {
+                    assertThat(item.targetId()).isEqualTo(other.getId());
+                    assertThat(item.actorId()).isEqualTo(other.getId());
+                    assertThat(item.documentId()).isNull();
+                    assertThat(item.postId()).isNull();
+                }
+                default -> throw new AssertionError("Unexpected notification target");
+            }
+        });
+    }
+
     private Notification save(User recipient, String title) {
         return notifications.save(Notification.builder()
                 .recipient(recipient)

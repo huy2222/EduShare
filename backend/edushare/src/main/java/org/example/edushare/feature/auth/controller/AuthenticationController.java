@@ -60,10 +60,10 @@ public class AuthenticationController {
     @PostMapping("/token")
     ApiResponse<LoginResponse> authenticate(
             @Valid @RequestBody LoginRequest request,
-            HttpServletRequest servletRequest, HttpServletResponse response) {
+            HttpServletResponse response) {
         var result = authenticationService.authenticate(request);
         result.setAccessExpiresAt(jwtService.verifyAndRead(result.getToken()).expiresAt());
-        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
+        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken()));
         jwtCookieService.set(response, result.getToken());
         return ApiResponse.<LoginResponse>builder().result(result).build();
     }
@@ -122,7 +122,7 @@ public class AuthenticationController {
     @PostMapping("/google")
     public ApiResponse<AuthenticationResponse> authenticateWithGoogle(
             @Valid @RequestBody GoogleLoginRequest request,
-            HttpServletRequest servletRequest, HttpServletResponse response) {
+            HttpServletResponse response) {
         AuthenticationResponse result = googleAuthenticationService.authenticate(request.idToken());
         if (result.isAccountLinkRequired()) {
             return ApiResponse.<AuthenticationResponse>builder()
@@ -131,7 +131,7 @@ public class AuthenticationController {
                     .result(result)
                     .build();
         }
-        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
+        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken()));
         jwtCookieService.set(response, result.getToken());
         result.setAccessExpiresAt(jwtService.verifyAndRead(result.getToken()).expiresAt());
         return ApiResponse.<AuthenticationResponse>builder().result(result).build();
@@ -140,9 +140,9 @@ public class AuthenticationController {
     @PostMapping("/google/link")
     public ApiResponse<AuthenticationResponse> linkGoogleAccount(
             @Valid @RequestBody GoogleLinkRequest request,
-            HttpServletRequest servletRequest, HttpServletResponse response) {
+            HttpServletResponse response) {
         AuthenticationResponse result = accountLinkService.linkGoogle(request);
-        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken(), servletRequest));
+        refreshTokenCookieService.set(response, refreshTokenService.issueForAccessToken(result.getToken()));
         jwtCookieService.set(response, result.getToken());
         result.setAccessExpiresAt(jwtService.verifyAndRead(result.getToken()).expiresAt());
         return ApiResponse.<AuthenticationResponse>builder()
