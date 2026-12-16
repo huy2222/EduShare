@@ -1,0 +1,116 @@
+name: EduShare CI
+
+on:
+  push:
+    branches: [dev, main, chore/setup-ci-cd]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A PR tests its merge ref. Keep it separate from branch and manual runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend/edushare
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21 and Maven cache
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            backend/edushare/pom.xml
+            backend/edushare/.mvn/wrapper/maven-wrapper.properties
+
+      - name: Build, test and verify
+        id: verify
+        # Bash pipefail preserves Maven's status. Keep Spring logs and test data private.
+        run: |
+          sh ./mvnw -B -ntp clean verify 2>&1 |
+            awk '/^\[INFO\] (--- |Tests run: |BUILD |Total time: )/ {print}'
+
+      - name: Prepare Surefire reports and summarize tests and coverage
+        if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/ci_reports.py" backend
+
+      - name: Upload Surefire and JaCoCo reports
+        if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-reports-${{ github.run_attempt }}
+          # JaCoCo's annotated source pages include Java source literals.
+          path: |
+            backend/edushare/target/ci-reports/TEST-*.xml
+            backend/edushare/target/site/jacoco/
+            !backend/edushare/target/site/jacoco/**/*.java.html
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontend:
+    name: Frontend CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22.21.1 and npm cache
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.21.1'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Verify Node.js and npm versions
+        run: |
+          node --version
+          npm --version
+          test "$(node --version)" = v22.21.1
+          test "$(npm --version)" = 10.9.4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Run Vitest with JUnit output
+        id: vitest
+        run: npm test -- --reporter=junit --outputFile=vitest.xml
+
+      - name: Prepare Vitest report and summarize tests
+        if: ${{ !cancelled() && steps.vitest.outcome != 'skipped' }}
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/ci_reports.py" frontend
+
+      - name: Upload Vitest report
+        if: ${{ !cancelled() && steps.vitest.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-reports-${{ github.run_attempt }}
+          path: frontend/ci-reports/vitest.xml
+          if-no-files-found: warn
+          retention-days: 14
