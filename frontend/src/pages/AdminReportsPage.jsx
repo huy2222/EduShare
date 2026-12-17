@@ -145,15 +145,16 @@ export default function AdminReportsPage({ currentUser }) {
     }
   }, [page, query, statusFilter, typeFilter, reasonFilter, reload])
 
+  const previewId = detail?.targetType === 'DOCUMENT' && detail.document?.previewAvailable ? detail.id : null
   useEffect(() => {
-    if (!detail || detail.targetType !== 'DOCUMENT' || !detail.document?.previewAvailable) {
+    if (previewId == null) {
       setPreviewState({ status: 'idle', url: '', error: '' })
       return undefined
     }
     let active = true
     let objectUrl = ''
     setPreviewState({ status: 'loading', url: '', error: '' })
-    getAdminReportPreview(detail.id)
+    getAdminReportPreview(previewId)
       .then((blob) => {
         if (!active) return
         if (!blob || !blob.size) {
@@ -176,7 +177,7 @@ export default function AdminReportsPage({ currentUser }) {
       active = false
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [detail?.id, detail?.targetType, detail?.document?.previewAvailable])
+  }, [previewId])
 
   const openDetail = async (item) => {
     setBusy('Đang mở chi tiết báo cáo…')

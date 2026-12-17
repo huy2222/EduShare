@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import { getAcademicCatalog } from '../services/academicApi'
 import { uploadDocument } from '../services/documentApi'
@@ -65,11 +65,6 @@ export function ProfileIcon({ name, size = 20 }) {
       {paths[name]}
     </svg>
   )
-}
-
-function getInitials(fullName = '') {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean)
-  return (parts.length ? `${parts[0][0]}${parts.length > 1 ? parts.at(-1)[0] : ''}` : 'ES').toUpperCase()
 }
 
 export function ProfileShell({ authenticated, currentUser, onLogout, children }) {
@@ -256,16 +251,14 @@ export function MyPostDetailPage({ authenticated = false, onLogout = () => {} })
   const [saveError, setSaveError] = useState('')
   const [saveMessage, setSaveMessage] = useState('')
 
-  const loadDetail = () => {
+  useEffect(() => {
     setError('')
     let active = true
     getMyPostDetail(id)
       .then((response) => active && setDetail(response.result))
       .catch((requestError) => active && setError(requestError.message || 'Không thể tải chi tiết bài viết.'))
     return () => { active = false }
-  }
-
-  useEffect(() => loadDetail(), [id])
+  }, [id])
 
   const startEditing = () => {
     setEditContent(detail?.content || '')

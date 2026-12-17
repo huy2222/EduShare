@@ -174,6 +174,7 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
     setAcademicCatalog([])
     setCatalogLoading(true)
     setCatalogError('')
+    const urls = previewUrls.current
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const handleKeyDown = (event) => {
@@ -183,8 +184,8 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
     return () => {
       document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKeyDown)
-      previewUrls.current.forEach((url) => URL.revokeObjectURL?.(url))
-      previewUrls.current.clear()
+      urls.forEach((url) => URL.revokeObjectURL?.(url))
+      urls.clear()
     }
   }, [mode, onClose])
 
@@ -267,11 +268,11 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
         question: question.trim(),
         visibility,
         images: images.map((image) => ({ ...image, uploadReference: uploadedImageRefs[image.id] })),
-        documents: attachedDocuments.map(({ file, collapsed: isCollapsed, ...details }) => ({
-          ...details,
-          file,
-          fileName: file.name,
-        })),
+        documents: attachedDocuments.map((document) => {
+          const details = { ...document }
+          delete details.collapsed
+          return { ...details, fileName: document.file.name }
+        }),
       })
       onClose()
     } catch (error) {

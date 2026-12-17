@@ -32,7 +32,7 @@ const findingCategories = {
 
 function findingCategoryLabel(category) {
   const code = String(category || '').trim().toUpperCase().replace(/[\s-]+/g, '_')
-  return findingCategories[code] || (/[^\x00-\x7F]/.test(String(category)) ? category : 'Vấn đề cần xem')
+  return findingCategories[code] || (/\P{ASCII}/u.test(String(category)) ? category : 'Vấn đề cần xem')
 }
 
 function Findings({ items = [], previewUrl }) {

@@ -46,16 +46,18 @@ class AdminServiceTest {
     @Test
     void developmentAdminIsCreatedOnceWithEncodedPassword() {
         var encoder = new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder();
-        var initializer = new org.example.edushare.config.DevelopmentAdminInitializer(users, roles, providers, encoder);
+        String email = "developer@example.test";
+        String initialPassword = java.util.UUID.randomUUID().toString();
+        var initializer = new org.example.edushare.config.DevelopmentAdminInitializer(users, roles, providers, encoder, email, initialPassword);
         initializer.run(null);
-        User admin = users.findByEmail("admin").orElseThrow();
-        assertThat(encoder.matches("admin123", admin.getPassword())).isTrue();
+        User admin = users.findByEmail(email).orElseThrow();
+        assertThat(encoder.matches(initialPassword, admin.getPassword())).isTrue();
         assertThat(admin.getRoles()).extracting(Role::getName).contains("ADMIN");
         assertThat(admin.getStatus()).isEqualTo(UserStatus.ACTIVE);
-        String password = encoder.encode("changed-password");
+        String password = encoder.encode(java.util.UUID.randomUUID().toString());
         admin.setPassword(password);
         initializer.run(null);
-        assertThat(users.findByEmail("admin").orElseThrow().getPassword()).isEqualTo(password);
+        assertThat(users.findByEmail(email).orElseThrow().getPassword()).isEqualTo(password);
     }
 
     private User createUser(String email) {

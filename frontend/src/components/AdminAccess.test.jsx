@@ -107,6 +107,35 @@ it('saves one atomic permission set and preserves permissions outside the curren
   )
 })
 
+it('toggles only visible available group permissions and preserves the rest', async () => {
+  api.listManagedPermissions.mockResolvedValue({
+    result: [...permissions, { code: 'LOCKED', name: 'Giới hạn', group: 'Người dùng', available: false }],
+  })
+  render(<AdminAccess renderUsers={() => null} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Điều chỉnh quyền' }))
+  const search = await screen.findByLabelText('Tìm quyền')
+  const checkbox = (name) => screen.getByRole('checkbox', { name })
+  const toggle = () => fireEvent.click(screen.getAllByRole('button', { name: 'Chọn / bỏ cả nhóm' })[0])
+  fireEvent.click(checkbox(/Xem người dùng/))
+  toggle()
+  expect(checkbox(/Xem người dùng/)).toBeChecked()
+  expect(checkbox(/Khoá tài khoản/)).toBeChecked()
+  expect(checkbox(/Giới hạn/)).not.toBeChecked()
+  expect(checkbox(/Xem danh mục/)).toBeChecked()
+
+  fireEvent.change(search, { target: { value: 'USER_BAN' } })
+  toggle()
+  fireEvent.change(search, { target: { value: '' } })
+  expect(checkbox(/Khoá tài khoản/)).not.toBeChecked()
+  expect(checkbox(/Xem người dùng/)).toBeChecked()
+  expect(checkbox(/Xem danh mục/)).toBeChecked()
+  toggle()
+  toggle()
+  expect(checkbox(/Xem người dùng/)).not.toBeChecked()
+  expect(checkbox(/Khoá tài khoản/)).not.toBeChecked()
+  expect(checkbox(/Xem danh mục/)).toBeChecked()
+})
+
 it('protects ADMIN controls and displays backend delete conflicts', async () => {
   api.listManagedRoles.mockResolvedValue({
     result: {

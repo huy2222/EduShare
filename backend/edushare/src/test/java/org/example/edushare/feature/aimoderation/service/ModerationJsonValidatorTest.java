@@ -2,7 +2,6 @@ package org.example.edushare.feature.aimoderation.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import java.util.List;
 import org.example.edushare.feature.aimoderation.entity.ModerationCheck;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;

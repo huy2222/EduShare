@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import UserAvatar from './UserAvatar'
 import ReportModal from './ReportModal'
@@ -422,8 +422,10 @@ export default function PostComments({ postId, authenticated = false, onNotify, 
     }
   }
 
+  // Parent callbacks can change when we publish a new comment count.
+  const loadFirstPage = useEffectEvent(() => loadRootComments(0, false))
   useEffect(() => {
-    loadRootComments(0, false)
+    loadFirstPage()
   }, [postId])
 
   return (

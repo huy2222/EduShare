@@ -1,4 +1,3 @@
-import React from 'react'
 import brandMark from '../assets/brand-mark.svg'
 
 export default function BrandMark() {

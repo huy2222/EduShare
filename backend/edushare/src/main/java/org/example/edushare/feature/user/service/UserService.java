@@ -9,21 +9,15 @@ import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.feature.auth.entity.Role;
 import org.example.edushare.feature.auth.repository.RoleRepository;
 import org.example.edushare.feature.user.ProfileUrls;
-import org.example.edushare.feature.user.dto.request.UserCreationRequest;
 import org.example.edushare.feature.user.dto.response.UserResponse;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.mapper.UserMapper;
 import org.example.edushare.feature.user.repository.UserRepository;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.access.prepost.PostAuthorize;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 

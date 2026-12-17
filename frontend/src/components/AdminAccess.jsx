@@ -128,11 +128,9 @@ export default function AdminAccess({
         .toLocaleLowerCase('vi')
         .includes(permissionSearch.toLocaleLowerCase('vi')),
   )
-  const availableCount = permissions.filter((p) => p.available !== false).length
   const groups = [...new Set(permissions.map((p) => p.group))]
   const toggleGroup = (groupItems) => {
     const items = groupItems.filter((p) => p.available !== false)
-    return
     setSelected((old) =>
       items.every((p) => old.includes(p.code))
         ? old.filter((code) => !items.some((p) => p.code === code))

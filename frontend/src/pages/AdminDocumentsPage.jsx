@@ -193,19 +193,18 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
     };
   }, [detail]);
 
+  const detailId = detail?.id;
+  const needsPreviewRefresh = detail?.type !== "pdf" &&
+    ["PENDING", "CONVERTING"].includes(detail?.previewStatus);
   useEffect(() => {
-    if (
-      !detail ||
-      detail.type === "pdf" ||
-      !["PENDING", "CONVERTING"].includes(detail.previewStatus)
-    ) {
+    if (detailId == null || !needsPreviewRefresh) {
       return undefined;
     }
 
     let active = true;
     const refreshDetail = async () => {
       try {
-        const response = await getModerationDocument(detail.id);
+        const response = await getModerationDocument(detailId);
         if (!active) return;
         const nextDetail = normalizeModerationDocument(response.result);
         setDetail((current) =>
@@ -224,7 +223,7 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
       active = false;
       window.clearInterval(intervalId);
     };
-  }, [detail?.id, detail?.type, detail?.previewStatus]);
+  }, [detailId, needsPreviewRefresh]);
 
   useEffect(() => {
     if (reviewId) return undefined;

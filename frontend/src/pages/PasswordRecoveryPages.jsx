@@ -115,7 +115,7 @@ export function ForgotPasswordPage({ authenticated = false, currentUser, onLogou
   )
 }
 
-export function PasswordResetOtpPage({ authenticated = false, onLogout = () => {} }) {
+export function PasswordResetOtpPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const email = new URLSearchParams(location.search).get('email') || ''

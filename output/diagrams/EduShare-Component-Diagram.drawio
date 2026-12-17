@@ -1,0 +1,1329 @@
+<mxfile host="65bd71144e">
+    <diagram name="Các thành phần của EduShare" id="edushare-components">
+        <mxGraphModel dx="1510" dy="826" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="2240" pageHeight="1470" background="#ffffff" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="web" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2.5;" value="" vertex="1">
+                    <mxGeometry height="114" width="1448" x="396" y="36" as="geometry"/>
+                </mxCell>
+                <mxCell id="web-uml-0" connectable="0" parent="web" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="1393" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="web-uml-1" connectable="0" parent="web" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="1386" y="25" as="geometry"/>
+                </mxCell>
+                <mxCell id="web-uml-2" connectable="0" parent="web" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="1386" y="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="web-t36" connectable="0" parent="web" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=32;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="EduShare Web" vertex="1">
+                    <mxGeometry height="41.36" width="235" x="606.5" y="15.32" as="geometry"/>
+                </mxCell>
+                <mxCell id="web-t80" connectable="0" parent="web" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=23;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="React  •  React Router  •  Dịch vụ gọi API và kết nối thời gian thực" vertex="1">
+                    <mxGeometry height="30.29" width="679" x="384.5" y="64.855" as="geometry"/>
+                </mxCell>
+                <mxCell id="backend" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2.6;" value="" vertex="1">
+                    <mxGeometry height="1102" width="1448" x="396" y="275" as="geometry"/>
+                </mxCell>
+                <mxCell id="backend-uml-0" connectable="0" parent="backend" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="1393" y="22" as="geometry"/>
+                </mxCell>
+                <mxCell id="backend-uml-1" connectable="0" parent="backend" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="1386" y="28" as="geometry"/>
+                </mxCell>
+                <mxCell id="backend-uml-2" connectable="0" parent="backend" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="1386" y="43" as="geometry"/>
+                </mxCell>
+                <mxCell id="backend-t36" connectable="0" parent="backend" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=31;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="EduShare Backend" vertex="1">
+                    <mxGeometry height="40.13" width="290" x="579" y="15.935000000000002" as="geometry"/>
+                </mxCell>
+                <mxCell id="backend-t76" connectable="0" parent="backend" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=21;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Spring Boot  •  12 thành phần nghiệp vụ" vertex="1">
+                    <mxGeometry height="27.83" width="389" x="529.5" y="62.08499999999998" as="geometry"/>
+                </mxCell>
+                <mxCell id="api" parent="backend" style="ellipse;perimeter=ellipsePerimeter;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="24" width="24" x="222" y="-72" as="geometry"/>
+                </mxCell>
+                <mxCell id="api-stem" connectable="0" parent="backend" style="shape=line;strokeWidth=1.3;strokeColor=#000000;direction=south;" value="" vertex="1">
+                    <mxGeometry height="48" width="2" x="233" y="-48" as="geometry"/>
+                </mxCell>
+                <mxCell id="api-name" connectable="0" parent="backend" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=24;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="REST API" vertex="1">
+                    <mxGeometry height="31.52" width="119" x="82.5" y="-75.75999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="ws" parent="backend" style="ellipse;perimeter=ellipsePerimeter;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="24" width="24" x="1202" y="-72" as="geometry"/>
+                </mxCell>
+                <mxCell id="ws-stem" connectable="0" parent="backend" style="shape=line;strokeWidth=1.3;strokeColor=#000000;direction=south;" value="" vertex="1">
+                    <mxGeometry height="48" width="2" x="1213" y="-48" as="geometry"/>
+                </mxCell>
+                <mxCell id="ws-name" connectable="0" parent="backend" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=24;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="WebSocket" vertex="1">
+                    <mxGeometry height="31.52" width="137" x="1250.5" y="-75.75999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="52" y="111" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth-uml-0" connectable="0" parent="auth" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth-uml-1" connectable="0" parent="auth" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth-uml-2" connectable="0" parent="auth" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth-t31" connectable="0" parent="auth" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Xác thực" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="118" x="123" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth-t66" connectable="0" parent="auth" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.auth" vertex="1">
+                    <mxGeometry height="26.6" width="116" x="124" y="52.69999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="auth-t101" connectable="0" parent="auth" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Đăng nhập, OTP và cấp token" vertex="1">
+                    <mxGeometry height="26.6" width="278" x="43" y="87.69999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="542" y="111" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-uml-0" connectable="0" parent="admin" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-uml-1" connectable="0" parent="admin" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-uml-2" connectable="0" parent="admin" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-t31" connectable="0" parent="admin" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Quản trị" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="107" x="128.5" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-t66" connectable="0" parent="admin" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.admin" vertex="1">
+                    <mxGeometry height="26.6" width="131" x="116.5" y="52.69999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin-t101" connectable="0" parent="admin" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Tài khoản, vai trò và thống kê" vertex="1">
+                    <mxGeometry height="26.6" width="272" x="46" y="87.69999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="academic" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="1032" y="111" as="geometry"/>
+                </mxCell>
+                <mxCell id="academic-uml-0" connectable="0" parent="academic" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="academic-uml-1" connectable="0" parent="academic" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="academic-uml-2" connectable="0" parent="academic" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="academic-t31" connectable="0" parent="academic" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Học vụ" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="94" x="135" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="academic-t66" connectable="0" parent="academic" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.academic" vertex="1">
+                    <mxGeometry height="26.6" width="162" x="101" y="52.69999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="academic-t101" connectable="0" parent="academic" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Khoa, ngành và môn học" vertex="1">
+                    <mxGeometry height="26.6" width="231" x="66.5" y="87.69999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="notification" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="52" y="311" as="geometry"/>
+                </mxCell>
+                <mxCell id="notification-uml-0" connectable="0" parent="notification" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="notification-uml-1" connectable="0" parent="notification" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="notification-uml-2" connectable="0" parent="notification" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="notification-t31" connectable="0" parent="notification" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Thông báo" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="141" x="111.5" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="notification-t66" connectable="0" parent="notification" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.notification" vertex="1">
+                    <mxGeometry height="26.6" width="172" x="96" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="notification-t101" connectable="0" parent="notification" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Thông báo trực tuyến và email" vertex="1">
+                    <mxGeometry height="26.6" width="280" x="42" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="user" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="542" y="311" as="geometry"/>
+                </mxCell>
+                <mxCell id="user-uml-0" connectable="0" parent="user" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="user-uml-1" connectable="0" parent="user" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="user-uml-2" connectable="0" parent="user" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="user-t31" connectable="0" parent="user" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Người dùng" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="158" x="103" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="user-t66" connectable="0" parent="user" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.user" vertex="1">
+                    <mxGeometry height="26.6" width="116" x="124" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="user-t101" connectable="0" parent="user" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Hồ sơ, ảnh đại diện và ảnh bìa" vertex="1">
+                    <mxGeometry height="26.6" width="282" x="41" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="document" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="1032" y="311" as="geometry"/>
+                </mxCell>
+                <mxCell id="document-uml-0" connectable="0" parent="document" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="document-uml-1" connectable="0" parent="document" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="document-uml-2" connectable="0" parent="document" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="document-t31" connectable="0" parent="document" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Tài liệu" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="96" x="134" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="document-t66" connectable="0" parent="document" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.document" vertex="1">
+                    <mxGeometry height="26.6" width="165" x="99.5" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="document-t101" connectable="0" parent="document" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Phiên bản, quét tệp và duyệt" vertex="1">
+                    <mxGeometry height="26.6" width="264" x="50" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="social" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="52" y="511" as="geometry"/>
+                </mxCell>
+                <mxCell id="social-uml-0" connectable="0" parent="social" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="social-uml-1" connectable="0" parent="social" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="social-uml-2" connectable="0" parent="social" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="social-t31" connectable="0" parent="social" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Quan hệ xã hội" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="192" x="86" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="social-t66" connectable="0" parent="social" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.social" vertex="1">
+                    <mxGeometry height="26.6" width="127" x="118.5" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="social-t101" connectable="0" parent="social" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Kết bạn, chặn và xem hồ sơ" vertex="1">
+                    <mxGeometry height="26.6" width="260" x="52" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="post" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="542" y="511" as="geometry"/>
+                </mxCell>
+                <mxCell id="post-uml-0" connectable="0" parent="post" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="post-uml-1" connectable="0" parent="post" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="post-uml-2" connectable="0" parent="post" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="post-t31" connectable="0" parent="post" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Bài viết" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="99" x="132.5" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="post-t66" connectable="0" parent="post" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.post" vertex="1">
+                    <mxGeometry height="26.6" width="115" x="124.5" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="post-t101" connectable="0" parent="post" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Nội dung, bình luận và tương tác" vertex="1">
+                    <mxGeometry height="26.6" width="301" x="31.5" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="aimoderation" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="1032" y="511" as="geometry"/>
+                </mxCell>
+                <mxCell id="aimoderation-uml-0" connectable="0" parent="aimoderation" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="aimoderation-uml-1" connectable="0" parent="aimoderation" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="aimoderation-uml-2" connectable="0" parent="aimoderation" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="aimoderation-t31" connectable="0" parent="aimoderation" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Hỗ trợ duyệt AI" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="196" x="84" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="aimoderation-t66" connectable="0" parent="aimoderation" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.aimoderation" vertex="1">
+                    <mxGeometry height="26.6" width="192" x="86" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="aimoderation-t101" connectable="0" parent="aimoderation" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Phân tích và đánh giá rủi ro" vertex="1">
+                    <mxGeometry height="26.6" width="254" x="55" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="chat" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="52" y="711" as="geometry"/>
+                </mxCell>
+                <mxCell id="chat-uml-0" connectable="0" parent="chat" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="chat-uml-1" connectable="0" parent="chat" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="chat-uml-2" connectable="0" parent="chat" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="chat-t31" connectable="0" parent="chat" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Nhắn tin" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="112" x="126" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="chat-t66" connectable="0" parent="chat" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.chat" vertex="1">
+                    <mxGeometry height="26.6" width="115" x="124.5" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="chat-t101" connectable="0" parent="chat" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Hội thoại và chia sẻ nội dung" vertex="1">
+                    <mxGeometry height="26.6" width="264" x="50" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="quiz" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="542" y="711" as="geometry"/>
+                </mxCell>
+                <mxCell id="quiz-uml-0" connectable="0" parent="quiz" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="quiz-uml-1" connectable="0" parent="quiz" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="quiz-uml-2" connectable="0" parent="quiz" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="quiz-t31" connectable="0" parent="quiz" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Trắc nghiệm" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="161" x="101.5" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="quiz-t66" connectable="0" parent="quiz" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.quiz" vertex="1">
+                    <mxGeometry height="26.6" width="113" x="125.5" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="quiz-t101" connectable="0" parent="quiz" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Đề thi, câu hỏi và lần làm bài" vertex="1">
+                    <mxGeometry height="26.6" width="265" x="49.5" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="report" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="364" x="1032" y="711" as="geometry"/>
+                </mxCell>
+                <mxCell id="report-uml-0" connectable="0" parent="report" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="317" y="13" as="geometry"/>
+                </mxCell>
+                <mxCell id="report-uml-1" connectable="0" parent="report" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="19" as="geometry"/>
+                </mxCell>
+                <mxCell id="report-uml-2" connectable="0" parent="report" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="310" y="34" as="geometry"/>
+                </mxCell>
+                <mxCell id="report-t31" connectable="0" parent="report" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Báo cáo vi phạm" vertex="1">
+                    <mxGeometry height="33.980000000000004" width="212" x="76" y="14.009999999999991" as="geometry"/>
+                </mxCell>
+                <mxCell id="report-t66" connectable="0" parent="report" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="feature.report" vertex="1">
+                    <mxGeometry height="26.6" width="130" x="117" y="52.700000000000045" as="geometry"/>
+                </mxCell>
+                <mxCell id="report-t101" connectable="0" parent="report" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Tiếp nhận và xử lý báo cáo" vertex="1">
+                    <mxGeometry height="26.6" width="249" x="57.5" y="87.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="storage" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="592" x="52" y="929" as="geometry"/>
+                </mxCell>
+                <mxCell id="storage-uml-0" connectable="0" parent="storage" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="544" y="14" as="geometry"/>
+                </mxCell>
+                <mxCell id="storage-uml-1" connectable="0" parent="storage" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="537" y="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="storage-uml-2" connectable="0" parent="storage" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="537" y="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="storage-t40" connectable="0" parent="storage" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=27;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Lưu trữ tệp dùng chung" vertex="1">
+                    <mxGeometry height="35.21" width="326" x="133" y="22.394999999999982" as="geometry"/>
+                </mxCell>
+                <mxCell id="storage-t86" connectable="0" parent="storage" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=21;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="R2StorageService  •  Tài liệu, bản xem trước và ảnh" vertex="1">
+                    <mxGeometry height="27.83" width="507" x="42.5" y="72.08500000000004" as="geometry"/>
+                </mxCell>
+                <mxCell id="jpa" parent="backend" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="592" x="804" y="929" as="geometry"/>
+                </mxCell>
+                <mxCell id="jpa-uml-0" connectable="0" parent="jpa" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="34" width="29" x="544" y="14" as="geometry"/>
+                </mxCell>
+                <mxCell id="jpa-uml-1" connectable="0" parent="jpa" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="537" y="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="jpa-uml-2" connectable="0" parent="jpa" style="rounded=0;strokeColor=#000000;fillColor=#ffffff;strokeWidth=1.8;resizable=0;movable=0;" value="" vertex="1">
+                    <mxGeometry height="7" width="14" x="537" y="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="jpa-t40" connectable="0" parent="jpa" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=27;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Truy cập dữ liệu" vertex="1">
+                    <mxGeometry height="35.21" width="224" x="184" y="22.394999999999982" as="geometry"/>
+                </mxCell>
+                <mxCell id="jpa-t86" connectable="0" parent="jpa" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=21;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Repository của từng phân hệ  •  Spring Data JPA" vertex="1">
+                    <mxGeometry height="27.83" width="475" x="58.5" y="72.08500000000004" as="geometry"/>
+                </mxCell>
+                <object label="" tooltip="AdminService và ManagedRoleService sử dụng vai trò và quyền của auth.&#xa;AdminService → RefreshTokenService&#xa;AdminService → RoleRepository&#xa;ManagedRoleService → PermissionRepository&#xa;ManagedRoleService → RoleRepository" id="uses-admin-auth">
+                    <mxCell edge="1" parent="backend" source="admin" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=1.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="auth">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Quản trị danh mục học thuật qua các repository của academic.&#xa;AdminCatalogQueryService → FacultyRepository&#xa;AdminCatalogQueryService → MajorRepository&#xa;AdminCatalogQueryService → SubjectRepository&#xa;AdminService → FacultyRepository&#xa;AdminService → MajorRepository&#xa;AdminService → SubjectRepository" id="uses-admin-academic">
+                    <mxCell edge="1" parent="backend" source="admin" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=0.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="academic">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Truy vấn và quản lý tài khoản qua UserRepository.&#xa;AdminService → UserRepository&#xa;ManagedRoleService → UserRepository" id="uses-admin-user">
+                    <mxCell edge="1" parent="backend" source="admin" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.5000000000;exitY=1.0000000000;exitPerimeter=0;entryX=0.5000000000;entryY=0.0000000000;entryPerimeter=0;" target="user">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="EmailVerificationService sử dụng EmailService để gửi OTP.&#xa;EmailVerificationService → EmailService" id="uses-auth-notification">
+                    <mxCell edge="1" parent="backend" source="auth" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.5000000000;exitY=1.0000000000;exitPerimeter=0;entryX=0.5000000000;entryY=0.0000000000;entryPerimeter=0;" target="notification">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Xác thực tài khoản qua UserRepository.&#xa;AccountLinkService → UserRepository&#xa;AuthenticationService → UserRepository&#xa;CurrentAccountService → UserRepository&#xa;EmailVerificationService → UserRepository&#xa;GoogleAccountService → UserRepository&#xa;RefreshTokenService → UserRepository&#xa;RoleService → UserRepository" id="uses-auth-user">
+                    <mxCell edge="1" parent="backend" source="auth" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.7460317460;exitPerimeter=0;entryX=0.0000000000;entryY=0.2857142857;entryPerimeter=0;" target="user">
+                        <mxGeometry relative="1" as="geometry">
+                            <Array as="points">
+                                <mxPoint x="478" y="205"/>
+                                <mxPoint x="478" y="347"/>
+                            </Array>
+                        </mxGeometry>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Tra cứu môn học, khoa và ngành.&#xa;DocumentService → FacultyRepository&#xa;DocumentService → MajorRepository&#xa;DocumentService → SubjectRepository&#xa;PublishedDocumentController → LibraryBrowseService" id="uses-document-academic">
+                    <mxCell edge="1" parent="backend" source="document" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.5000000000;exitY=0.0000000000;exitPerimeter=0;entryX=0.5000000000;entryY=1.0000000000;entryPerimeter=0;" target="academic">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Thông báo kết quả quét và quyết định kiểm duyệt qua NotificationService.&#xa;DocumentModerationService → NotificationService&#xa;DocumentVirusScanService → NotificationService" id="uses-document-notification">
+                    <mxCell edge="1" parent="backend" source="document" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.1428571429;exitY=1.0000000000;exitPerimeter=0;entryX=0.8324175824;entryY=1.0000000000;entryPerimeter=0;" target="notification">
+                        <mxGeometry relative="1" as="geometry">
+                            <Array as="points">
+                                <mxPoint x="1084" y="465"/>
+                                <mxPoint x="355" y="465"/>
+                            </Array>
+                        </mxGeometry>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="FriendshipService sử dụng NotificationService.&#xa;FriendshipService → NotificationService" id="uses-social-notification">
+                    <mxCell edge="1" parent="backend" source="social" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.5000000000;exitY=0.0000000000;exitPerimeter=0;entryX=0.5000000000;entryY=1.0000000000;entryPerimeter=0;" target="notification">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Kiểm tra quan hệ bạn bè bằng FriendshipService.&#xa;PostInteractionService → FriendshipService" id="uses-post-social">
+                    <mxCell edge="1" parent="backend" source="post" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.0000000000;exitY=0.2857142857;exitPerimeter=0;entryX=1.0000000000;entryY=0.2857142857;entryPerimeter=0;" target="social">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="SocialProfileService lấy bài đã công bố qua PostInteractionService.&#xa;SocialProfileService → PostInteractionService&#xa;SocialProfileService → PostRepository" id="uses-social-post">
+                    <mxCell edge="1" parent="backend" source="social" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.7301587302;exitPerimeter=0;entryX=0.0000000000;entryY=0.7301587302;entryPerimeter=0;" target="post">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Bài viết sử dụng DocumentModerationService và DocumentPreviewService cho tài liệu đính kèm.&#xa;PostModerationService → DocumentModerationRepository&#xa;PostModerationService → DocumentModerationService&#xa;PostModerationService → DocumentPreviewService&#xa;PostService → DocumentRepository" id="uses-post-document">
+                    <mxCell edge="1" parent="backend" source="post" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.8351648352;exitY=0.0000000000;exitPerimeter=0;entryX=0.3076923077;entryY=1.0000000000;entryPerimeter=0;" target="document">
+                        <mxGeometry relative="1" as="geometry">
+                            <Array as="points">
+                                <mxPoint x="846" y="489"/>
+                                <mxPoint x="1144" y="489"/>
+                            </Array>
+                        </mxGeometry>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="AdminPostController sử dụng ModerationAdminService.&#xa;AdminPostController → ModerationAdminService&#xa;PostModerationService → AiModerationReportRepository" id="uses-post-aimoderation">
+                    <mxCell edge="1" parent="backend" source="post" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.6507936508;exitPerimeter=0;entryX=0.0000000000;entryY=0.6507936508;entryPerimeter=0;" target="aimoderation">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Phân tích phiên bản tài liệu và bản xem trước qua DocumentPreviewService.&#xa;ModerationAdminService → DocumentRepository&#xa;ModerationJobDataService → DocumentVersionRepository&#xa;ModerationQueueService → DocumentVersionRepository&#xa;PdfPreparationService → DocumentPreviewService" id="uses-aimoderation-document">
+                    <mxCell edge="1" parent="backend" source="aimoderation" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.5000000000;exitY=0.0000000000;exitPerimeter=0;entryX=0.5000000000;entryY=1.0000000000;entryPerimeter=0;" target="document">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="DocumentModerationService tra cứu kết quả theo phiên bản qua AiModerationReportRepository.&#xa;DocumentModerationService → AiModerationReportRepository" id="uses-document-aimoderation">
+                    <mxCell edge="1" parent="backend" source="document" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.7527472527;exitY=1.0000000000;exitPerimeter=0;entryX=0.7527472527;entryY=0.0000000000;entryPerimeter=0;" target="aimoderation">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="PostInteractionService và PostModerationService dùng NotificationService.&#xa;PostInteractionService → NotificationService&#xa;PostModerationService → NotificationService" id="uses-post-notification">
+                    <mxCell edge="1" parent="backend" source="post" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.1703296703;exitY=0.0000000000;exitPerimeter=0;entryX=0.7005494505;entryY=1.0000000000;entryPerimeter=0;" target="notification">
+                        <mxGeometry relative="1" as="geometry">
+                            <Array as="points">
+                                <mxPoint x="604" y="486"/>
+                                <mxPoint x="307" y="486"/>
+                            </Array>
+                        </mxGeometry>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="ChatService kiểm tra quan hệ qua FriendshipService.&#xa;ChatService → FriendshipService" id="uses-chat-social">
+                    <mxCell edge="1" parent="backend" source="chat" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.5000000000;exitY=0.0000000000;exitPerimeter=0;entryX=0.5000000000;entryY=1.0000000000;entryPerimeter=0;" target="social">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Lấy bài trắc nghiệm được chia sẻ qua QuizRepository.&#xa;ChatService → QuizRepository" id="uses-chat-quiz">
+                    <mxCell edge="1" parent="backend" source="chat" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=0.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="quiz">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="ContentReportService sử dụng QuizSupport và QuizRepository.&#xa;ContentReportService → QuizRepository&#xa;ContentReportService → QuizSupport" id="uses-report-quiz">
+                    <mxCell edge="1" parent="backend" source="report" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=1.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="quiz">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Kiểm tra bài viết và bình luận bị báo cáo.&#xa;ContentReportService → PostCommentRepository&#xa;ContentReportService → PostModerationRepository&#xa;ContentReportService → PostRepository" id="uses-report-post">
+                    <mxCell edge="1" parent="backend" source="report" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.0000000000;exitY=0.2301587302;exitPerimeter=0;entryX=0.7884615385;entryY=1.0000000000;entryPerimeter=0;" target="post">
+                        <mxGeometry relative="1" as="geometry">
+                            <Array as="points">
+                                <mxPoint x="959" y="740"/>
+                                <mxPoint x="959" y="673"/>
+                                <mxPoint x="829" y="673"/>
+                            </Array>
+                        </mxGeometry>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="ChatService lưu ảnh đính kèm qua R2StorageService.&#xa;ChatService → R2StorageService" id="uses-chat-storage">
+                    <mxCell edge="1" parent="backend" source="chat" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.5000000000;exitY=1.0000000000;exitPerimeter=0;entryX=0.3074324324;entryY=0.0000000000;entryPerimeter=0;" target="storage">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="QuizService dùng R2StorageService cho ảnh trắc nghiệm.&#xa;QuizService → R2StorageService" id="uses-quiz-storage">
+                    <mxCell edge="1" parent="backend" source="quiz" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.1318681319;exitY=1.0000000000;exitPerimeter=0;entryX=0.9087837838;entryY=0.0000000000;entryPerimeter=0;" target="storage">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="QuizRepository, QuizAttemptRepository và các repository liên quan." id="uses-quiz-jpa">
+                    <mxCell edge="1" parent="backend" source="quiz" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.8736263736;exitY=1.0000000000;exitPerimeter=0;entryX=0.0945945946;entryY=0.0000000000;entryPerimeter=0;" target="jpa">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="ContentReportRepository và các repository nội dung." id="uses-report-jpa">
+                    <mxCell edge="1" parent="backend" source="report" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.5000000000;exitY=1.0000000000;exitPerimeter=0;entryX=0.6925675676;entryY=0.0000000000;entryPerimeter=0;" target="jpa">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Giao diện React sử dụng REST API của backend." id="uses-web-api">
+                    <mxCell edge="1" parent="1" source="web" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.1616022099;exitY=1.0000000000;exitPerimeter=0;entryX=0.5000000000;entryY=0.0000000000;entryPerimeter=0;" target="api">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Giao diện React sử dụng WebSocket của backend." id="uses-web-ws">
+                    <mxCell edge="1" parent="1" source="web" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.8383977901;exitY=1.0000000000;exitPerimeter=0;entryX=0.5000000000;entryY=0.0000000000;entryPerimeter=0;" target="ws">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="google" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="260" x="36" y="386" as="geometry"/>
+                </mxCell>
+                <mxCell id="google-t24" connectable="0" parent="google" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=19;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="«service»" vertex="1">
+                    <mxGeometry height="25.37" width="92" x="84" y="11.314999999999998" as="geometry"/>
+                </mxCell>
+                <mxCell id="google-t61" connectable="0" parent="google" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=25;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Google Identity" vertex="1">
+                    <mxGeometry height="32.75" width="188" x="36" y="44.625" as="geometry"/>
+                </mxCell>
+                <mxCell id="google-t98" connectable="0" parent="google" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Đăng nhập với Google" vertex="1">
+                    <mxGeometry height="26.6" width="208" x="26" y="84.69999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="mail" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="260" x="36" y="586" as="geometry"/>
+                </mxCell>
+                <mxCell id="mail-t24" connectable="0" parent="mail" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=19;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="«service»" vertex="1">
+                    <mxGeometry height="25.37" width="92" x="84" y="11.315000000000055" as="geometry"/>
+                </mxCell>
+                <mxCell id="mail-t61" connectable="0" parent="mail" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=25;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Máy chủ SMTP" vertex="1">
+                    <mxGeometry height="32.75" width="185" x="37.5" y="44.625" as="geometry"/>
+                </mxCell>
+                <mxCell id="mail-t98" connectable="0" parent="mail" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Email chứa mã OTP" vertex="1">
+                    <mxGeometry height="26.6" width="189" x="35.5" y="84.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="r2" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="260" x="36" y="1204" as="geometry"/>
+                </mxCell>
+                <mxCell id="r2-t24" connectable="0" parent="r2" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=19;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="«service»" vertex="1">
+                    <mxGeometry height="25.37" width="92" x="84" y="11.315000000000055" as="geometry"/>
+                </mxCell>
+                <mxCell id="r2-t61" connectable="0" parent="r2" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=25;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Cloudflare R2" vertex="1">
+                    <mxGeometry height="32.75" width="170" x="45" y="44.625" as="geometry"/>
+                </mxCell>
+                <mxCell id="r2-t98" connectable="0" parent="r2" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Lưu trữ đối tượng" vertex="1">
+                    <mxGeometry height="26.6" width="167" x="46.5" y="84.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="clam" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="260" x="1944" y="386" as="geometry"/>
+                </mxCell>
+                <mxCell id="clam-t24" connectable="0" parent="clam" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=19;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="«service»" vertex="1">
+                    <mxGeometry height="25.37" width="92" x="84" y="11.314999999999998" as="geometry"/>
+                </mxCell>
+                <mxCell id="clam-t61" connectable="0" parent="clam" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=25;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="ClamAV" vertex="1">
+                    <mxGeometry height="32.75" width="104" x="78" y="44.625" as="geometry"/>
+                </mxCell>
+                <mxCell id="clam-t98" connectable="0" parent="clam" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Quét mã độc" vertex="1">
+                    <mxGeometry height="26.6" width="124" x="68" y="84.69999999999999" as="geometry"/>
+                </mxCell>
+                <mxCell id="office" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="260" x="1944" y="586" as="geometry"/>
+                </mxCell>
+                <mxCell id="office-t24" connectable="0" parent="office" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=19;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="«service»" vertex="1">
+                    <mxGeometry height="25.37" width="92" x="84" y="11.315000000000055" as="geometry"/>
+                </mxCell>
+                <mxCell id="office-t61" connectable="0" parent="office" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=25;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Gotenberg" vertex="1">
+                    <mxGeometry height="32.75" width="133" x="63.5" y="44.625" as="geometry"/>
+                </mxCell>
+                <mxCell id="office-t98" connectable="0" parent="office" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Tạo bản xem trước PDF" vertex="1">
+                    <mxGeometry height="26.6" width="225" x="17.5" y="84.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="llm" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="260" x="1944" y="786" as="geometry"/>
+                </mxCell>
+                <mxCell id="llm-t24" connectable="0" parent="llm" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=19;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="«service»" vertex="1">
+                    <mxGeometry height="25.37" width="92" x="84" y="11.315000000000055" as="geometry"/>
+                </mxCell>
+                <mxCell id="llm-t61" connectable="0" parent="llm" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=25;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="OpenAI / Gemini" vertex="1">
+                    <mxGeometry height="32.75" width="201" x="29.5" y="44.625" as="geometry"/>
+                </mxCell>
+                <mxCell id="llm-t98" connectable="0" parent="llm" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Phân tích khi được bật" vertex="1">
+                    <mxGeometry height="26.6" width="211" x="24.5" y="84.70000000000005" as="geometry"/>
+                </mxCell>
+                <mxCell id="db" parent="1" style="rounded=0;container=1;collapsible=0;recursiveResize=0;shadow=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" value="" vertex="1">
+                    <mxGeometry height="126" width="260" x="1944" y="1204" as="geometry"/>
+                </mxCell>
+                <mxCell id="db-t24" connectable="0" parent="db" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=19;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="«database»" vertex="1">
+                    <mxGeometry height="25.37" width="111" x="74.5" y="11.315000000000055" as="geometry"/>
+                </mxCell>
+                <mxCell id="db-t61" connectable="0" parent="db" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=25;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="MySQL" vertex="1">
+                    <mxGeometry height="32.75" width="94" x="83" y="44.625" as="geometry"/>
+                </mxCell>
+                <mxCell id="db-t98" connectable="0" parent="db" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=20;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Dữ liệu nghiệp vụ" vertex="1">
+                    <mxGeometry height="26.6" width="163" x="48.5" y="84.70000000000005" as="geometry"/>
+                </mxCell>
+                <object label="" tooltip="GoogleLogin cung cấp ID token cho giao diện React." id="uses-web-google">
+                    <mxCell edge="1" parent="1" source="web" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.0000000000;exitY=0.5087719298;exitPerimeter=0;entryX=0.5000000000;entryY=0.0000000000;entryPerimeter=0;" target="google">
+                        <mxGeometry relative="1" as="geometry">
+                            <Array as="points">
+                                <mxPoint x="166" y="94"/>
+                            </Array>
+                        </mxGeometry>
+                    </mxCell>
+                </object>
+                <mxCell id="signin-label" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=21;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Google Sign-In" vertex="1">
+                    <mxGeometry height="27.83" width="159" x="186.5" y="51.085" as="geometry"/>
+                </mxCell>
+                <object label="" tooltip="GoogleIdTokenVerifier kiểm tra ID token bằng khóa công khai của Google." id="uses-auth-google">
+                    <mxCell edge="1" parent="1" source="auth" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=1.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="google">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="EmailService gửi email qua JavaMailSender." id="uses-notification-mail">
+                    <mxCell edge="1" parent="1" source="notification" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=1.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="mail">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="R2StorageService dùng AWS SDK tương thích S3." id="uses-storage-r2">
+                    <mxCell edge="1" parent="1" source="storage" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=0.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=1.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="r2">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="VirusScanService chuyển dữ liệu tới ClamAV qua TCP." id="uses-document-clam">
+                    <mxCell edge="1" parent="1" source="document" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.2460317460;exitPerimeter=0;entryX=0.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="clam">
+                        <mxGeometry relative="1" as="geometry">
+                            <Array as="points">
+                                <mxPoint x="1885" y="617"/>
+                                <mxPoint x="1885" y="449"/>
+                            </Array>
+                        </mxGeometry>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="DocumentPreviewService gửi tệp Office tới Gotenberg qua HTTP." id="uses-document-office">
+                    <mxCell edge="1" parent="1" source="document" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.6666666667;exitPerimeter=0;entryX=0.0000000000;entryY=0.6666666667;entryPerimeter=0;" target="office">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="AiModerationProvider được triển khai bởi OpenAiModerationProvider và GeminiModerationProvider." id="uses-aimoderation-llm">
+                    <mxCell edge="1" parent="1" source="aimoderation" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=0.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="llm">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object label="" tooltip="Spring Data JPA và Hibernate truy cập MySQL qua JDBC." id="uses-jpa-db">
+                    <mxCell edge="1" parent="1" source="jpa" style="edgeStyle=none;noEdgeStyle=1;rounded=0;html=0;endArrow=open;endFill=0;endSize=9;strokeWidth=2;strokeColor=#000000;dashed=1;dashPattern=4 3;exitX=1.0000000000;exitY=0.5000000000;exitPerimeter=0;entryX=0.0000000000;entryY=0.5000000000;entryPerimeter=0;" target="db">
+                        <mxGeometry relative="1" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="protocol-token" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=18;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="Xác minh&#xa;ID token" vertex="1">
+                    <mxGeometry height="46.28" width="88" x="300" y="391.86" as="geometry"/>
+                </mxCell>
+                <mxCell id="protocol-mail" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=18;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="SMTP" vertex="1">
+                    <mxGeometry height="24.14" width="58" x="315" y="613.93" as="geometry"/>
+                </mxCell>
+                <mxCell id="protocol-r2" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=18;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="S3 API" vertex="1">
+                    <mxGeometry height="24.14" width="65" x="311.5" y="1231.93" as="geometry"/>
+                </mxCell>
+                <mxCell id="protocol-clam" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=18;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="TCP" vertex="1">
+                    <mxGeometry height="24.14" width="44" x="1898" y="524.93" as="geometry"/>
+                </mxCell>
+                <mxCell id="protocol-office" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=18;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="HTTP" vertex="1">
+                    <mxGeometry height="24.14" width="55" x="1866.5" y="635.93" as="geometry"/>
+                </mxCell>
+                <mxCell id="protocol-ai" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=18;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="HTTPS" vertex="1">
+                    <mxGeometry height="24.14" width="67" x="1860.5" y="813.93" as="geometry"/>
+                </mxCell>
+                <mxCell id="protocol-db" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=18;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" value="JDBC" vertex="1">
+                    <mxGeometry height="24.14" width="57" x="1865.5" y="1231.93" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend" connectable="0" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=21;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" value="Mũi tên nét đứt chỉ các phụ thuộc chính, hướng về thành phần được dùng. Hình tròn biểu thị giao diện do backend cung cấp." vertex="1">
+                    <mxGeometry height="27.83" width="1205" x="517.5" y="1408.085" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram name="Phụ thuộc giữa các thành phần" id="dependencies">
+        <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="2240" pageHeight="1470" math="0" shadow="0" background="#ffffff">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="heading" value="Phụ thuộc giữa các thành phần của EduShare" vertex="1" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=40;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" connectable="0">
+                    <mxGeometry x="683.0" y="51.4" width="874" height="51.2" as="geometry"/>
+                </mxCell>
+                <mxCell id="subtitle" value="Đọc theo hàng ngang để biết một thành phần dùng dịch vụ hoặc repository của thành phần nào." vertex="1" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=26;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" connectable="0">
+                    <mxGeometry x="577.0" y="128.01" width="1086" height="33.980000000000004" as="geometry"/>
+                </mxCell>
+                <mxCell id="key" value="Thành phần sử dụng ↓&#xa;Được sử dụng →" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="215" width="268" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-auth" value="Xác thực" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="318" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-admin" value="Quản trị" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="462" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-academic" value="Học vụ" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="606" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-notification" value="Thông báo" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="750" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-user" value="Người dùng" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="894" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-document" value="Tài liệu" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="1038" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-social" value="Quan hệ&#xa;xã hội" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="1182" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-post" value="Bài viết" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="1326" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-aimoderation" value="Duyệt AI" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="1470" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-chat" value="Nhắn tin" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="1614" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-quiz" value="Trắc nghiệm" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="1758" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-report" value="Báo cáo&#xa;vi phạm" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="1902" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="head-storage" value="Lưu trữ tệp" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="2046" y="215" width="144" height="104" as="geometry"/>
+                </mxCell>
+                <mxCell id="row-auth" value="Xác thực" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="319" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-auth" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-academic" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="606" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-auth-notification" label="S" tooltip="EmailVerificationService → EmailService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="750" y="319" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-auth-user" label="R" tooltip="AccountLinkService → UserRepository&#xa;AuthenticationService → UserRepository&#xa;CurrentAccountService → UserRepository&#xa;EmailVerificationService → UserRepository&#xa;GoogleAccountService → UserRepository&#xa;RefreshTokenService → UserRepository&#xa;RoleService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="319" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-auth-document" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1038" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-post" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-quiz" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-report" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-auth-storage" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="2046" y="319" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="row-admin" value="Quản trị" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="395" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-admin-auth" label="S + R" tooltip="AdminService → RefreshTokenService&#xa;AdminService → RoleRepository&#xa;ManagedRoleService → PermissionRepository&#xa;ManagedRoleService → RoleRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="318" y="395" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-admin-admin" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-admin-academic" label="R" tooltip="AdminCatalogQueryService → FacultyRepository&#xa;AdminCatalogQueryService → MajorRepository&#xa;AdminCatalogQueryService → SubjectRepository&#xa;AdminService → FacultyRepository&#xa;AdminService → MajorRepository&#xa;AdminService → SubjectRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="606" y="395" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-admin-notification" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="750" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-admin-user" label="R" tooltip="AdminService → UserRepository&#xa;ManagedRoleService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="395" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-admin-document" label="R" tooltip="AdminService → DocumentRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1038" y="395" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-admin-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-admin-post" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-admin-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-admin-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-admin-quiz" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-admin-report" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-admin-storage" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="2046" y="395" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="row-academic" value="Học vụ" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="471" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-academic" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="606" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-notification" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="750" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-academic-user" label="R" tooltip="LibraryBrowseService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="471" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-academic-document" label="R" tooltip="LibraryBrowseService → DocumentRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1038" y="471" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-academic-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-post" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-quiz" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-report" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-academic-storage" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="2046" y="471" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="row-notification" value="Thông báo" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="547" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-academic" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="606" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-notification" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="750" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-notification-user" label="R" tooltip="NotificationService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="547" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-notification-document" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1038" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-post" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-quiz" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-report" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-notification-storage" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="2046" y="547" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="row-user" value="Người dùng" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="623" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-user-auth" label="R" tooltip="UserService → RoleRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="318" y="623" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-user-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-user-academic" label="R" tooltip="ProfileService → MajorRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="606" y="623" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-user-notification" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="750" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-user-user" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="894" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-user-document" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1038" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-user-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-user-post" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-user-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-user-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-user-quiz" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-user-report" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="623" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-user-storage" label="S" tooltip="ProfileService → R2StorageService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="2046" y="623" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="row-document" value="Tài liệu" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="699" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-document-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="699" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-document-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="699" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-document-academic" label="S + R" tooltip="DocumentService → FacultyRepository&#xa;DocumentService → MajorRepository&#xa;DocumentService → SubjectRepository&#xa;PublishedDocumentController → LibraryBrowseService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="606" y="699" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-document-notification" label="S" tooltip="DocumentModerationService → NotificationService&#xa;DocumentVirusScanService → NotificationService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="750" y="699" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-document-user" label="R" tooltip="DocumentModerationService → UserRepository&#xa;DocumentService → UserRepository&#xa;PublishedDocumentService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="699" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-document-document" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1038" y="699" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-document-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="699" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-document-post" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="699" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-document-aimoderation" label="R" tooltip="DocumentModerationService → AiModerationReportRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1470" y="699" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-document-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="699" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-document-quiz" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="699" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-document-report" label="R" tooltip="PublishedDocumentService → ContentReportRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1902" y="699" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-document-storage" label="S" tooltip="AdminDocumentController → R2StorageService&#xa;DocumentPreviewService → R2StorageService&#xa;DocumentService → R2StorageService&#xa;DocumentVirusScanService → R2StorageService&#xa;PublishedDocumentService → R2StorageService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="2046" y="699" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="row-social" value="Quan hệ xã hội" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="775" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-social-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="775" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-social-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="775" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-social-academic" label="R" tooltip="SocialProfileService → SubjectFollowRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="606" y="775" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-social-notification" label="S" tooltip="FriendshipService → NotificationService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="750" y="775" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-social-user" label="R" tooltip="FriendshipService → UserRepository&#xa;SocialProfileService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="775" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-social-document" label="R" tooltip="SocialProfileService → DocumentRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1038" y="775" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-social-social" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="775" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-social-post" label="S + R" tooltip="SocialProfileService → PostInteractionService&#xa;SocialProfileService → PostRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1326" y="775" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-social-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="775" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-social-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="775" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-social-quiz" label="R" tooltip="SocialProfileService → QuizRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1758" y="775" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-social-report" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="775" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-social-storage" label="S" tooltip="SocialProfileService → R2StorageService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="2046" y="775" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="row-post" value="Bài viết" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="851" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-post-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="851" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-post-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="851" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-post-academic" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="606" y="851" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-post-notification" label="S" tooltip="PostInteractionService → NotificationService&#xa;PostModerationService → NotificationService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="750" y="851" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-post-user" label="R" tooltip="PostInteractionService → UserRepository&#xa;PostModerationService → UserRepository&#xa;PostService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="851" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-post-document" label="S + R" tooltip="PostModerationService → DocumentModerationRepository&#xa;PostModerationService → DocumentModerationService&#xa;PostModerationService → DocumentPreviewService&#xa;PostService → DocumentRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1038" y="851" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-post-social" label="S" tooltip="PostInteractionService → FriendshipService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1182" y="851" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-post-post" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="851" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-post-aimoderation" label="S + R" tooltip="AdminPostController → ModerationAdminService&#xa;PostModerationService → AiModerationReportRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1470" y="851" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-post-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="851" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-post-quiz" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="851" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-post-report" label="R" tooltip="PostInteractionService → ContentReportRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1902" y="851" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-post-storage" label="S" tooltip="AdminPostController → R2StorageService&#xa;PostService → R2StorageService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="2046" y="851" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="row-aimoderation" value="Hỗ trợ duyệt AI" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="927" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-aimoderation-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-aimoderation-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-aimoderation-academic" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="606" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-aimoderation-notification" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="750" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-aimoderation-user" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="894" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-aimoderation-document" label="S + R" tooltip="ModerationAdminService → DocumentRepository&#xa;ModerationJobDataService → DocumentVersionRepository&#xa;ModerationQueueService → DocumentVersionRepository&#xa;PdfPreparationService → DocumentPreviewService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1038" y="927" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-aimoderation-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-aimoderation-post" label="R" tooltip="ModerationAdminService → PostRepository&#xa;ModerationAdminService → PostVersionRepository&#xa;ModerationJobDataService → PostVersionRepository&#xa;ModerationQueueService → PostVersionRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1326" y="927" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-aimoderation-aimoderation" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-aimoderation-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-aimoderation-quiz" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-aimoderation-report" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="927" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-aimoderation-storage" label="S" tooltip="PdfPreparationService → R2StorageService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="2046" y="927" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="row-chat" value="Nhắn tin" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="1003" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-chat-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="1003" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-chat-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="1003" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-chat-academic" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="606" y="1003" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-chat-notification" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="750" y="1003" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-chat-user" label="R" tooltip="ChatService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="1003" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-chat-document" label="R" tooltip="ChatService → DocumentRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1038" y="1003" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-chat-social" label="S" tooltip="ChatService → FriendshipService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1182" y="1003" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-chat-post" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="1003" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-chat-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="1003" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-chat-chat" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="1003" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-chat-quiz" label="R" tooltip="ChatService → QuizRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1758" y="1003" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-chat-report" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="1003" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-chat-storage" label="S" tooltip="ChatService → R2StorageService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="2046" y="1003" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="row-quiz" value="Trắc nghiệm" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="1079" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-quiz-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="1079" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-quiz-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="1079" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-quiz-academic" label="R" tooltip="QuizService → SubjectRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="606" y="1079" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-quiz-notification" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="750" y="1079" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-quiz-user" label="R" tooltip="QuizSupport → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="1079" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-quiz-document" label="R" tooltip="QuizService → DocumentRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1038" y="1079" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-quiz-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="1079" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-quiz-post" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1326" y="1079" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-quiz-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="1079" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-quiz-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="1079" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-quiz-quiz" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1758" y="1079" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-quiz-report" label="R" tooltip="QuizService → ContentReportRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1902" y="1079" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-quiz-storage" label="S" tooltip="QuizService → R2StorageService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="2046" y="1079" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="row-report" value="Báo cáo vi phạm" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                    <mxGeometry x="50" y="1155" width="268" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-report-auth" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="318" y="1155" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-report-admin" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="462" y="1155" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-report-academic" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="606" y="1155" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-report-notification" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="750" y="1155" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-report-user" label="R" tooltip="ContentReportService → UserRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="894" y="1155" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <object id="ref-report-document" label="S + R" tooltip="ContentReportService → DocumentCommentRepository&#xa;ContentReportService → DocumentModerationRepository&#xa;ContentReportService → DocumentPreviewService&#xa;ContentReportService → DocumentRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1038" y="1155" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-report-social" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1182" y="1155" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-report-post" label="R" tooltip="ContentReportService → PostCommentRepository&#xa;ContentReportService → PostModerationRepository&#xa;ContentReportService → PostRepository">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1326" y="1155" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-report-aimoderation" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1470" y="1155" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <mxCell id="ref-report-chat" value="" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1614" y="1155" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-report-quiz" label="S + R" tooltip="ContentReportService → QuizRepository&#xa;ContentReportService → QuizSupport">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="1758" y="1155" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="ref-report-report" value="—" vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=0;">
+                    <mxGeometry x="1902" y="1155" width="144" height="76" as="geometry"/>
+                </mxCell>
+                <object id="ref-report-storage" label="S" tooltip="ContentReportService → R2StorageService">
+                    <mxCell vertex="1" parent="1" style="fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;rounded=0;strokeWidth=1.2;fillColor=#ffffff;strokeColor=#000000;verticalAlign=middle;fontSize=21;fontStyle=1;">
+                        <mxGeometry x="2046" y="1155" width="144" height="76" as="geometry"/>
+                    </mxCell>
+                </object>
+                <mxCell id="legend-key" value="S = dịch vụ     •     R = repository     •     S + R = cả hai     •     — = cùng thành phần" vertex="1" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=25;fontStyle=1;fillColor=none;strokeColor=none;resizable=1;" connectable="0">
+                    <mxGeometry x="638.0" y="1284.625" width="964" height="32.75" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend-notes" value="Chỉ tính các phụ thuộc được khai báo qua trường Java. Di chuột lên ô có ký hiệu S hoặc R trong draw.io để xem tên lớp." vertex="1" parent="1" style="text;fontFamily=Arial;html=0;whiteSpace=nowrap;spacing=0;align=center;verticalAlign=middle;fontColor=#000000;fontSize=23;fontStyle=0;fillColor=none;strokeColor=none;resizable=1;" connectable="0">
+                    <mxGeometry x="500.0" y="1347.855" width="1240" height="30.29" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

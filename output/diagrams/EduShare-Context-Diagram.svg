@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1140" viewBox="0 0 1920 1140"><title>Sơ đồ ngữ cảnh hệ thống EduShare</title><rect width="100%" height="100%" fill="white"/>
+<defs><marker id="arrow" viewBox="0 0 12 10" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L12 5 L0 10 Z" fill="black"/></marker></defs>
+<ellipse cx="960.0" cy="570.0" rx="218.0" ry="218.0" fill="white" stroke="black" stroke-width="2.8"/>
+<text x="960.0" y="470.20" font-family="Arial" font-size="30" font-weight="700" text-anchor="middle" fill="black">0</text>
+<path d="M906 489h108" stroke="black" stroke-width="1.6"/>
+<text x="960.0" y="564.68" font-family="Arial" font-size="52" font-weight="700" text-anchor="middle" fill="black">EduShare</text>
+<text x="960.0" y="623.17" font-family="Arial" font-size="29" font-weight="400" text-anchor="middle" fill="black">Hệ thống chia sẻ</text>
+<text x="960.0" y="658.55" font-family="Arial" font-size="29" font-weight="400" text-anchor="middle" fill="black">tài liệu học tập</text>
+<rect x="30" y="71" width="256" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="158.0" y="140.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">Khách truy cập</text>
+<rect x="30" y="363" width="256" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="158.0" y="432.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">Thành viên</text>
+<rect x="30" y="655" width="256" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="158.0" y="724.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">Kiểm duyệt viên</text>
+<rect x="30" y="947" width="256" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="158.0" y="1016.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">Quản trị viên</text>
+<rect x="1634" y="71" width="256" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="1762.0" y="123.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">Google</text>
+<text x="1762.0" y="157.80" font-family="Arial" font-size="20" font-weight="400" text-anchor="middle" fill="black">Xác thực danh tính</text>
+<rect x="1634" y="363" width="256" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="1762.0" y="415.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">Cloudflare R2</text>
+<text x="1762.0" y="449.80" font-family="Arial" font-size="20" font-weight="400" text-anchor="middle" fill="black">Lưu trữ tệp</text>
+<rect x="1634" y="655" width="256" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="1762.0" y="707.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">OpenAI / Gemini</text>
+<text x="1762.0" y="741.80" font-family="Arial" font-size="20" font-weight="400" text-anchor="middle" fill="black">Hỗ trợ duyệt (tùy chọn)</text>
+<rect x="1634" y="947" width="256" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="1762.0" y="999.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">Máy chủ SMTP</text>
+<text x="1762.0" y="1033.80" font-family="Arial" font-size="20" font-weight="400" text-anchor="middle" fill="black">Gửi thư điện tử</text>
+<rect x="820" y="71" width="280" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="960.0" y="123.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">ClamAV</text>
+<text x="960.0" y="157.80" font-family="Arial" font-size="20" font-weight="400" text-anchor="middle" fill="black">Quét mã độc</text>
+<rect x="820" y="947" width="280" height="122" fill="white" stroke="black" stroke-width="2"/>
+<text x="960.0" y="999.84" font-family="Arial" font-size="26" font-weight="700" text-anchor="middle" fill="black">Gotenberg</text>
+<text x="960.0" y="1033.80" font-family="Arial" font-size="20" font-weight="400" text-anchor="middle" fill="black">Chuyển đổi tài liệu</text>
+<polyline points="286.000,105.000 742.000,105.000 742.000,413.000 808.755,413.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="499.0" y="62.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Thông tin đăng ký, đăng nhập,</text>
+<text x="499.0" y="87.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">mã OTP và từ khóa tìm kiếm</text>
+<polyline points="773.573,457.000 712.000,457.000 712.000,159.000 286.000,159.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="499.0" y="190.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Kết quả xác thực, bài viết công khai</text>
+<text x="499.0" y="215.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">và bản xem trước tài liệu</text>
+<polyline points="286.000,397.000 682.000,397.000 682.000,502.000 752.877,502.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="469.0" y="354.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Tài liệu, bài viết, câu trả lời,</text>
+<text x="469.0" y="379.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">tin nhắn và báo cáo vi phạm</text>
+<polyline points="743.325,546.000 652.000,546.000 652.000,451.000 286.000,451.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="469.0" y="482.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Tài liệu, bài viết, bài trắc nghiệm,</text>
+<text x="469.0" y="507.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">điểm số, tin nhắn và thông báo</text>
+<polyline points="286.000,689.000 652.000,689.000 652.000,594.000 743.325,594.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="469.0" y="646.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Yêu cầu phân tích, quyết định</text>
+<text x="469.0" y="671.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">kiểm duyệt và xử lý vi phạm</text>
+<polyline points="752.877,638.000 682.000,638.000 682.000,743.000 286.000,743.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="469.0" y="774.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Nội dung chờ duyệt, báo cáo</text>
+<text x="469.0" y="799.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">vi phạm và đánh giá của AI</text>
+<polyline points="286.000,981.000 712.000,981.000 712.000,683.000 773.573,683.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="499.0" y="938.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Thay đổi tài khoản, phân quyền</text>
+<text x="499.0" y="963.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">và danh mục học thuật</text>
+<polyline points="808.755,727.000 742.000,727.000 742.000,1035.000 286.000,1035.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="499.0" y="1066.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Danh sách tài khoản, danh mục</text>
+<text x="499.0" y="1091.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">và thống kê hệ thống</text>
+<polyline points="1111.245,413.000 1178.000,413.000 1178.000,105.000 1634.000,105.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1421.0" y="88.14" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Yêu cầu đăng nhập bằng Google</text>
+<polyline points="1634.000,159.000 1208.000,159.000 1208.000,457.000 1146.427,457.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1421.0" y="190.14" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Mã xác thực danh tính (ID token)</text>
+<polyline points="1167.123,502.000 1238.000,502.000 1238.000,397.000 1634.000,397.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1451.0" y="354.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Tệp, hình ảnh và yêu cầu</text>
+<text x="1451.0" y="379.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">đọc, ghi hoặc xóa dữ liệu</text>
+<polyline points="1634.000,451.000 1268.000,451.000 1268.000,546.000 1176.675,546.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1451.0" y="482.14" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Dữ liệu tệp và kết quả thao tác</text>
+<polyline points="1176.675,594.000 1268.000,594.000 1268.000,689.000 1634.000,689.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1451.0" y="646.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Nội dung bài viết, tài liệu PDF</text>
+<text x="1451.0" y="671.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">và tiêu chí kiểm duyệt</text>
+<polyline points="1634.000,743.000 1238.000,743.000 1238.000,638.000 1167.123,638.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1451.0" y="774.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Tóm tắt, mức độ rủi ro</text>
+<text x="1451.0" y="799.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">và các vấn đề phát hiện</text>
+<polyline points="1146.427,683.000 1208.000,683.000 1208.000,981.000 1634.000,981.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1421.0" y="938.33" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Địa chỉ người nhận và thư chứa</text>
+<text x="1421.0" y="963.95" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">mã OTP xác thực hoặc đặt lại mật khẩu</text>
+<polyline points="1634.000,1035.000 1178.000,1035.000 1178.000,727.000 1111.245,727.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1421.0" y="1066.14" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Trạng thái tiếp nhận thư hoặc lỗi gửi</text>
+<polyline points="914.000,356.908 914.000,193.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="827" y="269.28" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Tài liệu</text>
+<text x="827" y="294.90" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">được tải lên</text>
+<polyline points="1006.000,193.000 1006.000,356.908" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1093" y="269.28" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Kết quả quét</text>
+<text x="1093" y="294.90" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">mã độc</text>
+<polyline points="914.000,783.092 914.000,947.000" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="827" y="859.38" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Tệp Office cần</text>
+<text x="827" y="885.00" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">chuyển đổi</text>
+<polyline points="1006.000,947.000 1006.000,783.092" stroke="black" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="1093" y="859.38" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">Bản xem trước</text>
+<text x="1093" y="885.00" font-family="Arial" font-size="21" font-weight="400" text-anchor="middle" fill="black">định dạng PDF</text>
+</svg>

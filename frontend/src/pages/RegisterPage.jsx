@@ -44,7 +44,6 @@ export default function RegisterPage({ onAuthenticated }) {
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [awaitingVerification, setAwaitingVerification] = useState(false)
-  const [verified, setVerified] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -190,7 +189,7 @@ export default function RegisterPage({ onAuthenticated }) {
               onChange={(event) => setFullName(event.target.value)}
               required
               maxLength={100}
-              disabled={awaitingVerification || verified}
+              disabled={awaitingVerification}
             />
 
             <FormField
@@ -206,7 +205,7 @@ export default function RegisterPage({ onAuthenticated }) {
               onChange={(event) => setEmail(event.target.value)}
               required
               maxLength={320}
-              disabled={awaitingVerification || verified}
+              disabled={awaitingVerification}
             />
 
             <FormField
@@ -223,7 +222,7 @@ export default function RegisterPage({ onAuthenticated }) {
               required
               minLength={8}
               maxLength={72}
-              disabled={awaitingVerification || verified}
+              disabled={awaitingVerification}
               trailingAction={
                 <PasswordToggle
                   visible={showPassword}
@@ -251,7 +250,7 @@ export default function RegisterPage({ onAuthenticated }) {
               required
               minLength={8}
               maxLength={72}
-              disabled={awaitingVerification || verified}
+              disabled={awaitingVerification}
               trailingAction={
                 <PasswordToggle
                   visible={showConfirmation}
@@ -267,7 +266,7 @@ export default function RegisterPage({ onAuthenticated }) {
                 name="terms"
                 checked={acceptedTerms}
                 onChange={(event) => setAcceptedTerms(event.target.checked)}
-                disabled={awaitingVerification || verified}
+                disabled={awaitingVerification}
               />
               <span>
                 Tôi đồng ý với các{' '}
@@ -283,7 +282,7 @@ export default function RegisterPage({ onAuthenticated }) {
             </label>
 
             <div className="register-form__submit-wrap">
-              <button className="primary-button" type="submit" disabled={submitting || awaitingVerification || verified}>
+              <button className="primary-button" type="submit" disabled={submitting || awaitingVerification}>
                 <span>{submitting ? 'Đang xử lý…' : 'Đăng ký'}</span>
                 <img src={arrowRight} alt="" width="12" height="12" />
               </button>
@@ -308,7 +307,7 @@ export default function RegisterPage({ onAuthenticated }) {
             )}
 
               <p className="login-copy">
-                {verified ? 'Email đã được xác thực. ' : 'Đã có tài khoản? '}
+                {'Đã có tài khoản? '}
                 <Link to="/login">Đăng nhập</Link>
               </p>
             </form>

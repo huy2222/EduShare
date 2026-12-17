@@ -4,7 +4,6 @@ import org.example.edushare.feature.document.dto.response.PublishedDocumentRespo
 import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentComment;
 import org.example.edushare.feature.document.entity.DocumentVersion;
-import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostComment;
 import org.example.edushare.feature.post.entity.PostVersion;
 import org.example.edushare.feature.quiz.entity.Quiz;

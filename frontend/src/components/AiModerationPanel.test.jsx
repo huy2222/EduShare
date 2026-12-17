@@ -38,11 +38,13 @@ it('shows category codes and severity in Vietnamese', async () => {
     documents: [{ documentVersionId: 'v1', status: 'COMPLETED', findings: [
       { category: 'SUBJECT_MISMATCH', severity: 'HIGH', description: 'Môn học không khớp.' },
       { category: 'TITLE_INCONSISTENCY', severity: 'LOW', description: 'Tiêu đề chưa rõ.' },
+      { category: 'Nhãn tiếng Việt', severity: 'LOW', description: 'Cần xem lại.' },
       { category: 'UNMAPPED_CODE', severity: 'MEDIUM', description: 'Cần kiểm tra.' },
     ] }],
   } })
   render(<AiModerationPanel kind="document" targetId="d1" />)
   const priority = await screen.findByRole('region', { name: 'Điểm cần xem' })
+  expect(priority).toHaveTextContent('Nhãn tiếng Việt · Thấp')
   expect(priority).toHaveTextContent('Môn học không khớp · Cao')
   expect(priority).toHaveTextContent('Tiêu đề chưa phù hợp · Thấp')
   expect(priority).toHaveTextContent('Vấn đề cần xem · Trung bình')

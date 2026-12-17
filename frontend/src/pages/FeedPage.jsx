@@ -156,12 +156,12 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
     return () => { active = false }
   }, [activeView, authenticated, feedReload, selectedPostId])
 
-  const posts = feed?.items || []
   const filteredPosts = useMemo(() => {
+    const posts = feed?.items || []
     if (activeFilter === 'attachment') return posts.filter((post) => post.documents?.length || post.images?.length)
     if (activeFilter === 'question') return posts.filter((post) => post.question || post.content?.includes('?'))
     return posts
-  }, [activeFilter, posts])
+  }, [activeFilter, feed?.items])
 
   const createPost = async (payload) => {
     const visibilityValue = await submitFeedPost(payload)
