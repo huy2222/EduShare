@@ -1,5 +1,5 @@
 import AdminBreadcrumbs from '../components/AdminBreadcrumbs'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AiModerationPanel from '../components/AiModerationPanel'
 import { Modal } from '../components/AdminUi'
@@ -41,7 +41,7 @@ export default function AdminPostReviewPage({ id, onExit, onFinished, permission
   const canApprove = permissions.canApprove
   const canReject = permissions.canReject
 
-  const refreshPost = () => getModerationPost(id).then((response) => setPost(response.result))
+  const refreshPost = useCallback(() => getModerationPost(id).then((response) => setPost(response.result)), [id])
   useEffect(() => {
     let active = true
     getModerationPost(id).then((response) => { if (active) { setPost(response.result); setLoading(false) } })
@@ -55,7 +55,7 @@ export default function AdminPostReviewPage({ id, onExit, onFinished, permission
     const onFocus = () => { if (!saving) refreshPost().catch(() => {}) }
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
-  }, [id, saving])
+  }, [refreshPost, saving])
   useEffect(() => {
     const warn = (event) => { if (saving) { event.preventDefault(); event.returnValue = '' } }
     window.addEventListener('beforeunload', warn)
@@ -64,42 +64,46 @@ export default function AdminPostReviewPage({ id, onExit, onFinished, permission
   useEffect(() => () => { previewUrls.current.forEach((url) => URL.revokeObjectURL(url)) }, [])
 
   const document = post?.documents?.find((item) => targetFor(item) === selected)
+  const hasPost = Boolean(post)
+  const documentId = document?.id
+  const hasAi = Object.hasOwn(aiByKey, selected)
+  const pollStatus = aiByKey[selected]?.status
+  const canPreview = document?.fileType === 'PDF' || document?.previewStatus === 'AVAILABLE'
   useEffect(() => {
-    if (!post || Object.hasOwn(aiByKey, selected)) return undefined
+    if (!hasPost || hasAi) return undefined
     let active = true
     setAiError('')
     const request = selected === 'CONTENT' ? getPostAiModeration(id) :
-      document ? getPostAttachmentAi(id, document.id) : Promise.resolve({ result: null })
+      documentId != null ? getPostAttachmentAi(id, documentId) : Promise.resolve({ result: null })
     request.then((response) => { if (active) setAiByKey((current) => ({ ...current, [selected]: response.result || null })) })
       .catch((failure) => { if (active) { setAiError(failure.message || 'Không thể tải kết quả AI.'); setAiByKey((current) => ({ ...current, [selected]: null })) } })
     return () => { active = false }
-  }, [id, post?.versionId, selected, document?.id, aiByKey])
+  }, [id, hasPost, post?.versionId, selected, documentId, hasAi])
   useEffect(() => {
-    if (!document || Object.hasOwn(previewById, document.id)) return undefined
-    if (!(document.fileType === 'PDF' || document.previewStatus === 'AVAILABLE')) return undefined
+    if (documentId == null || !canPreview || Object.hasOwn(previewById, documentId)) return undefined
     let active = true
     setPreviewError('')
-    getPostAttachmentPreview(id, document.id).then((blob) => {
+    getPostAttachmentPreview(id, documentId).then((blob) => {
       if (!blob.size) throw new Error('Bản xem trước chưa sẵn sàng.')
       const url = URL.createObjectURL(blob)
+      if (!active) return URL.revokeObjectURL(url)
       previewUrls.current.push(url)
-      if (active) setPreviewById((current) => ({ ...current, [document.id]: url }))
+      setPreviewById((current) => ({ ...current, [documentId]: url }))
     }).catch((failure) => { if (active) setPreviewError(failure.message || 'Không thể xem tài liệu.') })
     return () => { active = false }
-  }, [id, document?.id, document?.fileType, document?.previewStatus, previewById, previewRetry])
+  }, [id, documentId, canPreview, previewById, previewRetry])
 
   useEffect(() => {
-    const report = aiByKey[selected]
-    if (!report || !['PENDING', 'PROCESSING'].includes(report.status)) return undefined
+    if (!['PENDING', 'PROCESSING'].includes(pollStatus)) return undefined
     let active = true
     const timer = window.setInterval(() => {
       const request = selected === 'CONTENT' ? getPostAiModeration(id)
-        : document ? getPostAttachmentAi(id, document.id) : Promise.resolve({ result: null })
+        : documentId != null ? getPostAttachmentAi(id, documentId) : Promise.resolve({ result: null })
       request.then((response) => { if (active) setAiByKey((current) => ({ ...current, [selected]: response.result || null })) })
         .catch(() => {})
     }, 5000)
     return () => { active = false; window.clearInterval(timer) }
-  }, [id, selected, document?.id, aiByKey[selected]?.status])
+  }, [id, selected, documentId, pollStatus])
 
   const decisions = useMemo(() => Object.fromEntries((post?.decisions || []).map((item) => [item.targetKey, item])), [post?.decisions])
   const allTargets = useMemo(() => ['CONTENT', ...(post?.documents || []).map(targetFor)], [post?.documents])

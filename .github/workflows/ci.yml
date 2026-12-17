@@ -2,7 +2,7 @@ name: EduShare CI
 
 on:
   push:
-    branches: [dev, main, chore/setup-ci-cd]
+    branches: [dev, main, chore/setup-ci-cd, chore/ci-quality-security]
   pull_request:
     branches: [dev, main]
   workflow_dispatch:
@@ -51,7 +51,18 @@ jobs:
         if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
         run: python3 "$GITHUB_WORKSPACE/.github/scripts/ci_reports.py" backend
 
-      - name: Upload Surefire and JaCoCo reports
+      - name: Checkstyle
+        id: checkstyle
+        if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
+        run: sh ./mvnw -B -ntp checkstyle:check
+
+      - name: Summarize Checkstyle
+        if: ${{ !cancelled() && steps.checkstyle.outcome != 'skipped' }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/lint_report.py" checkstyle \
+            target/checkstyle-result.xml target/ci-reports/checkstyle.json
+
+      - name: Upload Surefire, JaCoCo and Checkstyle reports
         if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -59,6 +70,7 @@ jobs:
           # JaCoCo's annotated source pages include Java source literals.
           path: |
             backend/edushare/target/ci-reports/TEST-*.xml
+            backend/edushare/target/ci-reports/checkstyle.json
             backend/edushare/target/site/jacoco/
             !backend/edushare/target/site/jacoco/**/*.java.html
           if-no-files-found: warn
@@ -93,6 +105,7 @@ jobs:
           test "$(npm --version)" = 10.9.4
 
       - name: Install dependencies
+        id: install
         run: npm ci
 
       - name: Build frontend
@@ -106,11 +119,91 @@ jobs:
         if: ${{ !cancelled() && steps.vitest.outcome != 'skipped' }}
         run: python3 "$GITHUB_WORKSPACE/.github/scripts/ci_reports.py" frontend
 
-      - name: Upload Vitest report
-        if: ${{ !cancelled() && steps.vitest.outcome != 'skipped' }}
+      - name: ESLint
+        id: eslint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint -- --format json --output-file "$RUNNER_TEMP/eslint.json"
+
+      - name: Summarize ESLint
+        if: ${{ !cancelled() && steps.eslint.outcome != 'skipped' }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/.github/scripts/lint_report.py" eslint \
+            "$RUNNER_TEMP/eslint.json" ci-reports/eslint.json
+
+      - name: Upload Vitest and ESLint reports
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-reports-${{ github.run_attempt }}
-          path: frontend/ci-reports/vitest.xml
+          path: |
+            frontend/ci-reports/vitest.xml
+            frontend/ci-reports/eslint.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21 and Maven cache
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            backend/edushare/pom.xml
+            backend/edushare/.mvn/wrapper/maven-wrapper.properties
+
+      - name: Test security gate and redaction
+        run: python3 -B .github/scripts/test_security_scan.py
+
+      - name: Resolve Maven tree and generate CycloneDX inventory
+        working-directory: backend/edushare
+        shell: bash
+        run: |
+          sh ./mvnw -B -ntp dependency:tree -DoutputType=json -DoutputFile=target/dependency-tree.json \
+            org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom 2>&1 |
+            awk '/^\[INFO\] (--- |BUILD |Total time: |CycloneDX: Creating BOM)/ {print}'
+
+      - name: Install verified Trivy CLI
+        id: trivy
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --max-time 90 \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
+            --output trivy.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum --check
+          mkdir -p trivy-bin
+          tar -xzf trivy.tar.gz -C trivy-bin trivy
+          echo "$RUNNER_TEMP/trivy-bin" >> "$GITHUB_PATH"
+          echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Trivy vulnerability DB
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          key: trivy-db-v2-${{ runner.os }}-${{ steps.trivy.outputs.day }}
+
+      - name: Scan source, secrets, lockfiles and CycloneDX SBOM
+        env:
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
+        shell: bash
+        run: |
+          python3 .github/scripts/security_scan.py --output "$RUNNER_TEMP/trivy.json" --enforce
+
+      - name: Upload sanitized security report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-reports-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/trivy.json
           if-no-files-found: warn
           retention-days: 14

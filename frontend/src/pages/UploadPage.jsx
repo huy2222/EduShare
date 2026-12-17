@@ -206,10 +206,6 @@ export default function UploadPage({ authenticated = false, currentUser, onLogou
     }
   }, [scanTracking])
 
-  const handleSearch = (event) => {
-    event.preventDefault()
-  }
-
   const handleFacultyChange = (event) => {
     const nextFacultyId = event.target.value
     const nextFaculty = faculties.find((faculty) => String(faculty.id) === nextFacultyId)

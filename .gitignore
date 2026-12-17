@@ -42,7 +42,7 @@ Desktop.ini
 # =========================
 
 # Maven build
-backend/target/
+backend/edushare/target/
 
 # Gradle (nếu sau này sử dụng Gradle)
 backend/.gradle/
@@ -65,14 +65,14 @@ replay_pid*
 # =========================
 
 # Local configuration
-backend/src/main/resources/application-local.yml
-backend/src/main/resources/application-local.yaml
+backend/edushare/src/main/resources/application-local.yml
+backend/edushare/src/main/resources/application-local.yaml
 
-backend/src/main/resources/application-secret.yml
-backend/src/main/resources/application-secret.yaml
+backend/edushare/src/main/resources/application-secret.yml
+backend/edushare/src/main/resources/application-secret.yaml
 
-backend/src/main/resources/application-secrets.yml
-backend/src/main/resources/application-secrets.yaml
+backend/edushare/src/main/resources/application-secrets.yml
+backend/edushare/src/main/resources/application-secrets.yaml
 
 
 # =========================
@@ -111,15 +111,14 @@ frontend/pnpm-debug.log*
 .env.test.local
 .env.production.local
 
-backend/.env
+backend/edushare/.env
+backend/edushare/.env.*
 frontend/.env
-frontend/.env.local
-frontend/.env.development
-frontend/.env.production
+frontend/.env.*
 
 # Cho phép commit file mẫu
 !.env.example
-!backend/.env.example
+!backend/edushare/.env.example
 !frontend/.env.example
 
 
@@ -128,7 +127,10 @@ frontend/.env.production
 # =========================
 
 frontend/coverage/
-backend/coverage/
+backend/edushare/coverage/
+frontend/ci-reports/
+frontend/vitest.xml
+/output/quality/
 
 *.exec
 

@@ -17,8 +17,6 @@ import { submitReport } from '../services/reportApi'
 vi.mock('../services/postApi', () => ({
   getFeedPosts: vi.fn(),
   getMyFeedPosts: vi.fn(),
-  getFeedPosts: vi.fn(),
-  getMyFeedPosts: vi.fn(),
   getPublicPost: vi.fn(),
   getSavedFeedPosts: vi.fn(),
   setPostLike: vi.fn(),

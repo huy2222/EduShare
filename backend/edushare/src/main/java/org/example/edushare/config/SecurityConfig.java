@@ -1,7 +1,6 @@
 package org.example.edushare.config;
 
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 import org.example.edushare.feature.auth.config.AuthCookieProperties;
 import org.example.edushare.feature.auth.config.CorsProperties;
 import org.example.edushare.feature.auth.config.RefreshTokenProperties;

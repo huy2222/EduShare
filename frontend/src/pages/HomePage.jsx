@@ -110,11 +110,6 @@ function Icon({ name, size = 16, className = '' }) {
   )
 }
 
-function getUserInitial(user) {
-  const source = (user?.fullName || user?.email || 'S').trim()
-  return source.slice(0, 1).toUpperCase()
-}
-
 function inferActivePage(pathname) {
   if (pathname === '/') return 'home'
   if (pathname.startsWith('/explore') || pathname.startsWith('/documents')) return 'explore'
@@ -381,7 +376,6 @@ export default function HomePage({
         .map((item) => [item.id, item]),
     ).values(),
   ]
-  const featuredSubjects = (popular.data?.items || []).slice(0, 3)
   const { toast, notify, dismiss } = useToast()
   const follows = useSubjectFollows({ authenticated, currentUser, notify })
   const [deskRef, deskVisible] = useScrollReveal()

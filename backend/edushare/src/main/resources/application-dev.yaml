@@ -1,4 +1,8 @@
 app:
+  dev-admin:
+    enabled: ${DEV_ADMIN_ENABLED:false}
+    email: ${DEV_ADMIN_EMAIL:}
+    password: ${DEV_ADMIN_PASSWORD:}
   security:
     cookie:
       secure: false

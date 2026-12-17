@@ -45,7 +45,7 @@ export default function ReportModal({
       }
       previous?.focus?.()
     }
-  }, [open, targetType, targetId])
+  }, [open, targetType, targetId, reasons])
 
   if (!open) return null
 

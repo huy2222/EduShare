@@ -44,6 +44,7 @@ export default function QuizPlayPage(props) {
       setLoading(false)
       return undefined
     }
+    const timers = saveTimers.current
     let active = true
     setLoading(true)
     setError('')
@@ -67,8 +68,8 @@ export default function QuizPlayPage(props) {
       })
     return () => {
       active = false
-      saveTimers.current.forEach((timerId) => clearTimeout(timerId))
-      saveTimers.current.clear()
+      timers.forEach((timerId) => clearTimeout(timerId))
+      timers.clear()
     }
   }, [attemptId, navigate])
 

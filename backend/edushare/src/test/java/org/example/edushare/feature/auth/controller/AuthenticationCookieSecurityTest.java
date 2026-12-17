@@ -12,7 +12,6 @@ import org.example.edushare.feature.auth.service.GoogleAuthenticationService;
 import org.example.edushare.feature.auth.service.JwtService;
 import org.example.edushare.feature.auth.service.RefreshTokenService;
 import org.example.edushare.feature.auth.service.TokenRevocationService;
-import org.example.edushare.feature.user.controller.UserController;
 import org.example.edushare.feature.user.dto.response.UserResponse;
 import org.example.edushare.feature.user.service.UserService;
 import org.junit.jupiter.api.Test;
@@ -32,7 +31,6 @@ import java.time.Duration;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
