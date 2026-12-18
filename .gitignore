@@ -124,6 +124,7 @@ frontend/.env.*
 
 # Cho phép commit file mẫu
 !.env.example
+!/.env.ec2.example
 !backend/edushare/.env.example
 !frontend/.env.example
 

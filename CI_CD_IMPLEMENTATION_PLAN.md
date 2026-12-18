@@ -1,6 +1,6 @@
 # EduShare — Kế hoạch triển khai CI/CD theo TC2.6 mức 5
 
-> **Cập nhật 18/12/2026 · Giai đoạn 1–3 đã vào dev theo chủ dự án. Giai đoạn 4 đã thử Docker local, chờ GitHub Actions và GHCR.** Xem [báo cáo Docker](DOCKERIZATION_REPORT.md), mục 13, [chất lượng](CODE_QUALITY_SECURITY_REPORT.md) và [chuẩn bị triển khai](DEPLOYMENT_PREPARATION_REPORT.md). Số liệu khảo sát và các checklist trước đây là mốc lịch sử. Việc chuyển dữ liệu Aiven sang AWS chưa được xác minh.
+> **Cập nhật 18/12/2026 · Đã xác minh 7 job dev và kéo image GHCR theo digest. Giai đoạn 5.1 đã thử độc lập trên Docker Linux.** Đích hiện tại dùng MySQL container trên cùng EC2. Xem [hướng dẫn EC2](docs/EC2_SETUP.md), [báo cáo Docker](DOCKERIZATION_REPORT.md) và mục 14. Thông tin trước đây về RDS và checklist các giai đoạn trước là lịch sử. Chưa phục hồi dữ liệu thật hay triển khai CD.
 
 **Đánh giá ngày 15/12/2026** trên nhánh `chore/setup-ci-cd`, commit `c0c7da7`. Ref `origin/dev` trong bản sao Git cục bộ cũng trỏ tới commit này. Các đường dẫn bên dưới tính từ gốc repo, trừ khi ghi rõ thư mục làm việc.
 
@@ -173,7 +173,7 @@ Ngoài danh sách YAML, `ClamAVConfig` đọc `clamav.core-pool-size`, `clamav.m
 
 ## 6. Đối chiếu TC2.6 mức 5
 
-Sau Giai đoạn 3, nhánh `chore/dockerize-application` bổ sung Docker, Compose, Nginx và workflow phát hành image. Chưa xác minh GHCR thực tế, chưa triển khai CD, rollback hoặc giám sát sau triển khai.
+Đã xác minh Docker, Compose, Nginx và workflow phát hành image lên GHCR ở mục 14. Chưa triển khai CD, rollback hoặc giám sát sau triển khai.
 
 | Yêu cầu do đề bài cung cấp | Hiện trạng | Bằng chứng cần có để kết luận đạt |
 |---|---|---|
@@ -182,7 +182,7 @@ Sau Giai đoạn 3, nhánh `chore/dockerize-application` bổ sung Docker, Compo
 | ≥ 10 lần triển khai tự động phân bố theo tiến độ | **Chưa có bằng chứng xác minh** | Ít nhất 10 lần staging thành công gắn với các thay đổi thực ở nhiều mốc, lưu SHA, digest, ngày giờ và smoke test |
 | Commit → staging ≤ 15 phút | **Chưa đo được** | Mốc commit và mốc staging đúng bản đã sẵn sàng, thời lượng từng lần, số lần vượt 900 giây |
 | Secret do nền tảng quản lý | **Một phần.** Publish dùng GITHUB_TOKEN. Biến runtime tách khỏi image. Chưa xác minh quản lý secret môi trường thật | Cấu hình Environment, danh sách tên biến đã che giá trị, quyền job và bằng chứng CI không nhận secret deploy |
-| Đánh phiên bản | **Một phần.** Đã cấu hình tag SHA, tag release và ghi digest khi publish. Chờ kết quả GHCR | Truy vết được commit → run → cặp image theo digest → bản đang chạy và bản trước |
+| Đánh phiên bản | **Một phần.** Đã kiểm tra tag SHA và cặp digest GHCR trong lab. Tag release và bản vận hành còn chờ | Truy vết được commit → run → cặp image theo digest → bản đang chạy và bản trước |
 | Rollback | **Chưa có cơ chế trong repo** | Diễn tập quay lại bản đã kiểm chứng, xác nhận dữ liệu và dịch vụ sau phục hồi |
 | Giám sát sau triển khai | **Chưa có cơ chế trong repo** | Lịch sử kiểm tra định kỳ, cảnh báo thử, log sự cố và kết quả xử lý theo phiên bản |
 
@@ -465,3 +465,19 @@ Trên nhánh `chore/dockerize-application`, nền `e14835d`. [Báo cáo Docker](
 - [x] Giữ 4 job bắt buộc. Thêm Docker Build → Image Scan → Publish to GHCR. Đã thử tar, quét, checksum và load ở local.
 - [ ] Xác minh PR chạy 6 job kiểm tra và bỏ qua Publish. Sau push tin cậy, kiểm tra quyền, artifact, tag và pull cả hai digest từ GHCR. Chưa có kết quả GitHub của Giai đoạn 4.
 - [ ] Theo dõi và xử lý phát hiện phụ trợ trước vận hành. Trivy ghi nhận HIGH/CRITICAL lần lượt là MySQL local 133/2, ClamAV 3/0, Gotenberg LibreOffice 96/1. Chưa xác minh tích hợp ngoài và tải thật. Chưa triển khai CD.
+
+## 14. Giai đoạn 5.1 · Chuẩn bị EC2 2 vCPU, 4 GB, đĩa 30 GB
+
+- [x] Xác minh [7 job dev cùng SHA](https://github.com/huy2222/EduShare/actions/runs/50252816436) và hai digest GHCR. Cấu hình EC2 chạy image đã đóng gói, MySQL trong mạng nội bộ, volume external do người vận hành tạo và tài khoản DML tách riêng.
+- [x] [Bộ file và quy trình Ubuntu](docs/EC2_SETUP.md) gồm restore, so DDL và dữ liệu, baseline 28 thủ công bằng Flyway CLI, validation và hướng dẫn mở dịch vụ. Đã thử độc lập với dữ liệu giả, cả 5 healthy trên hai CPU. Đã kiểm tra bảo toàn 50 số đếm qua thay container.
+- [x] So sánh các bản phụ trợ với cùng DB Trivy và ghim digest. MySQL giảm 95 HIGH, Flyway CLI giảm 29 HIGH. Xem [toàn bộ phát hiện còn lại](docs/ec2-image-findings.csv).
+- [ ] Xử lý HIGH/CRITICAL còn mở. Kiểm tra RAM, tải, OOM và dung lượng thực trước vận hành. ClamAV chạm trần 1.536 MiB trong lab.
+- [ ] Chủ dự án xác minh backup, dữ liệu nguồn, R2, TLS và khôi phục trên EC2 khi đủ điều kiện. Chưa ghi nhận triển khai tự động hay thời gian commit đến staging.
+
+## 15. Giai đoạn 5.2 và 5.3 · HTTPS và CD staging
+
+- [x] Chủ dự án xác nhận EC2 đã phục hồi dữ liệu Aiven, baseline Flyway 28 và phục vụ HTTPS qua Nginx trên Ubuntu và Cloudflare Full (strict). Đây là mốc triển khai thủ công. Chưa kiểm tra lại hạ tầng thật trong phiên này.
+- [x] Trên nhánh `chore/setup-cd`, nối 7 job hiện có với Deploy to Staging cho push `dev`. Sử dụng digest từ Publish, SSH ghim host key, khóa, thư mục theo SHA, Flyway CLI, backup khi cần và rollback ứng dụng có điều kiện. Xem [báo cáo và hướng dẫn 5.3](docs/STAGING_CD.md).
+- [x] Local đạt Bash syntax, ShellCheck, actionlint, Compose config, 13 kiểm thử CD, 11 kiểm thử script CI và thử Flyway bằng H2 trong RAM. Lệnh dump bằng user schema hoàn tất trên MySQL 8.4.13 dùng dữ liệu giả trong RAM.
+- [ ] Rà soát các file mới, bảo vệ nhánh và Environment, đối chiếu release thủ công với các container thực tế trước khi merge. Kiểm chứng Run ID, digest, SSH, trạng thái 5 service, các endpoint, thời gian ổn định, lịch sử EC2 và artifact trên GitHub.
+- [ ] Đo tỷ lệ build đạt ≥90%, ít nhất 10 lần CD thành công khác SHA theo tiến độ, commit đến ready ≤900 giây. Chưa có kết quả CD thật từ thay đổi này. Theo dõi riêng rủi ro SSH công khai, CVE phụ trợ, OAuth và tài nguyên 4 GB.
