@@ -1,0 +1,88 @@
+services:
+  backend:
+    image: ${BACKEND_IMAGE:-edushare/backend:local}
+    restart: unless-stopped
+    cpus: 2
+    mem_limit: 2g
+    networks: [web, services, outbound]
+    depends_on:
+      clamav:
+        condition: service_healthy
+      gotenberg:
+        condition: service_healthy
+    environment:
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      DB_PASSWORD: ${DB_PASSWORD:?Set the application DB password}
+      DB_MIGRATIONS_ENABLED: "${DB_MIGRATIONS_ENABLED:-false}"
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:-}
+      JPA_DDL_AUTO: validate
+      DEV_ADMIN_ENABLED: "false"
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Supply a random HS512 key}
+      GOOGLE_LINK_TOKEN_SECRET: ${GOOGLE_LINK_TOKEN_SECRET:?Supply a separate HS512 key}
+      OTP_HMAC_SECRET: ${OTP_HMAC_SECRET:?Supply the OTP key}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?Supply R2 account ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?Supply R2 access key ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?Supply R2 secret}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:?Supply R2 bucket}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: "${MAIL_PORT:-587}"
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-${MAIL_USERNAME:-}}
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: "3310"
+      GOTENBERG_URL: http://gotenberg:3000
+      AI_MODERATION_ENABLED: "${AI_MODERATION_ENABLED:-false}"
+      AI_EXTERNAL_TRANSFER_ALLOWED: "${AI_EXTERNAL_TRANSFER_ALLOWED:-false}"
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      AI_MODEL: ${AI_MODEL:-gpt-5.4-mini}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-edushare/frontend:local}
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 192m
+    networks: [web, edge]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8088}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  clamav:
+    image: clamav/clamav:1.4.7
+    restart: unless-stopped
+    cpus: 2
+    mem_limit: 4g
+    networks: [services, signatures]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 15s
+      timeout: 8s
+      retries: 10
+      start_period: 180s
+
+  gotenberg:
+    image: gotenberg/gotenberg:9.15.0-libreoffice@sha256:36d09021880e509c110c3f1b1098e30883a2244522140d96f15e65affafd10ab
+    restart: unless-stopped
+    cpus: 1.5
+    mem_limit: 1536m
+    networks: [services]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--output", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+networks:
+  web:
+    internal: true
+  services:
+    internal: true
+  outbound: {}
+  signatures: {}
+  edge: {}

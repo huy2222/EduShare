@@ -1,0 +1,2 @@
+docker/mysql/*.sh text eol=lf
+backend/edushare/mvnw text eol=lf
