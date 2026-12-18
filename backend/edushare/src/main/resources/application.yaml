@@ -3,18 +3,31 @@ server:
     servlet:
         context-path: /edushare
 spring:
+  config:
+    import: classpath:probes.yaml
+  profiles:
+    group:
+      prod: production
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3307/edushare}
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD}
+  flyway:
+    enabled: ${DB_MIGRATIONS_ENABLED:false}
+    url: ${spring.datasource.url}
+    user: ${DB_MIGRATOR_USERNAME:}
+    password: ${DB_MIGRATOR_PASSWORD:}
+    locations: classpath:db/verified
+    baseline-on-migrate: false
+    baseline-version: '28'
+    validate-on-migrate: true
+    clean-disabled: true
   jpa:
     properties:
       hibernate.jdbc.time_zone: UTC
     open-in-view: false
     hibernate:
-        # Keep update for local development; production should use JPA_DDL_AUTO=validate
-        # after applying the versioned SQL migrations.
         ddl-auto: ${JPA_DDL_AUTO:validate}
     show-sql: false
   mail:
@@ -58,7 +71,7 @@ app:
       same-site: ${REFRESH_COOKIE_SAME_SITE:Lax}
       secure: ${REFRESH_COOKIE_SECURE:true}
   google:
-    client-id: "310105857746-nkgfue9o4ps91tu0tmirlt47mibp5ik2.apps.googleusercontent.com"
+    client-id: ${GOOGLE_CLIENT_ID:}
     link-token-secret: ${GOOGLE_LINK_TOKEN_SECRET}
     link-token-expiration-minutes: ${GOOGLE_LINK_TOKEN_EXPIRATION_MINUTES:10}
   otp:
@@ -78,6 +91,9 @@ cloudflare:
     secret-access-key: ${R2_SECRET_ACCESS_KEY}
     bucket-name: ${R2_BUCKET_NAME}
 clamav:
+  core-pool-size: ${CLAMAV_CORE_POOL_SIZE:2}
+  max-pool-size: ${CLAMAV_MAX_POOL_SIZE:2}
+  queue-capacity: ${CLAMAV_QUEUE_CAPACITY:50}
   host: ${CLAMAV_HOST:localhost}
   port: ${CLAMAV_PORT:3310}
   timeout: ${CLAMAV_TIMEOUT_MILLISECONDS:60000}

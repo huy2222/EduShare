@@ -89,7 +89,7 @@ public class AuthenticationService {
 
         if (user.getPassword() == null
                 || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            log.info("Authentication failed for user: {}", email);
+            log.info("Authentication failed");
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
 

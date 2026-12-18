@@ -1,0 +1,34 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  sql:
+    init:
+      mode: never
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+app:
+  security:
+    cookie:
+      secure: true
+    refresh-token:
+      secure: true
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  otp:
+    hmac-secret: ${OTP_HMAC_SECRET}
+logging:
+  level:
+    org.hibernate.SQL: "OFF"
+    org.hibernate.orm.jdbc.bind: "OFF"
+    org.springframework.security: WARN
+    org.springframework.web: WARN
+  pattern:
+    console: "%d{ISO8601} %-5level %logger{40} - %msg%n%nopex"

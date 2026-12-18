@@ -39,7 +39,7 @@ public class EmailService {
         try {
             mailSender.send(message);
         } catch (MailException | IllegalArgumentException exception) {
-            log.error("Failed to send verification OTP email to {}", toEmail, exception);
+            log.error("Failed to send verification OTP email ({})", exception.getClass().getSimpleName());
             throw new AppException(ErrorCode.EMAIL_DELIVERY_FAILED);
         }
     }
@@ -59,7 +59,7 @@ public class EmailService {
         try {
             mailSender.send(message);
         } catch (MailException | IllegalArgumentException exception) {
-            log.error("Failed to send password reset OTP email to {}", toEmail, exception);
+            log.error("Failed to send password reset OTP email ({})", exception.getClass().getSimpleName());
             throw new AppException(ErrorCode.EMAIL_DELIVERY_FAILED);
         }
     }

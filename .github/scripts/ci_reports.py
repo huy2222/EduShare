@@ -80,15 +80,16 @@ def coverage(summary):
 
 def main(module):
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-        if module == "backend":
-            print("## Backend CI · Surefire\n", file=summary)
+        if module in {"backend", "migration"}:
+            title = "Backend CI · Surefire" if module == "backend" else "Migration Test · MySQL 8.4"
+            print(f"## {title}\n", file=summary)
             reports = Path("target/surefire-reports").glob("TEST-*.xml")
             tests_ok = test_results(reports, Path("target/ci-reports"), summary)
-            return coverage(summary) and tests_ok
+            return coverage(summary) and tests_ok if module == "backend" else tests_ok
         if module == "frontend":
             print("## Frontend CI · Vitest\n", file=summary)
             return test_results(Path(".").glob("vitest.xml"), Path("ci-reports"), summary)
-        raise ValueError("Expected backend or frontend")
+        raise ValueError("Expected backend, migration, or frontend")
 
 
 if __name__ == "__main__":
