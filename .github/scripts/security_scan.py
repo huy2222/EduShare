@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -15,6 +16,22 @@ LOCK = "frontend/package-lock.json"
 BUILD = Path(POM).parent / "target"
 SBOM = (BUILD / "bom.json").as_posix()
 MANIFESTS = {POM: "pom", LOCK: "npm"}
+
+TRIVY_ERROR_LABELS = {
+    "vulnerability database download failed": r"failed to download (?:the )?(?:vulnerability )?DB|DB download error",
+    "vulnerability database missing or invalid": r"invalid DB|unsupported DB schema|database is not open|invalid database|first run cannot skip",
+    "Java artifact database failed": r"java db (?:download|update) error|failed to download java db",
+    "Maven repository rate limiting": r"remote Maven repository returned 429",
+    "remote service rate limiting": r"too many requests|toomanyrequests|rate limit(?:ed| exceeded)",
+    "registry authentication or access failed": r"unauthorized|authentication required|denied:|UNAUTHORIZED",
+    "DNS resolution failed": r"no such host|temporary failure in name resolution",
+    "network connection failed": r"connection (?:reset|refused)|network is unreachable",
+    "connection or operation timed out": r"deadline exceeded|timed out|i/o timeout",
+    "TLS verification failed": r"x509:|tls:|certificate verify failed",
+    "cache lock unavailable": r"failed to acquire .*lock|cache may be in use",
+    "filesystem access failed": r"permission denied|no space left on device|read-only file system",
+    "scanner configuration invalid": r"unknown flag|invalid (?:config|configuration|argument)|failed to (?:load|parse) (?:the )?(?:secret )?config",
+}
 
 # Bind each exception to the complete reviewed test file, normalized to LF.
 TEST_ROOT = "backend/edushare/src/test/java/org/example/edushare/feature/"
@@ -125,9 +142,12 @@ def evaluate(report):
         packages = report["inventory"].get(path, [])
         counts = Counter(p["relationship"] for p in packages)
         lines.append(f"| {path} | {counts['direct']} | {counts['indirect']} |")
-        if not counts["direct"] or not counts["indirect"] or any(not p["version"] for p in packages):
+        # Trivy's POM inventory can be partial without remote Maven resolution.
+        # The SBOM inventory must match the full Maven tree exactly.
+        if path != POM and (not counts["direct"] or not counts["indirect"]
+                            or any(not p["version"] for p in packages)):
             incomplete = True
-    lines.append(f"\nMaven tree: {coverage['maven']}. POM matches: {coverage['pom_matches']}. "
+    lines.append(f"\nMaven tree: {coverage['maven']}. Local POM matches (informational): {coverage['pom_matches']}. "
                  f"CycloneDX matches: {coverage['sbom_matches']}. "
                  f"Trivy SBOM matches: {coverage['trivy_sbom_matches']}. "
                  f"npm lock matches: {coverage['npm_matches']}/{coverage['npm']}.")
@@ -141,11 +161,25 @@ def evaluate(report):
     return lines, int(bool(blockers or candidates))
 
 
+def trivy_error_details(stderr):
+    # Only fixed labels and HTTP status numbers may leave the subprocess capture.
+    message = stderr.decode("utf-8", errors="replace")
+    labels = [label for label, pattern in TRIVY_ERROR_LABELS.items() if re.search(pattern, message, re.I)]
+    codes = re.findall(r"(?:HTTP(?:/\d(?:\.\d)?)?\s+|status(?: code)?\s*[:=]?\s+)([45]\d\d)\b",
+                       message, re.I)
+    return labels + [f"HTTP {code}" for code in sorted(set(codes))]
+
+
+def prepare_database():
+    subprocess.run(["trivy", "image", "--download-db-only", "--skip-version-check",
+                    "--timeout", "3m"], capture_output=True, timeout=200, check=True)
+
+
 def scan(mode, target, *options):
     # Exit 0 on findings so scanner/DB failures cannot masquerade as vulnerabilities.
     command = [
         "trivy", mode, *options, "--list-all-pkgs", "--ignorefile=",
-        "--skip-version-check", "--quiet", "--format", "json", "--exit-code", "0",
+        "--skip-version-check", "--skip-db-update", "--quiet", "--format", "json", "--exit-code", "0",
         "--timeout", "8m", target,
     ]
     result = subprocess.run(command, capture_output=True, timeout=510, check=True)
@@ -158,20 +192,34 @@ def main():
     parser.add_argument("--enforce", action="store_true")
     args = parser.parse_args()
     report = {}
+    phase = "vulnerability database preparation"
     try:
+        prepare_database()
+        phase = "filesystem scan"
+        # Use Trivy's local POM lookup only. Maven has already resolved the authoritative
+        # dependency tree and SBOM, so a second lookup can only add network failures.
         report = scan("fs", ".", "--scanners", "vuln,secret", "--include-dev-deps",
-                      "--secret-config", ".github/trivy-secret.yaml", "--skip-dirs", BUILD.as_posix())
+                      "--offline-scan", "--secret-config", ".github/trivy-secret.yaml",
+                      "--skip-dirs", BUILD.as_posix())
+        phase = "CycloneDX SBOM scan"
         bom = scan("sbom", SBOM, "--scanners", "vuln")
         report["inventory"].update(bom["inventory"])
         report["vulnerabilities"] = merge_findings(report["vulnerabilities"] + bom["vulnerabilities"])
+        phase = "dependency inventory validation"
         report["coverage"] = compare_inventories(report["inventory"])
         lines, status = evaluate(report)
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError) as error:
         status = 2
         # Exception text and scanner stderr can contain raw repository content.
-        report["error"] = type(error).__name__
-        lines = ["## Trivy · scan failed", "",
-                 "Check the Trivy installation, network, database, timeout and JSON format."]
+        error_type = type(error).__name__
+        diagnostic = {"phase": phase, "type": error_type}
+        lines = ["## Trivy · scan failed", "", f"Failed phase: {phase} ({error_type})."]
+        if isinstance(error, subprocess.CalledProcessError):
+            diagnostic["exit_code"] = error.returncode
+            diagnostic["labels"] = trivy_error_details(error.stderr or b"")
+            details = ", ".join(diagnostic["labels"]) or "unclassified error"
+            lines.append(f"Trivy process exit: {error.returncode}. Diagnostic: {details}.")
+        report.update(error=error_type, diagnostic=diagnostic)
     outcome = ("below-threshold", "findings", "scanner-error")[status]
     report.update(outcome=outcome, enforce=args.enforce)
     lines.append(f"\nResult: **{outcome}**. Policy: **{'enforce' if args.enforce else 'report'}**.")

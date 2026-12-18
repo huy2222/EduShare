@@ -106,6 +106,12 @@ frontend/pnpm-debug.log*
 # =========================
 
 .env
+/.env.*
+/backups/
+/*.sql
+/*.sql.gz
+/*.dump
+/*.bak
 .env.local
 .env.development.local
 .env.test.local

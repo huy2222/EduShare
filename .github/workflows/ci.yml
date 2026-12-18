@@ -2,7 +2,8 @@ name: EduShare CI
 
 on:
   push:
-    branches: [dev, main, chore/setup-ci-cd, chore/ci-quality-security]
+    branches: [dev, main, chore/setup-ci-cd, chore/ci-quality-security, chore/dockerize-application]
+    tags: ['v*.*.*']
   pull_request:
     branches: [dev, main]
   workflow_dispatch:
@@ -268,3 +269,181 @@ jobs:
           path: backend/edushare/target/ci-reports/TEST-*.xml
           if-no-files-found: warn
           retention-days: 14
+
+  docker_build:
+    name: Docker Build
+    needs: [backend, frontend, security, migration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      artifact: ${{ steps.images.outputs.artifact-id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require a release commit from main or dev
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          git branch -r --contains "$GITHUB_SHA" --format='%(refname:short)' |
+            grep -Ex 'origin/(main|dev)'
+
+      - name: Configure BuildKit
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Create archive directory
+        run: mkdir "$RUNNER_TEMP/images"
+
+      - name: Build backend archive
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend/edushare
+          platforms: linux/amd64
+          tags: edushare-backend:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          outputs: type=docker,dest=${{ runner.temp }}/images/backend.tar
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build frontend archive
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          platforms: linux/amd64
+          tags: edushare-frontend:sha-${{ github.sha }}
+          build-args: VITE_GOOGLE_CLIENT_ID=${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          outputs: type=docker,dest=${{ runner.temp }}/images/frontend.tar
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Store images for scanning
+        id: images
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-images-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/images/*.tar
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  image_scan:
+    name: Image Scan
+    needs: docker_build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      backend: ${{ steps.gate.outputs.backend }}
+      frontend: ${{ steps.gate.outputs.frontend }}
+    steps:
+      - name: Download this build's image archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.docker_build.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/images
+
+      - name: Install verified Trivy CLI
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --max-time 90 \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
+            --output trivy.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum --check
+          tar -xzf trivy.tar.gz trivy
+
+      - name: Scan both archives and block HIGH or CRITICAL
+        id: gate
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          mkdir reports
+          failed=0
+          for component in backend frontend; do
+            file="images/$component.tar"
+            echo "$component=$(sha256sum "$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            rc=0
+            ./trivy image --input "$file" --scanners vuln --severity HIGH,CRITICAL \
+              --exit-code 10 --format json --output "$component.json" || rc=$?
+            case "$rc" in
+              0) status=passed ;;
+              10) status=blocked; failed=1 ;;
+              *) echo "::error::Trivy failed for $component (exit $rc)"; failed=1; continue ;;
+            esac
+            jq '[.Results[]? | .Vulnerabilities[]? | {VulnerabilityID, PkgName, InstalledVersion, FixedVersion, Severity}]' \
+              "$component.json" > "reports/$component.json"
+            count=$(jq length "reports/$component.json")
+            echo "### $component · $status · $count HIGH/CRITICAL findings" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$failed"
+
+      - name: Upload filtered scan results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-findings-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/reports/*.json
+          retention-days: 14
+          if-no-files-found: warn
+
+  publish:
+    name: Publish to GHCR
+    needs: [docker_build, image_scan]
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' ||
+       startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Retrieve the same immutable artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.docker_build.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/images
+
+      - name: Verify both scanned archives before login
+        working-directory: ${{ runner.temp }}/images
+        env:
+          BACKEND_HASH: ${{ needs.image_scan.outputs.backend }}
+          FRONTEND_HASH: ${{ needs.image_scan.outputs.frontend }}
+        shell: bash
+        run: |
+          printf '%s  backend.tar\n%s  frontend.tar\n' "$BACKEND_HASH" "$FRONTEND_HASH" | sha256sum --check --strict
+          for component in backend frontend; do
+            docker load --input "$component.tar"
+            docker image inspect "edushare-$component:sha-$GITHUB_SHA" >/dev/null
+          done
+
+      - name: Publish commit and optional release tags
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          for component in backend frontend; do
+            source="edushare-$component:sha-$GITHUB_SHA"
+            dest="ghcr.io/${GITHUB_REPOSITORY,,}-$component"
+            tags=("sha-$GITHUB_SHA")
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then tags+=("$GITHUB_REF_NAME"); fi
+            for tag in "${tags[@]}"; do
+              docker tag "$source" "$dest:$tag"
+              docker push "$dest:$tag"
+              docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$dest:$tag" |
+                grep -F "$dest@sha256:" >> "$GITHUB_STEP_SUMMARY"
+            done
+          done

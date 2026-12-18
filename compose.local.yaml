@@ -1,0 +1,47 @@
+services:
+  mysql:
+    image: mysql:8.4.11
+    restart: unless-stopped
+    cpus: 1.5
+    mem_limit: 1536m
+    networks: [database]
+    environment:
+      MYSQL_DATABASE: edushare
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Supply a local root password}
+      MYSQL_USER: edushare_migrator
+      MYSQL_PASSWORD: ${DB_MIGRATOR_PASSWORD:?Supply a local migration password}
+      APP_PASSWORD: ${DB_PASSWORD:?Supply a local application password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init-app.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$APP_PASSWORD\" mysql -h 127.0.0.1 -u edushare_app edushare -e 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  backend:
+    build: ./backend/edushare
+    networks: [database]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:mysql://mysql:3306/edushare?sslMode=PREFERRED&allowPublicKeyRetrieval=true
+      DB_USERNAME: edushare_app
+      DB_MIGRATOR_USERNAME: edushare_migrator
+      CORS_ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-8088},http://127.0.0.1:${WEB_PORT:-8088}
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+
+networks:
+  database:
+    internal: true
+volumes:
+  mysql_data: {}
