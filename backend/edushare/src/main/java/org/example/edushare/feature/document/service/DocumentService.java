@@ -139,7 +139,8 @@ public class DocumentService {
     @Transactional(readOnly = true)
     @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('DOCUMENT_VIEW')")
     public List<Document> getCurrentUserDocuments() {
-        return documentRepository.findAllByUploaderIdOrderByCreatedAtDesc(getCurrentUser().getId());
+        return documentRepository.findAllByUploaderIdAndStatusNotOrderByCreatedAtDesc(
+                getCurrentUser().getId(), DocumentStatus.DELETED);
     }
 
     @Transactional(readOnly = true)
@@ -148,8 +149,8 @@ public class DocumentService {
         User currentUser = getCurrentUser();
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 50);
-        var documents = documentRepository.findByUploaderIdOrderByCreatedAtDesc(
-                currentUser.getId(), PageRequest.of(safePage, safeSize));
+        var documents = documentRepository.findByUploaderIdAndStatusNotOrderByCreatedAtDesc(
+                currentUser.getId(), DocumentStatus.DELETED, PageRequest.of(safePage, safeSize));
         var documentIds = documents.getContent().stream().map(Document::getId).toList();
         Map<String, DocumentRepository.DocumentInteractionSummary> summaries = new HashMap<>();
         if (!documentIds.isEmpty()) {
@@ -351,6 +352,9 @@ public class DocumentService {
         Document document = findDocument(documentId);
         if (!document.getUploader().getId().equals(getCurrentUser().getId())) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+        if (document.getStatus() == DocumentStatus.DELETED) {
+            throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
         }
         return document;
     }

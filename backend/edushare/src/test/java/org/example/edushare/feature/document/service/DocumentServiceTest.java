@@ -46,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -295,5 +296,39 @@ class DocumentServiceTest {
         assertEquals("PENDING", result.getStatus());
         assertEquals(DocumentVersionStatus.PENDING, version.getStatus());
         assertNotNull(version.getReviewSubmittedAt());
+    }
+
+    @Test
+    void getCurrentUserDocumentResponsesExcludesDeletedDocuments() {
+        User uploader = User.builder().id("user-id").email("student@example.com").build();
+        when(userRepository.findByEmail("student@example.com")).thenReturn(Optional.of(uploader));
+        when(documentRepository.findByUploaderIdAndStatusNotOrderByCreatedAtDesc(
+                eq("user-id"),
+                eq(org.example.edushare.feature.document.entity.DocumentStatus.DELETED),
+                any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(org.springframework.data.domain.Page.empty());
+        when(documentRepository.countEffectiveStatusesByUploaderId("user-id")).thenReturn(List.of());
+
+        var response = documentService.getCurrentUserDocumentResponses(0, 6);
+
+        assertEquals(0, response.getTotalElements());
+        verify(documentRepository).findByUploaderIdAndStatusNotOrderByCreatedAtDesc(
+                eq("user-id"),
+                eq(org.example.edushare.feature.document.entity.DocumentStatus.DELETED),
+                any(org.springframework.data.domain.Pageable.class));
+    }
+
+    @Test
+    void getCurrentUserDocumentThrowsNotFoundWhenDeleted() {
+        User uploader = User.builder().id("user-id").email("student@example.com").build();
+        Document deleted = Document.builder().id("doc-deleted")
+                .status(org.example.edushare.feature.document.entity.DocumentStatus.DELETED)
+                .uploader(uploader).build();
+        when(documentRepository.findById("doc-deleted")).thenReturn(Optional.of(deleted));
+        when(userRepository.findByEmail("student@example.com")).thenReturn(Optional.of(uploader));
+
+        AppException ex = assertThrows(AppException.class,
+                () -> documentService.getCurrentUserDocument("doc-deleted"));
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND, ex.getErrorCode());
     }
 }
