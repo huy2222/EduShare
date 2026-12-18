@@ -2,7 +2,7 @@ name: EduShare CI
 
 on:
   push:
-    branches: [dev, main, chore/setup-ci-cd, chore/ci-quality-security, chore/dockerize-application]
+    branches: [dev, main, chore/setup-ci-cd, chore/ci-quality-security, chore/dockerize-application, chore/setup-cd]
     tags: ['v*.*.*']
   pull_request:
     branches: [dev, main]
@@ -14,7 +14,7 @@ permissions:
 # A PR tests its merge ref. Keep it separate from branch and manual runs.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'push' || github.ref != 'refs/heads/dev' }}
 
 jobs:
   backend:
@@ -166,6 +166,14 @@ jobs:
 
       - name: Test security gate and redaction
         run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
+
+      - name: Check staging scripts without credentials or network
+        shell: bash
+        run: |
+          for script in scripts/*-staging.sh; do bash -n "$script"; done
+          shellcheck scripts/*-staging.sh
+          python3 -B scripts/test_deploy.py
+          git ls-files --error-unmatch compose.ec2.yaml
 
       - name: Resolve Maven dependency tree
         working-directory: backend/edushare
@@ -397,6 +405,9 @@ jobs:
 
   publish:
     name: Publish to GHCR
+    outputs:
+      backend: ${{ steps.push.outputs.backend }}
+      frontend: ${{ steps.push.outputs.frontend }}
     needs: [docker_build, image_scan]
     if: >-
       github.event_name == 'push' &&
@@ -429,6 +440,7 @@ jobs:
           done
 
       - name: Publish commit and optional release tags
+        id: push
         shell: bash
         env:
           GHCR_TOKEN: ${{ github.token }}
@@ -442,8 +454,82 @@ jobs:
             if [[ "$GITHUB_REF_TYPE" == tag ]]; then tags+=("$GITHUB_REF_NAME"); fi
             for tag in "${tags[@]}"; do
               docker tag "$source" "$dest:$tag"
-              docker push "$dest:$tag"
+              docker push "$dest:$tag" | tee "$RUNNER_TEMP/push.log"
+              digest=$(awk '$2 == "digest:" {print $3}' "$RUNNER_TEMP/push.log")
+              [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
               docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$dest:$tag" |
-                grep -F "$dest@sha256:" >> "$GITHUB_STEP_SUMMARY"
+                grep -Fx "$dest@$digest" >> "$GITHUB_STEP_SUMMARY"
+              if [[ "$tag" == "sha-$GITHUB_SHA" ]]; then
+                echo "$component=$digest" >> "$GITHUB_OUTPUT"
+              fi
             done
           done
+
+  deploy:
+    name: Deploy to Staging
+    needs: [backend, frontend, security, migration, docker_build, image_scan, publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    environment:
+      name: staging
+      url: https://edusharehcmute.space
+    concurrency:
+      group: edushare-ec2-staging
+      cancel-in-progress: false
+    env:
+      BACKEND_DIGEST: ${{ needs.publish.outputs.backend }}
+      FRONTEND_DIGEST: ${{ needs.publish.outputs.frontend }}
+    steps:
+      - name: Checkout the published revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Reject a superseded dev commit before opening SSH
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq '.object.sha')
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            echo '::error::This SHA is no longer the head of dev. Use the current push run.'
+            exit 1
+          fi
+
+      - name: Transfer release and verify staging over pinned SSH
+        timeout-minutes: 22
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ vars.EC2_HOST }}
+          EC2_USER: ${{ vars.EC2_USER }}
+          EC2_PORT: ${{ vars.EC2_PORT }}
+          EC2_SSH_HOST_KEY: ${{ vars.EC2_SSH_HOST_KEY }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: bash scripts/send-staging.sh
+
+      - name: Summarize deployment
+        if: always()
+        shell: bash
+        run: |
+          if [[ ! -s "$RUNNER_TEMP/deployment.json" ]]; then
+            jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+              --arg backend "$BACKEND_DIGEST" --arg frontend "$FRONTEND_DIGEST" \
+              '{result:"failed",phase:"report-unavailable",sha:$sha,run:$run,attempt:$attempt,
+                backend:$backend,frontend:$frontend,counted:false}' > "$RUNNER_TEMP/deployment.json"
+          fi
+          echo '### Staging deployment' >> "$GITHUB_STEP_SUMMARY"
+          jq -r 'to_entries[] | "- **\(.key)** \(.value)"' "$RUNNER_TEMP/deployment.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload deployment report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/deployment.json
+          retention-days: 90
+          if-no-files-found: error
