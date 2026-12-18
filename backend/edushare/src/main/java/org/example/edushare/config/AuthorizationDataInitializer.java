@@ -54,6 +54,6 @@ public class AuthorizationDataInitializer implements ApplicationRunner {
             }
             user.getRoles().add(adminRole);
             log.info("ADMIN role assigned to configured admin account");
-        }, () -> log.warn("Configured admin account does not exist yet: {}", normalizedEmail));
+        }, () -> log.warn("Configured admin account does not exist yet"));
     }
 }

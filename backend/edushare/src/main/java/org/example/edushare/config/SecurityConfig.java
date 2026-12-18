@@ -7,6 +7,7 @@ import org.example.edushare.feature.auth.config.RefreshTokenProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -21,6 +22,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.net.URI;
 import java.util.List;
 
 @Configuration
@@ -52,6 +54,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception {
         httpSecurity.authorizeHttpRequests(request -> request
+                .requestMatchers(HttpMethod.GET, "/actuator/health/liveness", "/actuator/health/readiness")
+                .permitAll()
+                .requestMatchers("/actuator", "/actuator/**").denyAll()
                 .requestMatchers(HttpMethod.GET, "/auth/csrf", "/api/auth/csrf", "/api/v1/auth/csrf")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/academic/**")
@@ -96,9 +101,11 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-        if (corsProperties.getAllowedOrigins().stream().anyMatch("*"::equals)) {
-            throw new IllegalStateException("CORS_ALLOWED_ORIGINS cannot contain '*' when credentials are enabled");
+    public CorsConfigurationSource corsConfigurationSource(Environment environment) {
+        boolean deployed = environment.matchesProfiles("staging", "production", "prod");
+        if (corsProperties.getAllowedOrigins().isEmpty()
+                || corsProperties.getAllowedOrigins().stream().anyMatch(origin -> !validOrigin(origin, deployed))) {
+            throw new IllegalStateException("CORS requires explicit origins and HTTPS on deployed profiles");
         }
         CorsConfiguration corsConfiguration = new CorsConfiguration();
         corsConfiguration.setAllowedOrigins(corsProperties.getAllowedOrigins());
@@ -110,6 +117,19 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource urlBasedCorsConfigurationSource = new UrlBasedCorsConfigurationSource();
         urlBasedCorsConfigurationSource.registerCorsConfiguration("/**", corsConfiguration);
         return urlBasedCorsConfigurationSource;
+    }
+
+    static boolean validOrigin(String value, boolean deployed) {
+        if (value == null || value.contains("*")) return false;
+        try {
+            URI origin = URI.create(value);
+            return ("https".equals(origin.getScheme()) || (!deployed && "http".equals(origin.getScheme())))
+                    && origin.getHost() != null && origin.getUserInfo() == null
+                    && origin.getPort() != 0 && origin.getPort() <= 65535
+                    && origin.getRawPath().isEmpty() && origin.getQuery() == null && origin.getFragment() == null;
+        } catch (IllegalArgumentException invalidOrigin) {
+            return false;
+        }
     }
 
     @Bean

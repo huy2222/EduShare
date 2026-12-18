@@ -131,6 +131,7 @@ backend/edushare/coverage/
 frontend/ci-reports/
 frontend/vitest.xml
 /output/quality/
+/aiven_audit_results.txt
 
 *.exec
 

@@ -209,3 +209,62 @@ jobs:
           path: ${{ runner.temp }}/trivy.json
           if-no-files-found: warn
           retention-days: 14
+
+  migration:
+    name: Migration Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend/edushare
+    services:
+      mysql:
+        image: mysql:8.4.11
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-${{ github.run_id }}-${{ github.run_attempt }}
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - '127.0.0.1::3306'
+        options: >-
+          --health-cmd "mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21 and Maven cache
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            backend/edushare/pom.xml
+            backend/edushare/.mvn/wrapper/maven-wrapper.properties
+
+      - name: Verify fresh and restored MySQL schemas
+        id: migration_test
+        env:
+          EDUSHARE_MYSQL_TEST_PORT: ${{ job.services.mysql.ports['3306'] }}
+          EDUSHARE_MYSQL_TEST_ADMIN_PASSWORD: fixture-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          sh ./mvnw -B -ntp -Dtest=MySqlMigrationIT test 2>&1 |
+            awk '/^\[INFO\] (--- |Tests run: |BUILD |Total time: )/ {print}'
+
+      - name: Prepare sanitized migration test report
+        if: ${{ !cancelled() && steps.migration_test.outcome != 'skipped' }}
+        run: python3 "$GITHUB_WORKSPACE/.github/scripts/ci_reports.py" migration
+
+      - name: Upload migration test report
+        if: ${{ !cancelled() && steps.migration_test.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: migration-reports-${{ github.run_attempt }}
+          path: backend/edushare/target/ci-reports/TEST-*.xml
+          if-no-files-found: warn
+          retention-days: 14
