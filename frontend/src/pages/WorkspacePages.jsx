@@ -107,6 +107,7 @@ export function MyDocumentsPage({ authenticated = false, currentUser, onLogout =
             ['approved', 'Đã duyệt'],
             ['pending', 'Chờ duyệt'],
             ['rejected', 'Bị từ chối'],
+            ['hidden', 'Đã ẩn'],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -290,7 +291,7 @@ export function MyDocumentsPage({ authenticated = false, currentUser, onLogout =
 }
 
 function normalizeMyDocument(item) {
-  const statusMap = { APPROVED: 'approved', PENDING: 'pending', REJECTED: 'rejected', DRAFT: 'unsubmitted' }
+  const statusMap = { APPROVED: 'approved', PENDING: 'pending', REJECTED: 'rejected', HIDDEN: 'hidden', ARCHIVED: 'hidden', DRAFT: 'unsubmitted' }
   const status = statusMap[item.status] || 'pending'
   return {
     ...item,
@@ -300,9 +301,11 @@ function normalizeMyDocument(item) {
       ? `Cập nhật: ${formatMyDocumentDate(item.updatedAt || item.createdAt)}`
       : status === 'rejected'
         ? `Từ chối: ${formatMyDocumentDate(item.updatedAt || item.createdAt)}`
-        : status === 'unsubmitted'
-          ? `Cập nhật: ${formatMyDocumentDate(item.updatedAt || item.createdAt)}`
-        : `Gửi lúc: ${formatMyDocumentDate(item.createdAt)}`,
+        : status === 'hidden'
+          ? `Đã ẩn: ${formatMyDocumentDate(item.updatedAt || item.createdAt)}`
+          : status === 'unsubmitted'
+            ? `Cập nhật: ${formatMyDocumentDate(item.updatedAt || item.createdAt)}`
+            : `Gửi lúc: ${formatMyDocumentDate(item.createdAt)}`,
     pages: `${formatMyDocumentSize(item.fileSize)} ${item.fileType || ''}`.trim(),
     downloads: `${(item.downloadCount || 0).toLocaleString('vi-VN')} lượt tải`,
     averageRating: item.averageRating || 0,
@@ -310,7 +313,15 @@ function normalizeMyDocument(item) {
     commentCount: item.commentCount || 0,
     viewCount: item.viewCount || 0,
     status,
-    statusLabel: status === 'approved' ? 'Đã duyệt' : status === 'rejected' ? 'Bị từ chối' : status === 'unsubmitted' ? 'Cần gửi duyệt' : 'Chờ duyệt',
+    statusLabel: status === 'approved'
+      ? 'Đã duyệt'
+      : status === 'rejected'
+        ? 'Bị từ chối'
+        : status === 'hidden'
+          ? 'Đã ẩn'
+          : status === 'unsubmitted'
+            ? 'Cần gửi duyệt'
+            : 'Chờ duyệt',
     reason: item.moderationReason || '',
     description: item.description || '',
     type: item.fileType || 'FILE',

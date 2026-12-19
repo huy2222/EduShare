@@ -15,6 +15,7 @@ import org.example.edushare.feature.post.service.PostInteractionService;
 import org.example.edushare.feature.post.service.PostService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,6 +64,14 @@ public class PostController {
         return ApiResponse.<CreatePostResponse>builder()
                 .message("Bài viết đã được gửi lại để kiểm duyệt.")
                 .result(postService.submitMineForReview(id))
+                .build();
+    }
+
+    @DeleteMapping("/mine/{id}")
+    public ApiResponse<Void> deleteMine(@PathVariable String id) {
+        postService.deleteMine(id);
+        return ApiResponse.<Void>builder()
+                .message("Đã xóa bài viết.")
                 .build();
     }
 

@@ -3,6 +3,9 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminDocumentDetailPage from './AdminDocumentDetailPage'
 import * as api from '../services/adminApi'
+import { deleteMyDocument } from '../services/documentApi'
+
+vi.mock('../services/documentApi', () => ({ deleteMyDocument: vi.fn() }))
 
 vi.mock('../services/adminApi', () => ({
   getModerationDocument: vi.fn(), getAdminDocumentVersions: vi.fn(),
@@ -102,5 +105,27 @@ describe('AdminDocumentDetailPage', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Lý do khôi phục' }), { target: { value: 'Đã xác minh nội dung' } })
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận khôi phục' }))
     await waitFor(() => expect(api.moderateDocument).toHaveBeenCalledWith('doc-1', 'RESTORED', 'Đã xác minh nội dung'))
+  })
+
+  it('allows deleting a document when user has canDelete permission', async () => {
+    deleteMyDocument.mockResolvedValue({ code: 1000 })
+    const onBack = vi.fn()
+    api.getModerationDocument.mockResolvedValue({ result: approvedDocument })
+    render(
+      <MemoryRouter>
+        <AdminDocumentDetailPage
+          id="doc-1"
+          permissions={{ canApprove: true, canReject: true, canHide: true, canDelete: true, canSeeReports: false }}
+          onBack={onBack}
+          onReview={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Giáo trình Spring' })).toBeInTheDocument()
+    fireEvent.click(screen.getByText('⋯'))
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tài liệu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận xóa' }))
+    await waitFor(() => expect(deleteMyDocument).toHaveBeenCalledWith('doc-1'))
+    expect(onBack).toHaveBeenCalled()
   })
 })

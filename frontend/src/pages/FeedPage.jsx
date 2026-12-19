@@ -7,6 +7,8 @@ import Toast, { useToast } from '../components/Toast'
 import ReportModal from '../components/ReportModal'
 import PostCard from '../components/PostCard'
 import PostComposerModal, { FeedComposerBox, submitFeedPost } from '../components/PostComposerModal'
+import FriendsPanel from '../components/FriendsPanel'
+import MyPostsPanel from '../components/MyPostsPanel'
 import UserAvatar from '../components/UserAvatar'
 import '../styles/feed.css'
 import '../styles/social.css'
@@ -62,10 +64,10 @@ function LeftSidebar({ userName, userAvatarUrl, userSubtitle, activeView }) {
         <Link className={activeView === 'saved' ? 'is-active' : ''} aria-current={activeView === 'saved' ? 'page' : undefined} to="/feed?view=saved">
           <span className="feed-nav-icon feed-nav-icon--purple"><Icon name="bookmark" size={17} /></span> Bài viết đã lưu
         </Link>
-        <Link to="/friends">
+        <Link className={activeView === 'people' ? 'is-active' : ''} aria-current={activeView === 'people' ? 'page' : undefined} to="/feed?view=people">
           <span className="feed-nav-icon feed-nav-icon--teal"><Icon name="users" size={17} /></span> Bạn bè
         </Link>
-        <Link to="/my-posts">
+        <Link className={activeView === 'manage-posts' ? 'is-active' : ''} aria-current={activeView === 'manage-posts' ? 'page' : undefined} to="/feed?view=manage-posts">
           <span className="feed-nav-icon feed-nav-icon--green"><Icon name="post" size={17} /></span> Quản lý bài viết
         </Link>
       </nav>
@@ -103,7 +105,7 @@ function RightSidebar({ posts = [] }) {
         <header><h2><Icon name="file" size={17} /> Lối tắt học tập</h2><Link to="/explore">Mở kho</Link></header>
         <Link to="/explore?documentType=EXAM"><span className="doc-icon doc-icon--red"><Icon name="file" size={18} /></span><span><b>Đề thi &amp; ôn tập</b><small>Tra cứu đề thi đã kiểm duyệt theo môn</small></span></Link>
         <Link to="/explore?documentType=TEXTBOOK"><span className="doc-icon doc-icon--blue"><Icon name="book" size={18} /></span><span><b>Giáo trình &amp; bài giảng</b><small>Tổng hợp học liệu theo khoa và ngành</small></span></Link>
-        <Link to="/my-posts"><span className="doc-icon doc-icon--green"><Icon name="post" size={18} /></span><span><b>Trạng thái bài đã đăng</b><small>Theo dõi kiểm duyệt và chỉnh sửa bài viết</small></span></Link>
+        <Link to="/feed?view=manage-posts"><span className="doc-icon doc-icon--green"><Icon name="post" size={18} /></span><span><b>Trạng thái bài đã đăng</b><small>Theo dõi kiểm duyệt và chỉnh sửa bài viết</small></span></Link>
       </section>
       <section className="feed-widget feed-guide-widget">
         <header><h2><Icon name="question" size={17} /> Quy định đăng bài</h2></header>
@@ -117,7 +119,9 @@ function RightSidebar({ posts = [] }) {
   )
 }
 
-export default function FeedPage({ authenticated = false, currentUser, onLogout = () => {} }) {
+const VALID_FEED_VIEWS = ['all', 'friends', 'mine', 'saved', 'people', 'manage-posts']
+
+export default function FeedPage({ authenticated = false, currentUser, onLogout = () => {}, initialView = null }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { toast, notify, dismiss } = useToast()
@@ -126,6 +130,7 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   const [feed, setFeed] = useState(null)
   const [feedError, setFeedError] = useState('')
   const [feedReload, setFeedReload] = useState(0)
+  const [myPostsRefreshKey, setMyPostsRefreshKey] = useState(0)
   const [composerMode, setComposerMode] = useState(null)
   const [reportingPost, setReportingPost] = useState(null)
   const [reportedPostIds, setReportedPostIds] = useState(() => new Set())
@@ -133,9 +138,13 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   const params = new URLSearchParams(location.search)
   const viewParam = params.get('view')
   const selectedPostId = params.get('postId')
-  const activeView = ['friends', 'mine', 'saved'].includes(viewParam) ? viewParam : 'all'
+  const activeView = VALID_FEED_VIEWS.includes(viewParam)
+    ? viewParam
+    : (VALID_FEED_VIEWS.includes(initialView) ? initialView : 'all')
+  const isWideWorkspace = activeView === 'people' || activeView === 'manage-posts'
 
   useEffect(() => {
+    if (isWideWorkspace) return undefined
     let active = true
     setFeedError('')
     const request = selectedPostId
@@ -154,7 +163,7 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
       if (active) setFeedError(error.message || 'Không thể tải bảng tin.')
     })
     return () => { active = false }
-  }, [activeView, authenticated, feedReload, selectedPostId])
+  }, [activeView, authenticated, feedReload, isWideWorkspace, selectedPostId])
 
   const filteredPosts = useMemo(() => {
     const posts = feed?.items || []
@@ -166,6 +175,7 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   const createPost = async (payload) => {
     const visibilityValue = await submitFeedPost(payload)
     setFeedReload((value) => value + 1)
+    setMyPostsRefreshKey((value) => value + 1)
     notify(visibilityValue === 'PRIVATE' ? 'Bài viết riêng tư đã được lưu.' : 'Bài viết đã được gửi kiểm duyệt thành công.')
   }
 
@@ -193,68 +203,103 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
         onSearchChange={(event) => setSearchInput(event.target.value)}
         onSearchSubmit={submitSearch}
       />
-      <main className="feed-layout">
+      <main id="main-content" className={isWideWorkspace ? 'feed-layout feed-layout--wide' : 'feed-layout'}>
         <LeftSidebar
           activeView={activeView}
           userName={userName}
           userAvatarUrl={currentUser?.avatarUrl}
           userSubtitle={currentUser?.email || 'Thành viên EduShare'}
         />
-        <section className="feed-stream" aria-label={streamLabel}>
-          <FeedComposerBox userName={userName} userAvatarUrl={currentUser?.avatarUrl} onOpen={setComposerMode} />
-          <div className="feed-filters" role="tablist" aria-label="Bộ lọc bài viết">
-            {[['all', 'Tất cả thảo luận'], ['attachment', 'Có tài liệu đính kèm'], ['question', 'Có câu hỏi']].map(([value, label]) => (
-              <button
-                className={activeFilter === value ? 'is-active' : ''}
-                onClick={() => setActiveFilter(value)}
-                role="tab"
-                aria-selected={activeFilter === value}
-                type="button"
-                key={value}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {feedError ? (
-            <div className="feed-empty feed-empty--error" role="alert">
-              <Icon name="feed" size={28} />
-              <strong>Không thể tải bảng tin</strong>
-              <span>{feedError}</span>
-              <button type="button" onClick={() => setFeedReload((value) => value + 1)}>Thử lại</button>
-            </div>
-          ) : !feed ? (
-            <div className="feed-empty" role="status"><span>Đang tải bài viết…</span></div>
-          ) : filteredPosts.length ? filteredPosts.map((post) => (
-            <PostCard
-              post={post}
+        {activeView === 'people' ? (
+          <section className="feed-workspace-panel" aria-label="Bạn bè và kết nối">
+            <FriendsPanel
               authenticated={authenticated}
               currentUser={currentUser}
-              reported={reportedPostIds.has(post.id)}
-              onReport={setReportingPost}
-              onNotify={(message, isError) => notify(message, isError)}
-              onUnsaved={(postId) => {
-                if (activeView === 'saved') {
-                  setFeed((prev) => (prev ? { ...prev, items: (prev.items || []).filter((item) => item.id !== postId) } : prev))
-                }
-              }}
-              key={post.id}
+              embedded
+              onNotify={notify}
             />
-          )) : (
-            <div className="feed-empty">
-              <Icon name="feed" size={28} />
-              <strong>Chưa có bài viết phù hợp</strong>
-              <span>
-                {activeView === 'friends'
-                  ? 'Hãy kết bạn thêm hoặc xem lại bộ lọc.'
-                  : activeView === 'saved'
-                    ? 'Bạn chưa lưu bài viết nào.'
-                    : 'Hãy thử một bộ lọc khác hoặc bắt đầu cuộc thảo luận mới.'}
-              </span>
-            </div>
-          )}
-        </section>
-        <RightSidebar posts={feed?.items || []} />
+          </section>
+        ) : activeView === 'manage-posts' ? (
+          <section className="feed-workspace-panel" aria-label="Quản lý bài viết">
+            <MyPostsPanel
+              authenticated={authenticated}
+              currentUser={currentUser}
+              refreshKey={myPostsRefreshKey}
+              onCreatePost={() => setComposerMode('post')}
+              onNotify={notify}
+            />
+          </section>
+        ) : (
+          <>
+            <section className="feed-stream" aria-label={streamLabel}>
+              <FeedComposerBox userName={userName} userAvatarUrl={currentUser?.avatarUrl} onOpen={setComposerMode} />
+              <div className="feed-filters" role="tablist" aria-label="Bộ lọc bài viết">
+                {[['all', 'Tất cả thảo luận'], ['attachment', 'Có tài liệu đính kèm'], ['question', 'Có câu hỏi']].map(([value, label]) => (
+                  <button
+                    className={activeFilter === value ? 'is-active' : ''}
+                    onClick={() => setActiveFilter(value)}
+                    role="tab"
+                    aria-selected={activeFilter === value}
+                    type="button"
+                    key={value}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {feedError ? (
+                <div className="feed-empty feed-empty--error" role="alert">
+                  <Icon name="feed" size={28} />
+                  <strong>Không thể tải bảng tin</strong>
+                  <span>{feedError}</span>
+                  <button type="button" onClick={() => setFeedReload((value) => value + 1)}>Thử lại</button>
+                </div>
+              ) : !feed ? (
+                <div className="feed-empty" role="status"><span>Đang tải bài viết…</span></div>
+              ) : filteredPosts.length ? filteredPosts.map((post) => (
+                <PostCard
+                  post={post}
+                  authenticated={authenticated}
+                  currentUser={currentUser}
+                  reported={reportedPostIds.has(post.id)}
+                  onReport={setReportingPost}
+                  onNotify={(message, isError) => notify(message, isError)}
+                  onUnsaved={(postId) => {
+                    if (activeView === 'saved') {
+                      setFeed((prev) => (prev ? { ...prev, items: (prev.items || []).filter((item) => item.id !== postId) } : prev))
+                    }
+                  }}
+                  onDeleted={(postId) => {
+                    setFeed((prev) => (prev ? { ...prev, items: (prev.items || []).filter((item) => item.id !== postId) } : prev))
+                    setMyPostsRefreshKey((value) => value + 1)
+                  }}
+                  onUpdated={({ postId, visibility }) => {
+                    if (visibility === 'PRIVATE') {
+                      setFeed((prev) => (prev ? { ...prev, items: (prev.items || []).filter((item) => item.id !== postId) } : prev))
+                    } else {
+                      setFeedReload((value) => value + 1)
+                    }
+                    setMyPostsRefreshKey((value) => value + 1)
+                  }}
+                  key={post.id}
+                />
+              )) : (
+                <div className="feed-empty">
+                  <Icon name="feed" size={28} />
+                  <strong>Chưa có bài viết phù hợp</strong>
+                  <span>
+                    {activeView === 'friends'
+                      ? 'Hãy kết bạn thêm hoặc xem lại bộ lọc.'
+                      : activeView === 'saved'
+                        ? 'Bạn chưa lưu bài viết nào.'
+                        : 'Hãy thử một bộ lọc khác hoặc bắt đầu cuộc thảo luận mới.'}
+                  </span>
+                </div>
+              )}
+            </section>
+            <RightSidebar posts={feed?.items || []} />
+          </>
+        )}
       </main>
       <PortalFooter authenticated={authenticated} />
       <PostComposerModal

@@ -5,6 +5,7 @@ import AiModerationPanel from '../components/AiModerationPanel'
 import { Modal } from '../components/AdminUi'
 import Toast, { useToast } from '../components/Toast'
 import { REPORT_REASON_LABELS } from '../services/reportApi'
+import { deleteMyDocument } from '../services/documentApi'
 import {
   getAdminDocumentHistory, getAdminDocumentReportCount, getAdminDocumentReports,
   getDocumentAiModeration, getModerationDocument,
@@ -112,6 +113,8 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
   const [visibilityAction, setVisibilityAction] = useState('')
   const [visibilityReason, setVisibilityReason] = useState('')
   const [visibilityBusy, setVisibilityBusy] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
   const [actionError, setActionError] = useState('')
   const { toast, notify, dismiss } = useToast()
   const canReview = permissions.canApprove || permissions.canReject
@@ -217,6 +220,21 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
     finally { setVisibilityBusy(false) }
   }
 
+  const confirmDelete = async () => {
+    if (deleteBusy) return
+    setDeleteBusy(true)
+    setActionError('')
+    try {
+      await deleteMyDocument(id)
+      setDeleteConfirmOpen(false)
+      onBack?.()
+    } catch (failure) {
+      setActionError(failure.message || 'Không thể xóa tài liệu.')
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
+
   if (loading) return <DetailSkeleton />
   if (error || !document) return <div className="admin-document-detail"><p role="alert" className="admin-error">{error || 'Không tìm thấy tài liệu.'}</p><button type="button" onClick={() => setRetry((value) => value + 1)}>Thử lại</button><button type="button" onClick={onBack}>Quay lại danh sách</button></div>
 
@@ -233,7 +251,7 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
       <div className="admin-document-detail__headline"><span className="moderation-file-type-badge" aria-hidden="true">{fileLabel}</span><div><h1>{document.title}</h1><p>{fileLabel} · {document.subjectCode || 'Chưa có mã môn'} · {typeLabels[document.documentType] || document.documentType || 'Tài liệu'}</p></div><span className={`moderation-pill status-${String(document.status).toLowerCase()}`}>{statusLabels[document.status] || document.status}</span></div>
       <div className="admin-document-detail__actions">
         {showReview && <button type="button" className="admin-primary" onClick={() => onReview(id)}>Kiểm duyệt</button>}
-        {(isPublished || (document.status === 'HIDDEN' && permissions.canHide && document.everPublished)) && <details className="admin-document-menu"><summary aria-label="Thao tác quản lý" title="Thao tác quản lý">⋯</summary><div>{isPublished && <Link to={`/documents/${id}`} target="_blank" rel="noreferrer">Xem trên trang người dùng</Link>}{permissions.canHide && (isPublished ? <button type="button" onClick={() => setVisibilityAction('HIDDEN')}>Ẩn tài liệu</button> : <button type="button" onClick={() => setVisibilityAction('RESTORED')}>Khôi phục hiển thị</button>)}</div></details>}
+        {(isPublished || (document.status === 'HIDDEN' && permissions.canHide && document.everPublished) || (permissions.canDelete && document.status !== 'DELETED')) && <details className="admin-document-menu"><summary aria-label="Thao tác quản lý" title="Thao tác quản lý">⋯</summary><div>{isPublished && <Link to={`/documents/${id}`} target="_blank" rel="noreferrer">Xem trên trang người dùng</Link>}{permissions.canHide && (isPublished ? <button type="button" onClick={() => setVisibilityAction('HIDDEN')}>Ẩn tài liệu</button> : document.status === 'HIDDEN' && document.everPublished ? <button type="button" onClick={() => setVisibilityAction('RESTORED')}>Khôi phục hiển thị</button> : null)}{permissions.canDelete && document.status !== 'DELETED' && <button type="button" className="admin-danger-text" onClick={() => { setActionError(''); setDeleteConfirmOpen(true) }}>Xóa tài liệu</button>}</div></details>}
       </div>
     </header>
     <nav className="admin-document-detail__tabs" role="tablist" aria-label="Chi tiết tài liệu">{tabs.map(([key, label]) => <button key={key} id={`admin-document-tab-${key}`} type="button" role="tab" aria-selected={tab === key} aria-controls="admin-document-tab-panel" className={tab === key ? 'is-active' : ''} onClick={() => setTab(key)}>{label}</button>)}</nav>
@@ -246,5 +264,6 @@ export default function AdminDocumentDetailPage({ id, onBack, onReview, permissi
       {tab === 'reports' && showReports && (reportsError ? <div className="admin-document-empty" role="alert">{reportsError}<button type="button" onClick={() => setReportsRetry((value) => value + 1)}>Thử lại</button></div> : reports === null ? <TabSkeleton kind="reports" /> : <ReportsTab items={reports} />)}
     </div>
     {visibilityAction && <Modal title={visibilityAction === 'HIDDEN' ? 'Ẩn tài liệu' : 'Khôi phục hiển thị'} onClose={() => { setVisibilityAction(''); setVisibilityReason(''); setActionError('') }} busy={visibilityBusy}><form className="admin-document-hide-form" onSubmit={changeVisibility}><p>{visibilityAction === 'HIDDEN' ? 'Tài liệu sẽ không còn hiển thị công khai.' : 'Tài liệu sẽ hiển thị lại trên trang người dùng.'} Lý do được lưu vào lịch sử kiểm duyệt.</p><label htmlFor="admin-document-visibility-reason">{visibilityAction === 'HIDDEN' ? 'Lý do ẩn' : 'Lý do khôi phục'}</label><textarea id="admin-document-visibility-reason" value={visibilityReason} maxLength={1000} onChange={(event) => setVisibilityReason(event.target.value)} />{actionError && <p className="admin-error" role="alert">{actionError}</p>}<div><button type="button" onClick={() => { setVisibilityAction(''); setVisibilityReason(''); setActionError('') }} disabled={visibilityBusy}>Hủy</button><button type="submit" className="admin-primary" disabled={visibilityBusy || !visibilityReason.trim()}>{visibilityBusy ? 'Đang xử lý…' : visibilityAction === 'HIDDEN' ? 'Xác nhận ẩn' : 'Xác nhận khôi phục'}</button></div></form></Modal>}
+    {deleteConfirmOpen && <Modal title="Xóa tài liệu" onClose={() => { setDeleteConfirmOpen(false); setActionError('') }} busy={deleteBusy}><p className="admin-modal-desc">Bạn có chắc chắn muốn xóa tài liệu <b>{document.title}</b>? Tài liệu sẽ bị gỡ khỏi hệ thống.</p>{actionError && <p className="admin-error" role="alert">{actionError}</p>}<div className="admin-modal-actions"><button type="button" disabled={deleteBusy} onClick={() => { setDeleteConfirmOpen(false); setActionError('') }}>Hủy</button><button type="button" className="admin-danger" disabled={deleteBusy} onClick={confirmDelete}>{deleteBusy ? 'Đang xóa…' : 'Xác nhận xóa'}</button></div></Modal>}
   </div>
 }

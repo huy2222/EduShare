@@ -414,6 +414,11 @@
   color: var(--ed-ink-secondary, #424245);
 }
 
+.pl-status--hidden {
+  background: #f1f5f9;
+  color: #475569;
+}
+
 .pl-doc-card__body h2 {
   margin: 0;
   color: var(--ed-ink, #1d1d1f);

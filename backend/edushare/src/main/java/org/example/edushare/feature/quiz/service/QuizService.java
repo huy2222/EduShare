@@ -155,6 +155,7 @@ public class QuizService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.hasUserRight('QUIZ_CREATE')")
     public QuizEditorResponse create(SaveQuizRequest request) {
         User creator = support.currentUser();
         List<QuizQuestionRequest> questions = request.getQuestions() == null ? List.of() : request.getQuestions();
@@ -187,6 +188,7 @@ public class QuizService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.hasUserRight('QUIZ_CREATE')")
     public QuizEditorResponse update(String quizId, SaveQuizRequest request) {
         User owner = support.currentUser();
         Quiz quiz = support.findOwnedQuiz(quizId, owner);
@@ -243,10 +245,28 @@ public class QuizService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.hasUserRight('QUIZ_CREATE')")
     public void delete(String quizId) {
         User owner = support.currentUser();
         Quiz quiz = support.findOwnedQuiz(quizId, owner);
         quiz.setStatus(QuizStatus.DELETED);
+        quizRepository.save(quiz);
+    }
+
+    @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
+    public void setVisibility(String quizId, boolean hidden) {
+        Quiz quiz = quizRepository.findById(quizId)
+                .filter(item -> item.getStatus() != QuizStatus.DELETED)
+                .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        if (hidden) {
+            quiz.setStatus(QuizStatus.HIDDEN);
+        } else {
+            quiz.setStatus(QuizStatus.PUBLISHED);
+            if (quiz.getPublishedAt() == null) {
+                quiz.setPublishedAt(LocalDateTime.now());
+            }
+        }
         quizRepository.save(quiz);
     }
 
@@ -286,6 +306,7 @@ public class QuizService {
         boolean isAdminOrModerator = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
                 .anyMatch(authority -> Set.of(
                         "ROLE_ADMIN",
+                        "QUIZ_HIDE",
                         "REPORT_VIEW",
                         "REPORT_REVIEW",
                         "REPORT_RESOLVE").contains(authority.getAuthority()));

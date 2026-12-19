@@ -104,3 +104,7 @@ export function uploadPostImage(file) {
 export function submitMyPostForReview(postId) {
   return apiPostJson(`/posts/mine/${encodeURIComponent(postId)}/submit-review`)
 }
+
+export function deleteMyPost(postId) {
+  return apiDelete(`/posts/mine/${encodeURIComponent(postId)}`)
+}

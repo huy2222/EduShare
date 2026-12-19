@@ -115,8 +115,7 @@ function inferActivePage(pathname) {
   if (pathname.startsWith('/explore') || pathname.startsWith('/documents')) return 'explore'
   if (pathname.startsWith('/subjects')) return 'subjects'
   if (pathname.startsWith('/quizzes') || pathname.startsWith('/my-quizzes')) return 'quizzes'
-  if (pathname.startsWith('/friends')) return 'friends'
-  if (pathname.startsWith('/feed') || pathname.startsWith('/posts') || pathname.startsWith('/users')) return 'feed'
+  if (pathname.startsWith('/friends') || pathname.startsWith('/my-posts') || pathname.startsWith('/feed') || pathname.startsWith('/posts') || pathname.startsWith('/users')) return 'feed'
   if (pathname.startsWith('/upload')) return 'upload'
   return ''
 }
@@ -199,7 +198,6 @@ export function HomeHeader({
     { key: 'subjects', label: 'Môn học', to: '/subjects' },
     { key: 'quizzes', label: 'Trắc nghiệm', to: '/quizzes' },
     { key: 'feed', label: 'Bảng tin', to: '/feed' },
-    { key: 'friends', label: 'Bạn bè', to: '/friends' },
     { key: 'upload', label: 'Tải lên', to: '/upload' },
   ]
 

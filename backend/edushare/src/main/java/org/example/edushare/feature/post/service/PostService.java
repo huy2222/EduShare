@@ -131,6 +131,7 @@ public class PostService {
         User author = currentUser();
         Post post = postRepository.findDetailedById(postId)
                 .filter(item -> item.getAuthor().getId().equals(author.getId()))
+                .filter(item -> item.getStatus() != PostStatus.DELETED)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
         return PostModerationDetailResponse.from(post,
                 moderationRepository.findAllByPostIdOrderByCreatedAtDesc(postId),
@@ -138,6 +139,7 @@ public class PostService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.hasUserRight('POST_CREATE')")
     public CreatePostResponse create(@Valid CreatePostRequest request) {
         User author = currentUser();
         List<PostImageRequest> images = request.getImages() == null ? List.of() : request.getImages();
@@ -235,10 +237,12 @@ public class PostService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.hasUserRight('POST_EDIT_OWN')")
     public CreatePostResponse updateMine(String postId, @Valid PostEditRequest request) {
         User author = currentUser();
         Post post = postRepository.findDetailedById(postId)
                 .filter(item -> item.getAuthor().getId().equals(author.getId()))
+                .filter(item -> item.getStatus() != PostStatus.DELETED)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
         PostVersion current = post.getLatestVersion();
         if (current == null) {
@@ -404,10 +408,12 @@ public class PostService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.hasUserRight('POST_EDIT_OWN')")
     public CreatePostResponse submitMineForReview(String postId) {
         User author = currentUser();
         Post post = postRepository.findDetailedById(postId)
                 .filter(item -> item.getAuthor().getId().equals(author.getId()))
+                .filter(item -> item.getStatus() != PostStatus.DELETED)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
         PostVersion version = post.getLatestVersion();
         if (version == null) throw new AppException(ErrorCode.POST_NOT_FOUND);
@@ -450,6 +456,30 @@ public class PostService {
                 .actor(author).eventType("SUBMITTED").summary("Gửi bài viết để kiểm duyệt")
                 .previousStatus(previousStatus.name()).newStatus(PostVersionStatus.PENDING.name()).build());
         return toCreatePostResponse(post, version);
+    }
+
+    @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.hasUserRight('POST_DELETE_OWN')")
+    public void deleteMine(String postId) {
+        User author = currentUser();
+        Post post = postRepository.findDetailedById(postId)
+                .filter(item -> item.getAuthor().getId().equals(author.getId()))
+                .filter(item -> item.getStatus() != PostStatus.DELETED)
+                .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+        String previousStatus = post.getStatus() == null ? null : post.getStatus().name();
+        post.setStatus(PostStatus.DELETED);
+        post.setPublishedVersion(null);
+        post.setPublishedAt(null);
+        postRepository.save(post);
+        activityEventRepository.save(PostActivityEvent.builder()
+                .post(post)
+                .postVersion(post.getLatestVersion())
+                .actor(author)
+                .eventType("DELETED")
+                .summary("Tác giả xóa bài viết")
+                .previousStatus(previousStatus)
+                .newStatus(PostStatus.DELETED.name())
+                .build());
     }
 
     @Transactional

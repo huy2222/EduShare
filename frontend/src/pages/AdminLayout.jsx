@@ -200,7 +200,7 @@ export default function AdminLayout({
               }} />
           ) : section === "documents" && documentId ? (
             <Suspense fallback={<div className="admin-document-detail-skeleton admin-document-detail-skeleton--header" role="status" aria-label="Đang tải trang chi tiết tài liệu" />}><AdminDocumentDetailPage key={documentId} id={documentId}
-              permissions={{ canApprove: hasPermission(user, 'DOCUMENT_APPROVE', 'APPROVE_DOCUMENT'), canReject: hasPermission(user, 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT'), canHide: hasPermission(user, 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT'), canSeeReports: hasPermission(user, 'REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE') }}
+              permissions={{ canApprove: hasPermission(user, 'DOCUMENT_APPROVE', 'APPROVE_DOCUMENT'), canReject: hasPermission(user, 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT'), canHide: hasPermission(user, 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT'), canDelete: hasPermission(user, 'DOCUMENT_DELETE_ANY'), canSeeReports: hasPermission(user, 'REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE') }}
               onBack={() => navigate(documentListUrl(location.state?.listState), { state: location.state?.listState || {} })}
               onReview={(id) => navigate(`/admin/documents/${id}/review`, { state: { returnTo: location.pathname, listState: location.state?.listState } })} /></Suspense>
           ) : section === "documents" ? (

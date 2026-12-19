@@ -17,6 +17,10 @@ public interface RoleRepository extends JpaRepository<Role, String> {
     org.springframework.data.domain.Page<org.example.edushare.feature.admin.dto.ManagedRoleRow> searchManaged(
             @org.springframework.data.repository.query.Param("search") String search, org.springframework.data.domain.Pageable pageable);
 
+    @org.springframework.data.jpa.repository.Query("select count(r) from Role r "
+            + "where r.active = true and (lower(r.name) like :search or lower(r.displayName) like :search)")
+    long countManagedActive(@org.springframework.data.repository.query.Param("search") String search);
+
     @org.springframework.data.jpa.repository.Query("select r.name from Role r where r.active = true order by r.name")
     List<String> findActiveRoleNames();
 

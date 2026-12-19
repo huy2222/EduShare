@@ -3,6 +3,7 @@ package org.example.edushare.feature.post.service;
 import lombok.RequiredArgsConstructor;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
+import org.example.edushare.feature.admin.service.AdminAuthorization;
 import org.example.edushare.feature.notification.service.NotificationService;
 import org.example.edushare.feature.post.dto.request.PostCommentRequest;
 import org.example.edushare.feature.post.dto.response.PostCommentResponse;
@@ -77,6 +78,7 @@ public class PostInteractionService {
     private final UserRepository userRepository;
     private final FriendshipService friendshipService;
     private final NotificationService notificationService;
+    private final AdminAuthorization adminAuthorization;
 
     @Transactional(readOnly = true)
     public PostFeedPageResponse feed(String scope, int page, int size) {
@@ -267,7 +269,8 @@ public class PostInteractionService {
         return CommentPage.from(rows.map(comment -> {
             CommentLikeState likeState = likes.getOrDefault(comment.getId(), new CommentLikeState(0L, false));
             boolean isOwner = viewerId != null && comment.getAuthor().getId().equals(viewerId);
-            boolean canDelete = isOwner || (viewerId != null && post.getAuthor().getId().equals(viewerId));
+            boolean canModerate = adminAuthorization.has("COMMENT_MODERATE");
+            boolean canDelete = isOwner || (viewerId != null && post.getAuthor().getId().equals(viewerId)) || canModerate;
             return PostCommentResponse.from(
                     comment,
                     likeState.likeCount(),
@@ -342,7 +345,8 @@ public class PostInteractionService {
                 .orElseThrow(() -> new AppException(ErrorCode.POST_COMMENT_NOT_FOUND));
         boolean isCommentAuthor = comment.getAuthor().getId().equals(viewer.getId());
         boolean isPostAuthor = post.getAuthor().getId().equals(viewer.getId());
-        if (!isCommentAuthor && !isPostAuthor) {
+        boolean canModerate = adminAuthorization.has("COMMENT_MODERATE");
+        if (!isCommentAuthor && !isPostAuthor && !canModerate) {
             throw new AppException(ErrorCode.POST_COMMENT_FORBIDDEN);
         }
         LocalDateTime now = LocalDateTime.now();
