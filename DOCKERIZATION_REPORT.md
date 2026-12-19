@@ -1,5 +1,7 @@
 # EduShare · Giai đoạn 4 · Docker hóa ứng dụng
 
+> **Cập nhật 5.1** · [Hướng dẫn EC2 và kết quả thử](docs/EC2_SETUP.md) · [Các phát hiện Trivy](docs/ec2-image-findings.csv). Đích hiện tại dùng MySQL 8.4 trên cùng EC2. Các số đo và checklist Giai đoạn 4 bên dưới là mốc trước khi xác minh GHCR.
+
 **18/12/2026 · Đã chạy độc lập trên máy phát triển. Chờ GitHub Actions và GHCR.** Nhánh `chore/dockerize-application`, nền `e14835d`. Các thay đổi chưa commit. SHA dùng trong thử nghiệm chỉ là nhãn mô phỏng của bản nền. Không dùng các tag thử làm bản phát hành.
 
 ## 1. Phạm vi và kiến trúc
@@ -160,3 +162,11 @@ Tổng giới hạn local 7,5 vCPU và 9,19 GiB. Với DB ngoài còn 6 vCPU và
 - [ ] Sau khi chủ dự án duyệt, kiểm tra tab Actions của PR vào dev. Cần 4 job cũ, Docker Build và Image Scan đạt cùng SHA. Xem summary, hai JSON và artifact tar. Publish phải bị bỏ qua trên PR và nhánh thử. Xác minh gate chặn khi có HIGH/CRITICAL hoặc lỗi công cụ.
 - [ ] Sau khi merge được phê duyệt, xác minh Publish trên push dev/main, đối chiếu hai tag SHA và hai digest trong GHCR. Kéo lại đúng cặp digest trên máy độc lập và chạy smoke test. Kiểm tra tag release ở lần phát hành được phép. Chưa có số liệu thời gian runner hay quyền GHCR thực tế.
 - [ ] Xử lý rủi ro image phụ trợ trước khi dùng dữ liệu thật. Chưa kiểm thử upload qua R2, nội dung Office phức tạp, gửi nhận tin WebSocket sau handshake, SMTP, OAuth, AI, TLS tên miền thật hay DB ngoài. Không suy ra hệ thống đã sẵn sàng vận hành hoặc đã đạt toàn bộ TC2.6.
+
+## 8. Giai đoạn 5.1 · EC2 độc lập với MySQL bằng Docker
+
+- [Run dev 50252816436](https://github.com/huy2222/EduShare/actions/runs/50252816436) có cả 7 job thành công. Đã kéo và chạy hai image GHCR linux/amd64 theo digest của cùng commit `7c4d2ab`. Chưa kiểm tra luồng tag release.
+- Thêm `compose.ec2.yaml`, `.env.ec2.example`, ngoại lệ cho mẫu trong `.gitignore`, truy vấn `docs/database/b28_row_counts.sql`, [hướng dẫn Ubuntu](docs/EC2_SETUP.md) và [CSV Trivy](docs/ec2-image-findings.csv). Cập nhật báo cáo này và kế hoạch CI/CD. Dùng chung `compose.yaml`. Local và deploy ngoài vẫn qua config.
+- Cả năm dịch vụ healthy khi dùng chung 2 CPU trong lab, tổng trần RAM 3.328 MiB. ClamAV chạm 1.536 MiB, chưa có OOM kill. Có rủi ro khi quét file lớn và chuyển đổi tài liệu đồng thời. Chưa áp giới hạn RAM tổng của host 4 GB hay kiểm chứng dung lượng ổ EC2.
+- Restore dữ liệu giả 8.4.11 → 8.4.13, audit, DDL, byte UTF-8 và 50 số đếm đạt. CLI chạy riêng, baseline thủ công, validate và chạy lặp đạt. Container MySQL thay mới vẫn giữ dữ liệu trên volume external. Backend staging chỉ giữ quyền DML, migration tự động tắt.
+- Quét lại HIGH/CRITICAL trên MySQL 38/2, ClamAV 3/0, Gotenberg 96/1 và Flyway CLI 60/2. Còn chặn nghiệm thu bảo mật. Chưa thao tác AWS, Aiven hay CD.

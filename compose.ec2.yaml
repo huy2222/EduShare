@@ -1,0 +1,143 @@
+# docker compose --env-file .env.ec2 -p edushare-ec2 -f compose.yaml -f compose.ec2.yaml ...
+# CD supplies immutable references from the release's images.env.
+# The defaults below are the original manual deployment (linux/amd64).
+x-logging: &logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  mysql:
+    image: mysql:8.4.13@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+    restart: unless-stopped
+    logging: *logging
+    cpus: 0.55
+    mem_limit: 512m
+    networks: [database]
+    command:
+      - --require-secure-transport=ON
+      - --innodb-buffer-pool-size=96M
+      - --max-connections=25
+      - --table-open-cache=256
+      - --table-definition-cache=400
+      - --temptable-max-ram=32M
+      - --performance-schema=OFF
+      - --binlog-expire-logs-seconds=172800
+    environment:
+      MYSQL_DATABASE: edushare
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a unique MySQL root password}
+      MYSQL_USER: edushare_migrator
+      MYSQL_PASSWORD: ${MYSQL_MIGRATOR_PASSWORD:?Set the schema owner password}
+      APP_PASSWORD: ${DB_PASSWORD:?Set the DML user password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init-app.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$APP_PASSWORD\" mysql --ssl-mode=REQUIRED -h 127.0.0.1 -u edushare_app edushare -e 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
+
+  # Run manually during maintenance, with the application stopped.
+  flyway:
+    profiles: [maintenance]
+    image: flyway/flyway:12.11.0@sha256:d24a5083a9d423bbbd5b8faa49819b6211740efef9c9d4c9d5d6307788952936
+    logging: *logging
+    cpus: 0.75
+    mem_limit: 512m
+    networks: [database]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # Flyway OSS bundles MariaDB Connector/J 2.x, with different TLS options.
+      FLYWAY_URL: jdbc:mysql://mysql:3306/edushare?useSsl=true&trustServerCertificate=true
+      FLYWAY_USER: edushare_migrator
+      FLYWAY_PASSWORD: ${MYSQL_MIGRATOR_PASSWORD:?Set the schema owner password}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      FLYWAY_BASELINE_VERSION: "28"
+      FLYWAY_BASELINE_ON_MIGRATE: "false"
+      FLYWAY_CLEAN_DISABLED: "true"
+      FLYWAY_VALIDATE_ON_MIGRATE: "true"
+    volumes:
+      - ./backend/edushare/src/main/resources/db/verified:/flyway/sql:ro
+    command: info
+
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/huy2222/edushare-backend@sha256:3e43fa9b215dc67693f5ec0b4726b1cbe65a7f767512e07f3605ea02e419aaf1}
+    logging: *logging
+    cpus: 0.85
+    mem_limit: 800m
+    networks: [database]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: staging
+      DB_URL: jdbc:mysql://mysql:3306/edushare?sslMode=REQUIRED
+      DB_USERNAME: edushare_app
+      # Only the maintenance CLI gets migration credentials on this host.
+      DB_MIGRATIONS_ENABLED: "false"
+      DB_MIGRATOR_PASSWORD: ""
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Specify the HTTPS origin}
+      JAVA_TOOL_OPTIONS: -Xmx400m -XX:+UseSerialGC -XX:ActiveProcessorCount=1 -XX:+ExitOnOutOfMemoryError
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+      SERVER_TOMCAT_THREADS_MAX: "32"
+      SERVER_TOMCAT_THREADS_MIN_SPARE: "3"
+      CLAMAV_CORE_POOL_SIZE: "1"
+      CLAMAV_MAX_POOL_SIZE: "1"
+      CLAMAV_QUEUE_CAPACITY: "4"
+      AI_MAX_CONCURRENT_JOBS: "1"
+    healthcheck:
+      start_period: 150s
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-ghcr.io/huy2222/edushare-frontend@sha256:3f828ac1c6efd3aa21a0258b1e92dcae0081091dc7364b4321d0afed75f9579a}
+    logging: *logging
+    cpus: 0.15
+    mem_limit: 64m
+    volumes:
+      - ./frontend/nginx/https.conf:/etc/nginx/edushare-scheme.conf:ro
+
+  clamav:
+    image: clamav/clamav:1.5.5@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+    logging: *logging
+    cpus: 0.70
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    environment:
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+      CLAMD_CONF_MaxThreads: "2"
+      CLAMD_CONF_MaxQueue: "8"
+    healthcheck:
+      start_period: 240s
+
+  gotenberg:
+    image: gotenberg/gotenberg:9.16.0-libreoffice@sha256:688e1574bc4506aef9d4b9dafbbbbdee33f5e6e8b8684e212559675f67a38467
+    logging: *logging
+    cpus: 0.50
+    mem_limit: 416m
+    environment:
+      LIBREOFFICE_MAX_QUEUE_SIZE: "1"
+      LIBREOFFICE_MAX_MEMORY: "270MB"
+      LIBREOFFICE_IDLE_SHUTDOWN_TIMEOUT: "60s"
+      LIBREOFFICE_DENY_PRIVATE_IPS: "true"
+      LIBREOFFICE_DENY_PUBLIC_IPS: "true"
+      API_BODY_LIMIT: "28MB"
+      API_DISABLE_DOWNLOAD_FROM: "true"
+      WEBHOOK_DISABLE: "true"
+      PDF_DISABLE_ROUTES: "true"
+      PDF_DISABLE_STAGES: "true"
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  mysql_data:
+    external: true
+    name: ${MYSQL_VOLUME:?Choose an explicit pre-created volume}

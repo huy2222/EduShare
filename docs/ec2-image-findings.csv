@@ -1,0 +1,203 @@
+service,image_version,severity,id,package,installed,fixed
+clamav,1.5.5,HIGH,CVE-2026-124747,busybox,1.38.0-r9,1.38.0-r12
+clamav,1.5.5,HIGH,CVE-2026-124747,busybox-binsh,1.38.0-r9,1.38.0-r12
+clamav,1.5.5,HIGH,CVE-2026-124747,ssl_client,1.38.0-r9,1.38.0-r12
+flyway,12.11.0,CRITICAL,CVE-2026-75595,io.netty:netty-handler,4.2.14.Final,"4.2.17.Final, 4.1.137.Final"
+flyway,12.11.0,CRITICAL,CVE-2026-75595,io.netty:netty-handler,4.2.15.Final,"4.2.17.Final, 4.1.137.Final"
+flyway,12.11.0,HIGH,CVE-2025-59250,com.microsoft.sqlserver:mssql-jdbc,12.10.2,"10.2.4.jre11, 11.2.4.jre11, 12.2.1.jre11, 12.6.5.jre11, 12.8.2.jre11, 12.10.2.jre11, 13.2.1.jre11"
+flyway,12.11.0,HIGH,CVE-2026-102554,com.google.guava:guava,33.0.0-jre,33.7.2-android
+flyway,12.11.0,HIGH,CVE-2026-102554,com.google.guava:guava,33.4.0-jre,33.7.2-android
+flyway,12.11.0,HIGH,CVE-2026-102554,com.google.guava:guava,33.5.0-jre,33.7.2-android
+flyway,12.11.0,HIGH,CVE-2026-106451,at.yawk.lz4:lz4-java,1.10.1,1.11.4
+flyway,12.11.0,HIGH,CVE-2026-109518,apt,2.8.3,2.8.4ubuntu0.1
+flyway,12.11.0,HIGH,CVE-2026-109518,libapt-pkg6.0t64,2.8.3,2.8.4ubuntu0.1
+flyway,12.11.0,HIGH,CVE-2026-111497,libbrotli1,1.1.0-2build2,1.1.0-2ubuntu0.1
+flyway,12.11.0,HIGH,CVE-2026-136270,libc-bin,2.39-0ubuntu8.7,2.39-0ubuntu8.13
+flyway,12.11.0,HIGH,CVE-2026-136270,libc6,2.39-0ubuntu8.7,2.39-0ubuntu8.13
+flyway,12.11.0,HIGH,CVE-2026-136270,locales,2.39-0ubuntu8.7,2.39-0ubuntu8.13
+flyway,12.11.0,HIGH,CVE-2026-150246,login,1:4.13+dfsg1-4ubuntu3.2,1:4.13+dfsg1-4ubuntu3.4
+flyway,12.11.0,HIGH,CVE-2026-150246,passwd,1:4.13+dfsg1-4ubuntu3.2,1:4.13+dfsg1-4ubuntu3.4
+flyway,12.11.0,HIGH,CVE-2026-44249,io.netty:netty-handler,4.2.14.Final,"4.2.15.Final, 4.1.135.Final"
+flyway,12.11.0,HIGH,CVE-2026-45416,io.netty:netty-handler,4.2.14.Final,"4.2.15.Final, 4.1.135.Final"
+flyway,12.11.0,HIGH,CVE-2026-50010,io.netty:netty-handler,4.2.14.Final,"4.2.15.Final, 4.1.135.Final"
+flyway,12.11.0,HIGH,CVE-2026-54399,org.apache.httpcomponents.core5:httpcore5,5.3.6,"5.4.3, 5.5-beta2"
+flyway,12.11.0,HIGH,CVE-2026-54399,org.apache.httpcomponents.core5:httpcore5,5.4.2,"5.4.3, 5.5-beta2"
+flyway,12.11.0,HIGH,CVE-2026-54428,org.apache.httpcomponents.core5:httpcore5-h2,5.3.6,"5.4.3, 5.5-beta2"
+flyway,12.11.0,HIGH,CVE-2026-54428,org.apache.httpcomponents.core5:httpcore5-h2,5.4,"5.4.3, 5.5-beta2"
+flyway,12.11.0,HIGH,CVE-2026-54512,com.fasterxml.jackson.core:jackson-databind,2.18.7,"2.18.8, 3.1.4, 2.21.4"
+flyway,12.11.0,HIGH,CVE-2026-54513,com.fasterxml.jackson.core:jackson-databind,2.18.7,"2.18.8, 2.21.4, 3.1.4"
+flyway,12.11.0,HIGH,CVE-2026-55831,io.netty:netty-codec-http,4.2.14.Final,"4.2.16.Final, 4.1.136.Final"
+flyway,12.11.0,HIGH,CVE-2026-55831,io.netty:netty-codec-http,4.2.15.Final,"4.2.16.Final, 4.1.136.Final"
+flyway,12.11.0,HIGH,CVE-2026-55833,io.netty:netty-codec-http,4.2.14.Final,"4.2.16.Final, 4.1.136.Final"
+flyway,12.11.0,HIGH,CVE-2026-55833,io.netty:netty-codec-http,4.2.15.Final,"4.2.16.Final, 4.1.136.Final"
+flyway,12.11.0,HIGH,CVE-2026-56745,io.netty:netty-codec-http,4.2.14.Final,"4.2.16.Final, 4.1.136.Final"
+flyway,12.11.0,HIGH,CVE-2026-56745,io.netty:netty-codec-http,4.2.15.Final,"4.2.16.Final, 4.1.136.Final"
+flyway,12.11.0,HIGH,CVE-2026-56819,io.netty:netty-codec-http2,4.2.14.Final,"4.2.16.Final, 4.1.136.Final"
+flyway,12.11.0,HIGH,CVE-2026-56819,io.netty:netty-codec-http2,4.2.15.Final,"4.2.16.Final, 4.1.136.Final"
+flyway,12.11.0,HIGH,CVE-2026-59901,io.netty:netty-codec-compression,4.2.14.Final,4.2.16.Final
+flyway,12.11.0,HIGH,CVE-2026-59901,io.netty:netty-codec-compression,4.2.15.Final,4.2.16.Final
+flyway,12.11.0,HIGH,CVE-2026-68494,com.fasterxml.jackson.core:jackson-core,2.18.7,"2.18.8, 2.21.4"
+flyway,12.11.0,HIGH,CVE-2026-68497,com.fasterxml.jackson.core:jackson-databind,2.18.7,"2.18.10, 2.21.6, 2.22.2"
+flyway,12.11.0,HIGH,CVE-2026-68497,com.fasterxml.jackson.core:jackson-databind,2.21.4,"2.18.10, 2.21.6, 2.22.2"
+flyway,12.11.0,HIGH,CVE-2026-68497,com.fasterxml.jackson.core:jackson-databind,2.22.0,"2.18.10, 2.21.6, 2.22.2"
+flyway,12.11.0,HIGH,CVE-2026-68497,com.fasterxml.jackson.core:jackson-databind,2.22.0,"2.18.10, 2.21.6, 2.22.2"
+flyway,12.11.0,HIGH,CVE-2026-68497,tools.jackson.core:jackson-databind,3.1.4,"3.2.2, 3.1.6"
+flyway,12.11.0,HIGH,CVE-2026-84782,libssl3t64,3.0.13-0ubuntu3.11,3.0.13-0ubuntu3.16
+flyway,12.11.0,HIGH,CVE-2026-84782,openssl,3.0.13-0ubuntu3.11,3.0.13-0ubuntu3.16
+flyway,12.11.0,HIGH,CVE-2026-89407,com.fasterxml.jackson.core:jackson-core,2.18.7,"2.18.11, 2.21.7, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-89407,com.fasterxml.jackson.core:jackson-core,2.21.4,"2.18.11, 2.21.7, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-89407,com.fasterxml.jackson.core:jackson-core,2.22.0,"2.18.11, 2.21.7, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-89407,com.fasterxml.jackson.core:jackson-core,2.22.0,"2.18.11, 2.21.7, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-89407,tools.jackson.core:jackson-core,3.1.4,"3.1.7, 3.2.2"
+flyway,12.11.0,HIGH,CVE-2026-89425,com.fasterxml.jackson.core:jackson-core,2.18.7,"2.21.7, 2.22.3, 2.18.11"
+flyway,12.11.0,HIGH,CVE-2026-89425,com.fasterxml.jackson.core:jackson-core,2.21.4,"2.21.7, 2.22.3, 2.18.11"
+flyway,12.11.0,HIGH,CVE-2026-89425,com.fasterxml.jackson.core:jackson-core,2.22.0,"2.21.7, 2.22.3, 2.18.11"
+flyway,12.11.0,HIGH,CVE-2026-89425,com.fasterxml.jackson.core:jackson-core,2.22.0,"2.21.7, 2.22.3, 2.18.11"
+flyway,12.11.0,HIGH,CVE-2026-89425,tools.jackson.core:jackson-core,3.1.4,"3.1.7, 3.2.3"
+flyway,12.11.0,HIGH,CVE-2026-91776,com.fasterxml.jackson.core:jackson-databind,2.18.7,"2.18.11, 2.21.7, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-91776,com.fasterxml.jackson.core:jackson-databind,2.21.4,"2.18.11, 2.21.7, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-91776,com.fasterxml.jackson.core:jackson-databind,2.22.0,"2.18.11, 2.21.7, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-91776,com.fasterxml.jackson.core:jackson-databind,2.22.0,"2.18.11, 2.21.7, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-91776,tools.jackson.core:jackson-databind,3.1.4,"3.1.7, 3.2.3"
+flyway,12.11.0,HIGH,CVE-2026-91777,com.fasterxml.jackson.core:jackson-databind,2.18.7,"2.21.7, 2.18.11, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-91777,com.fasterxml.jackson.core:jackson-databind,2.21.4,"2.21.7, 2.18.11, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-91777,com.fasterxml.jackson.core:jackson-databind,2.22.0,"2.21.7, 2.18.11, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-91777,com.fasterxml.jackson.core:jackson-databind,2.22.0,"2.21.7, 2.18.11, 2.22.3"
+flyway,12.11.0,HIGH,CVE-2026-91777,tools.jackson.core:jackson-databind,3.1.4,"3.1.7, 3.2.3"
+gotenberg,9.16.0-libreoffice,CRITICAL,CVE-2026-6653,libxml2,2.12.7+dfsg+really2.9.14-2.1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2025-69720,libncursesw6,6.5+20250216-2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2025-69720,libtinfo6,6.5+20250216-2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2025-69720,ncurses-base,6.5+20250216-2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2025-69720,ncurses-bin,6.5+20250216-2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2025-71436,libraptor2-0,2.0.16-6,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-109908,libfontenc1,1:1.1.8-1+b2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-113351,libexpat1,2.9.0-1~deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-115506,libexpat1,2.9.0-1~deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-117610,libexpat1,2.9.0-1~deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-118370,libexpat1,2.9.0-1~deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-119373,libsqlite3-0,3.46.1-7+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-119374,libsqlite3-0,3.46.1-7+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-119379,libsqlite3-0,3.46.1-7+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-119586,libsqlite3-0,3.46.1-7+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-12064,curl,8.23.0-2~bpo13+1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-12064,libcurl3t64-gnutls,8.23.0-2~bpo13+1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-12064,libcurl4-gnutls,8.23.0-2~bpo13+1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-12064,libcurl4t64,8.23.0-2~bpo13+1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-125704,libgstreamer1.0-0,1.26.2-2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-137717,libgssapi-krb5-2,1.21.3-5+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-137717,libk5crypto3,1.21.3-5+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-137717,libkrb5-3,1.21.3-5+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-137717,libkrb5support0,1.21.3-5+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-137992,libexpat1,2.9.0-1~deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-145195,libgstreamer-plugins-base1.0-0,1.26.2-1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-145198,libgstreamer-plugins-base1.0-0,1.26.2-1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-145199,libgstreamer1.0-0,1.26.2-2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-16742,libsystemd0,257.13-1~deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-16742,libudev1,257.13-1~deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-24882,dirmngr,2.4.7-21+deb13u1+b5,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-24882,gnupg,2.4.7-21+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-24882,gnupg-l10n,2.4.7-21+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-24882,gpg,2.4.7-21+deb13u1+b5,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-24882,gpg-agent,2.4.7-21+deb13u1+b5,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-24882,gpgconf,2.4.7-21+deb13u1+b5,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-24882,gpgsm,2.4.7-21+deb13u1+b5,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-34980,libcups2t64,2.4.10-3+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-34990,libcups2t64,2.4.10-3+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-52490,libtiff6,4.7.0-3+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-54369,libacl1,2.3.2-2+b1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-55453,libcups2t64,2.4.10-3+deb13u2,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-74860,libxml2,2.12.7+dfsg+really2.9.14-2.1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,bsdutils,1:2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,libblkid1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,liblastlog2-2,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,libmount1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,libsmartcols1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,libuuid1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,login,1:4.16.0-2+really2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,mount,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-76642,util-linux,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,bsdutils,1:2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,libblkid1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,liblastlog2-2,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,libmount1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,libsmartcols1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,libuuid1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,login,1:4.16.0-2+really2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,mount,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78408,util-linux,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,bsdutils,1:2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,libblkid1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,liblastlog2-2,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,libmount1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,libsmartcols1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,libuuid1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,login,1:4.16.0-2+really2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,mount,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78409,util-linux,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,bsdutils,1:2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,libblkid1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,liblastlog2-2,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,libmount1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,libsmartcols1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,libuuid1,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,login,1:4.16.0-2+really2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,mount,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-78410,util-linux,2.41.5-0+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-8458,curl,8.23.0-2~bpo13+1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-8458,libcurl3t64-gnutls,8.23.0-2~bpo13+1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-8458,libcurl4-gnutls,8.23.0-2~bpo13+1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-8458,libcurl4t64,8.23.0-2~bpo13+1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-86138,libxml2,2.12.7+dfsg+really2.9.14-2.1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-86140,libxml2,2.12.7+dfsg+really2.9.14-2.1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-86142,libxml2,2.12.7+dfsg+really2.9.14-2.1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-86143,libxml2,2.12.7+dfsg+really2.9.14-2.1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-86144,libxml2,2.12.7+dfsg+really2.9.14-2.1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-86476,libgstreamer-plugins-base1.0-0,1.26.2-1+deb13u3,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-88806,libx11-6,2:1.8.12-1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-88806,libx11-data,2:1.8.12-1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-88806,libx11-xcb1,2:1.8.12-1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-88807,libxrender1,1:0.9.12-1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-91094,dpkg,1.22.22,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-9538,perl-base,5.40.1-6+deb13u1,
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-97044,golang.org/x/net,v0.63.0,0.64.0
+gotenberg,9.16.0-libreoffice,HIGH,CVE-2026-97047,golang.org/x/net,v0.63.0,0.64.0
+mysql,8.4.13,CRITICAL,CVE-2025-68121,stdlib,v1.24.6,"1.24.13, 1.25.7, 1.26.0-rc.3"
+mysql,8.4.13,CRITICAL,CVE-2026-144304,certifi,2026.2.25,2026.10.18
+mysql,8.4.13,HIGH,CVE-2025-61726,stdlib,v1.24.6,"1.24.12, 1.25.6"
+mysql,8.4.13,HIGH,CVE-2025-61729,stdlib,v1.24.6,"1.24.11, 1.25.5"
+mysql,8.4.13,HIGH,CVE-2026-111943,stdlib,v1.24.6,"1.26.10, 1.27.3"
+mysql,8.4.13,HIGH,CVE-2026-25679,stdlib,v1.24.6,"1.25.8, 1.26.1"
+mysql,8.4.13,HIGH,CVE-2026-27145,stdlib,v1.24.6,"1.25.11, 1.26.4"
+mysql,8.4.13,HIGH,CVE-2026-27459,pyOpenSSL,25.3.0,26.0.0
+mysql,8.4.13,HIGH,CVE-2026-32280,stdlib,v1.24.6,"1.25.9, 1.26.2"
+mysql,8.4.13,HIGH,CVE-2026-32281,stdlib,v1.24.6,"1.25.9, 1.26.2"
+mysql,8.4.13,HIGH,CVE-2026-32283,stdlib,v1.24.6,"1.25.9, 1.26.2"
+mysql,8.4.13,HIGH,CVE-2026-33811,stdlib,v1.24.6,"1.25.10, 1.26.3"
+mysql,8.4.13,HIGH,CVE-2026-33814,stdlib,v1.24.6,"1.25.10, 1.26.3"
+mysql,8.4.13,HIGH,CVE-2026-33818,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3"
+mysql,8.4.13,HIGH,CVE-2026-39820,stdlib,v1.24.6,"1.25.10, 1.26.3"
+mysql,8.4.13,HIGH,CVE-2026-39821,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3"
+mysql,8.4.13,HIGH,CVE-2026-39822,stdlib,v1.24.6,"1.25.12, 1.26.5, 1.27.0-rc.2"
+mysql,8.4.13,HIGH,CVE-2026-39836,stdlib,v1.24.6,"1.25.10, 1.26.3"
+mysql,8.4.13,HIGH,CVE-2026-42499,stdlib,v1.24.6,"1.25.10, 1.26.3"
+mysql,8.4.13,HIGH,CVE-2026-42504,stdlib,v1.24.6,"1.25.11, 1.26.4"
+mysql,8.4.13,HIGH,CVE-2026-44431,urllib3,2.6.3,2.7.0
+mysql,8.4.13,HIGH,CVE-2026-44432,urllib3,2.6.3,2.7.0
+mysql,8.4.13,HIGH,CVE-2026-56853,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3"
+mysql,8.4.13,HIGH,CVE-2026-56858,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3"
+mysql,8.4.13,HIGH,CVE-2026-56859,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3"
+mysql,8.4.13,HIGH,CVE-2026-56860,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3"
+mysql,8.4.13,HIGH,CVE-2026-56862,stdlib,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3"
+mysql,8.4.13,HIGH,CVE-2026-69247,cryptography,46.0.5,50.0.0
+mysql,8.4.13,HIGH,CVE-2026-69249,cryptography,46.0.5,49.0.0
+mysql,8.4.13,HIGH,CVE-2026-78667,stdlib,v1.24.6,"1.26.9, 1.27.2"
+mysql,8.4.13,HIGH,CVE-2026-78669,stdlib,v1.24.6,"1.26.9, 1.27.2"
+mysql,8.4.13,HIGH,CVE-2026-97031,stdlib,v1.24.6,"1.26.9, 1.27.2"
+mysql,8.4.13,HIGH,CVE-2026-97044,stdlib,v1.24.6,"1.26.12, 1.27.5"
+mysql,8.4.13,HIGH,CVE-2026-97047,stdlib,v1.24.6,"1.26.12, 1.27.5"
+mysql,8.4.13,HIGH,CVE-2026-97048,stdlib,v1.24.6,"1.26.12, 1.27.5"
+mysql,8.4.13,HIGH,CVE-2026-97049,stdlib,v1.24.6,"1.26.12, 1.27.5"
+mysql,8.4.13,HIGH,CVE-2026-97053,stdlib,v1.24.6,"1.26.12, 1.27.5"
+mysql,8.4.13,HIGH,CVE-2026-97687,urllib3,2.6.3,2.8.0
+mysql,8.4.13,HIGH,CVE-2026-97689,urllib3,2.6.3,2.8.0
+mysql,8.4.13,HIGH,GHSA-537c-gmf6-5ccf,cryptography,46.0.5,48.0.1
