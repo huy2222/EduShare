@@ -67,12 +67,19 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
     List<DocumentStatusCount> countStatusesByUploaderId(@Param("uploaderId") String uploaderId);
 
     @Query(value = """
-            select coalesce(v.status, 'DRAFT') as status, count(*) as total
+            select case
+                     when d.status in ('HIDDEN', 'ARCHIVED') then d.status
+                     else coalesce(v.status, 'DRAFT')
+                   end as status,
+                   count(*) as total
             from documents d
             left join document_versions v on v.id = d.latest_version_id
             where d.uploader_id = :uploaderId
               and d.status <> 'DELETED'
-            group by coalesce(v.status, 'DRAFT')
+            group by case
+                       when d.status in ('HIDDEN', 'ARCHIVED') then d.status
+                       else coalesce(v.status, 'DRAFT')
+                     end
             """, nativeQuery = true)
     List<EffectiveStatusCount> countEffectiveStatusesByUploaderId(@Param("uploaderId") String uploaderId);
 

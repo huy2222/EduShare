@@ -133,4 +133,37 @@ class ManagedRoleServiceTest {
         assertThatThrownBy(() -> admin.updateUser(target.getId(), new UserAccessRequest(Set.of("ADMIN"), UserStatus.ACTIVE))).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> admin.updateUser(target.getId(), new UserAccessRequest(Set.of("INACTIVE_ROLE"), UserStatus.ACTIVE))).isInstanceOf(ResponseStatusException.class);
     }
+
+    @Test void permissionCatalogHasNoUnavailableOrLegacyGroupItemsAndIncludesNewRights() {
+        assertThat(PermissionCatalog.ITEMS).noneMatch(item -> !item.available());
+        assertThat(PermissionCatalog.ITEMS).noneMatch(item -> "Quyền gộp tương thích".equals(item.group()));
+        assertThat(PermissionCatalog.availableCodes()).contains(
+                "DOCUMENT_DOWNLOAD",
+                "POST_CREATE", "POST_EDIT_OWN", "POST_DELETE_OWN",
+                "COMMENT_MODERATE",
+                "QUIZ_CREATE", "QUIZ_HIDE"
+        );
+        Role active = role("ACTIVE_ROLE");
+        Role inactive = role("INACTIVE_CUSTOM");
+        inactive.setActive(false);
+        roles.saveAndFlush(inactive);
+        var page = service.search("", 0);
+        assertThat(page.totalElements()).isGreaterThanOrEqualTo(2);
+        assertThat(page.activeCount()).isLessThan(page.totalElements());
+        assertThat(page.items()).anyMatch(r -> r.id().equals(active.getId()));
+    }
+
+    @Test @WithMockUser(username = "delegate-self@example.com", authorities = {"PERMISSION_MANAGE", "ACCESS_ROLE_UPDATE"})
+    void nonAdminCannotLockSelfOutByRemovingPermissionManageOrDeactivatingSoleRole() {
+        Role delegateRole = role("ACCESS_DELEGATE");
+        service.configure(delegateRole.getId(), Set.of("PERMISSION_MANAGE", "ACCESS_ROLE_UPDATE"));
+        user("delegate-self@example.com", delegateRole);
+
+        assertThatThrownBy(() -> service.configure(delegateRole.getId(), Set.of("ACCESS_ROLE_UPDATE")))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("tự gỡ quyền");
+        assertThatThrownBy(() -> service.save(delegateRole.getId(), new ManagedRoleRequest("ACCESS_DELEGATE", "Delegate", "", false)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("tự ngừng kích hoạt");
+    }
 }

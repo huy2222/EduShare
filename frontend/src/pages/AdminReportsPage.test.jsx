@@ -225,4 +225,46 @@ describe('AdminReportsPage', () => {
     )
     expect(await screen.findByText('Đã xác nhận vi phạm và ẩn bộ quiz.')).toBeInTheDocument()
   })
+
+  it('renders navigation links to reported document, post, and attached document based on permissions', async () => {
+    const { rerender } = render(<AdminReportsPage currentUser={{ roles: ['ADMIN'] }} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem & xử lý' }))
+    expect(await screen.findByRole('link', { name: 'Chi tiết quản trị' })).toHaveAttribute('href', '/admin/documents/doc-1')
+    expect(screen.getByRole('link', { name: 'Xem tài liệu' })).toHaveAttribute('href', '/documents/doc-1')
+
+    rerender(<AdminReportsPage currentUser={{ roles: [], permissions: ['REPORT_VIEW'] }} />)
+    expect(screen.queryByRole('link', { name: 'Chi tiết quản trị' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Xem tài liệu' })).toHaveAttribute('href', '/documents/doc-1')
+
+    const postReport = {
+      ...sampleReport,
+      id: 'rep-post-1',
+      targetType: 'POST',
+      targetId: 'post-1',
+      targetTitle: 'Bài viết sai lệch',
+      targetStatus: 'PUBLISHED',
+    }
+    api.getAdminReports.mockResolvedValueOnce({
+      result: { items: [postReport], page: 0, size: 10, totalElements: 1 },
+    })
+    api.getAdminReport.mockResolvedValueOnce({
+      result: {
+        ...postReport,
+        post: {
+          id: 'post-1',
+          content: 'Nội dung bài viết',
+          visibility: 'PUBLIC',
+          status: 'PUBLISHED',
+          images: [],
+          documents: [{ id: 'doc-att-1', title: 'PDF đính kèm', fileName: 'att.pdf', fileType: 'PDF', status: 'PUBLISHED' }],
+        },
+        relatedOpenReports: [],
+      },
+    })
+    rerender(<AdminReportsPage key="post-view" currentUser={{ roles: ['ADMIN'] }} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem & xử lý' }))
+    expect(await screen.findByRole('link', { name: 'Chi tiết quản trị' })).toHaveAttribute('href', '/admin/posts/post-1')
+    expect(screen.getByRole('link', { name: 'Xem bài viết' })).toHaveAttribute('href', '/posts/post-1')
+    expect(screen.getByRole('link', { name: 'Mở tài liệu' })).toHaveAttribute('href', '/admin/documents/doc-att-1')
+  })
 })

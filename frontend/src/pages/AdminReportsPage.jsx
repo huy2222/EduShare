@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useInRouterContext } from 'react-router-dom'
 import {
   AdminIcon,
   LoadingOverlay,
@@ -6,7 +7,7 @@ import {
   Pagination,
   formatAdminNumber,
 } from '../components/AdminUi'
-import { hasPermission } from '../services/adminAccess'
+import { hasPermission, sectionPermissions } from '../services/adminAccess'
 import {
   getAdminReport,
   getAdminReportPreview,
@@ -75,6 +76,98 @@ const formatDateTime = (value) =>
 
 const formatStat = (value) =>
   value == null ? '—' : formatAdminNumber(value)
+
+function ExternalLinkIcon({ size = 14 }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </svg>
+  )
+}
+
+function ReportNavLink({ to, newTab = false, className = '', children }) {
+  const inRouter = useInRouterContext()
+  if (newTab || !inRouter) {
+    return (
+      <a
+        href={to}
+        className={className}
+        target={newTab ? '_blank' : undefined}
+        rel={newTab ? 'noreferrer' : undefined}
+      >
+        {children}
+      </a>
+    )
+  }
+  return (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  )
+}
+
+function getTargetLinks(detail, currentUser) {
+  if (!detail) return []
+  const canViewAdminDocs = hasPermission(currentUser, ...sectionPermissions.documents)
+  const canViewAdminPosts = hasPermission(currentUser, ...sectionPermissions.posts)
+  const links = []
+  const isPublished = (status) => ['PUBLISHED', 'APPROVED'].includes(status)
+
+  if (detail.targetType === 'DOCUMENT') {
+    const docId = detail.document?.id || detail.targetId
+    const status = detail.document?.status || detail.targetStatus
+    if (docId && canViewAdminDocs) {
+      links.push({ to: `/admin/documents/${docId}`, label: 'Chi tiết quản trị', primary: true, newTab: false })
+    }
+    if (docId && isPublished(status)) {
+      links.push({ to: `/documents/${docId}`, label: 'Xem tài liệu', primary: !canViewAdminDocs, newTab: true })
+    }
+  } else if (detail.targetType === 'POST') {
+    const postId = detail.post?.id || detail.targetId
+    const status = detail.post?.status || detail.targetStatus
+    if (postId && canViewAdminPosts) {
+      links.push({ to: `/admin/posts/${postId}`, label: 'Chi tiết quản trị', primary: true, newTab: false })
+    }
+    if (postId && isPublished(status)) {
+      links.push({ to: `/posts/${postId}`, label: 'Xem bài viết', primary: !canViewAdminPosts, newTab: true })
+    }
+  } else if (detail.targetType === 'QUIZ') {
+    const quizId = detail.quiz?.id || detail.targetId
+    const status = detail.quiz?.status || detail.targetStatus
+    if (quizId && isPublished(status)) {
+      links.push({ to: `/quizzes/${quizId}`, label: 'Xem bộ trắc nghiệm', primary: true, newTab: true })
+    }
+  } else if (detail.targetType === 'COMMENT') {
+    const docId = detail.comment?.documentId
+    if (docId && canViewAdminDocs) {
+      links.push({ to: `/admin/documents/${docId}`, label: 'Chi tiết tài liệu', primary: true, newTab: false })
+    }
+    if (docId) {
+      links.push({ to: `/documents/${docId}`, label: 'Xem tài liệu gốc', primary: !canViewAdminDocs, newTab: true })
+    }
+  } else if (detail.targetType === 'POST_COMMENT') {
+    const postId = detail.postComment?.postId
+    if (postId && canViewAdminPosts) {
+      links.push({ to: `/admin/posts/${postId}`, label: 'Chi tiết bài viết', primary: true, newTab: false })
+    }
+    if (postId) {
+      links.push({ to: `/posts/${postId}`, label: 'Xem bài viết gốc', primary: !canViewAdminPosts, newTab: true })
+    }
+  }
+  return links
+}
 
 export default function AdminReportsPage({ currentUser }) {
   const canReview = hasPermission(currentUser, 'REPORT_REVIEW', 'REPORT_RESOLVE')
@@ -335,15 +428,29 @@ export default function AdminReportsPage({ currentUser }) {
             <div className="admin-report-media-block">
               <h4>Tài liệu đính kèm ({post.documents.length})</h4>
               <ul className="admin-report-attached-docs">
-                {post.documents.map((doc) => (
-                  <li key={doc.id}>
-                    <span className="moderation-file-type-badge">{doc.fileType || 'FILE'}</span>
-                    <div>
-                      <b>{doc.title || doc.fileName}</b>
-                      <small>{doc.fileName} · {TARGET_STATUS_LABELS[doc.status] || doc.status}</small>
-                    </div>
-                  </li>
-                ))}
+                {post.documents.map((doc) => {
+                  const canViewAdminDocs = hasPermission(currentUser, ...sectionPermissions.documents)
+                  const docTo = canViewAdminDocs ? `/admin/documents/${doc.id}` : `/documents/${doc.id}`
+                  return (
+                    <li key={doc.id}>
+                      <span className="moderation-file-type-badge">{doc.fileType || 'FILE'}</span>
+                      <div className="admin-report-attached-doc-info">
+                        <b>{doc.title || doc.fileName}</b>
+                        <small>{doc.fileName} · {TARGET_STATUS_LABELS[doc.status] || doc.status}</small>
+                      </div>
+                      {doc.id && (canViewAdminDocs || ['PUBLISHED', 'APPROVED'].includes(doc.status)) && (
+                        <ReportNavLink
+                          to={docTo}
+                          newTab={!canViewAdminDocs}
+                          className="admin-report-attached-doc-link"
+                        >
+                          <span>Mở tài liệu</span>
+                          {!canViewAdminDocs && <ExternalLinkIcon size={12} />}
+                        </ReportNavLink>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           )}
@@ -722,7 +829,24 @@ export default function AdminReportsPage({ currentUser }) {
 
           <div className="admin-report-detail__grid">
             <section className="admin-panel admin-report-detail__left">
-              <h2>Nội dung bị báo cáo</h2>
+              <div className="admin-report-target-head">
+                <h2>Nội dung bị báo cáo</h2>
+                {getTargetLinks(detail, currentUser).length > 0 && (
+                  <div className="admin-report-target-links">
+                    {getTargetLinks(detail, currentUser).map((link) => (
+                      <ReportNavLink
+                        key={link.to}
+                        to={link.to}
+                        newTab={link.newTab}
+                        className={`admin-report-target-link${link.primary ? ' is-primary' : ''}`}
+                      >
+                        <span>{link.label}</span>
+                        {link.newTab && <ExternalLinkIcon size={13} />}
+                      </ReportNavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
               {renderTargetPreview()}
             </section>
 

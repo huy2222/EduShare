@@ -87,6 +87,65 @@ describe('Personal Library pages', () => {
     expect(screen.queryByText('Ghi chú nháp môn Mạng')).not.toBeInTheDocument()
   })
 
+  it('displays hidden documents with Đã ẩn badge and filters them under Đã ẩn tab', async () => {
+    getMyDocuments.mockResolvedValueOnce({
+      result: {
+        items: [
+          {
+            id: 'doc-approved',
+            title: 'Giáo trình React SPA',
+            subjectCode: 'INT1420',
+            subjectName: 'Lập trình Web',
+            fileType: 'PDF',
+            fileSize: 29696,
+            status: 'APPROVED',
+            viewCount: 10,
+            downloadCount: 3,
+            averageRating: 4.5,
+            commentCount: 0,
+            createdAt: '2026-12-10T09:00:00',
+          },
+          {
+            id: 'doc-hidden',
+            title: 'Đề cương OOP bị ẩn',
+            subjectCode: 'INT1306',
+            subjectName: 'Lập trình hướng đối tượng',
+            fileType: 'PDF',
+            fileSize: 28672,
+            status: 'HIDDEN',
+            viewCount: 20,
+            downloadCount: 5,
+            averageRating: 5.0,
+            commentCount: 2,
+            createdAt: '2026-12-11T09:00:00',
+          },
+        ],
+        totalElements: 2,
+        statusCounts: { APPROVED: 1, PENDING: 0, REJECTED: 0, HIDDEN: 1 },
+      },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/my-documents']}>
+        <MyDocumentsPage authenticated currentUser={{ fullName: 'Hoàng Thiện' }} />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Đề cương OOP bị ẩn')).toBeInTheDocument()
+    const tabs = within(screen.getByRole('tablist', { name: 'Lọc trạng thái tài liệu' }))
+    expect(tabs.getByRole('tab', { name: /Đã duyệt/ })).toHaveTextContent('1')
+    expect(tabs.getByRole('tab', { name: /Đã ẩn/ })).toHaveTextContent('1')
+
+    fireEvent.click(tabs.getByRole('tab', { name: /Đã duyệt/ }))
+    expect(screen.getByText('Giáo trình React SPA')).toBeInTheDocument()
+    expect(screen.queryByText('Đề cương OOP bị ẩn')).not.toBeInTheDocument()
+
+    fireEvent.click(tabs.getByRole('tab', { name: /Đã ẩn/ }))
+    expect(screen.getByText('Đề cương OOP bị ẩn')).toBeInTheDocument()
+    expect(screen.queryByText('Giáo trình React SPA')).not.toBeInTheDocument()
+    expect(screen.getByText('Đã ẩn', { selector: '.pl-status--hidden' })).toBeInTheDocument()
+  })
+
   it('renders FavoritesPage with saved items and lets users unsave cleanly', async () => {
     getFavoriteDocuments.mockResolvedValue({
       result: {

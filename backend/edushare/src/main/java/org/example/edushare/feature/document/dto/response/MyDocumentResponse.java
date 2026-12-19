@@ -3,6 +3,7 @@ package org.example.edushare.feature.document.dto.response;
 import lombok.Builder;
 import lombok.Value;
 import org.example.edushare.feature.document.entity.Document;
+import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.DocumentVersion;
 
 import java.time.LocalDateTime;
@@ -37,6 +38,13 @@ public class MyDocumentResponse {
     public static MyDocumentResponse from(Document document) {
         DocumentVersion version = document.getLatestVersion();
         var subject = version == null ? document.getSubject() : version.getSubject();
+        String effectiveStatus = document.getStatus() == DocumentStatus.HIDDEN
+                || document.getStatus() == DocumentStatus.DELETED
+                || document.getStatus() == DocumentStatus.ARCHIVED
+                ? document.getStatus().name()
+                : (version == null || version.getStatus() == null
+                        ? document.getStatus().name()
+                        : version.getStatus().name());
         return MyDocumentResponse.builder()
                 .id(document.getId())
                 .code(subject == null ? null : subject.getCode())
@@ -53,8 +61,8 @@ public class MyDocumentResponse {
                 .semester((version == null ? document.getSemester() : version.getSemester()) == null ? null
                         : (version == null ? document.getSemester() : version.getSemester()).name())
                 .academicYear(version == null ? document.getAcademicYear() : version.getAcademicYear())
-                .status(version == null || version.getStatus() == null ? document.getStatus().name() : version.getStatus().name())
-                .published(document.getStatus() == org.example.edushare.feature.document.entity.DocumentStatus.PUBLISHED
+                .status(effectiveStatus)
+                .published(document.getStatus() == DocumentStatus.PUBLISHED
                         && (document.getPublishedVersion() != null || version == null))
                 .scanStatus((version == null ? document.getScanStatus() : version.getScanStatus()).name())
                 .moderationReason(version == null ? null : version.getRejectionReason())

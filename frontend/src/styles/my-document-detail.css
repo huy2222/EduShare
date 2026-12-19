@@ -64,6 +64,11 @@
   background:#ffe0dd
 }
 
+.my-detail-status-tag--hidden {
+  color:#475569;
+  background:#f1f5f9
+}
+
 .my-detail-heading h1 {
   margin:9px 0 0;
   font-size:29px;
@@ -276,6 +281,16 @@
 .my-detail-status-banner--approved>span {
   color:#ffffff;
   background:#0da16c
+}
+
+.my-detail-status-banner--hidden {
+  color:#334155;
+  background:#f1f5f9
+}
+
+.my-detail-status-banner--hidden>span {
+  color:#ffffff;
+  background:#64748b
 }
 
 .my-detail-reason {

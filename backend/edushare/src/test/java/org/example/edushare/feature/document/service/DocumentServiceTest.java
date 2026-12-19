@@ -331,4 +331,30 @@ class DocumentServiceTest {
                 () -> documentService.getCurrentUserDocument("doc-deleted"));
         assertEquals(ErrorCode.DOCUMENT_NOT_FOUND, ex.getErrorCode());
     }
+
+    @Test
+    void hiddenDocumentWithApprovedVersionReturnsHiddenStatusInPersonalLibrary() {
+        User uploader = User.builder().id("user-id").email("student@example.com").build();
+        DocumentVersion approvedVersion = DocumentVersion.builder()
+                .id("ver-1")
+                .title("Đề cương OOP")
+                .status(DocumentVersionStatus.APPROVED)
+                .scanStatus(ScanStatus.CLEAN)
+                .build();
+        Document hidden = Document.builder()
+                .id("doc-hidden")
+                .uploader(uploader)
+                .status(org.example.edushare.feature.document.entity.DocumentStatus.HIDDEN)
+                .latestVersion(approvedVersion)
+                .publishedVersion(approvedVersion)
+                .build();
+
+        var detail = org.example.edushare.feature.document.dto.response.MyDocumentResponse.from(hidden);
+        var listItem = org.example.edushare.feature.document.dto.response.MyDocumentListItemResponse.from(hidden, 2, 1);
+
+        assertEquals("HIDDEN", detail.getStatus());
+        assertEquals(false, detail.isPublished());
+        assertEquals("HIDDEN", listItem.getStatus());
+        assertEquals(false, listItem.isPublished());
+    }
 }

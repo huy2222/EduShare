@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
 import PortalFooter from '../components/PortalFooter'
 import PostCard from '../components/PostCard'
@@ -11,6 +11,7 @@ import '../styles/social.css'
 
 export default function PostDetailPage({ authenticated = false, currentUser, onLogout = () => {} }) {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [post, setPost] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -68,6 +69,8 @@ export default function PostDetailPage({ authenticated = false, currentUser, onL
             defaultShowComments
             onReport={setReportingPost}
             onNotify={(msg, isErr) => notify(msg, isErr)}
+            onDeleted={() => navigate('/feed', { replace: true })}
+            onUpdated={loadPost}
           />
         )}
       </main>

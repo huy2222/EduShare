@@ -5,7 +5,6 @@ import HomePage, { HomeHeader } from './pages/HomePage'
 import PortalFooter from './components/PortalFooter'
 import FeedPage from './pages/FeedPage'
 import PublicProfilePage from './pages/PublicProfilePage'
-import FriendsPage from './pages/FriendsPage'
 import PostDetailPage from './pages/PostDetailPage'
 import AdminLayout from './pages/AdminLayout'
 import DocumentDetailPage from './pages/DocumentDetailPage'
@@ -29,7 +28,7 @@ import {
   PasswordResetOtpPage,
   ResetPasswordPage,
 } from './pages/PasswordRecoveryPages'
-import { EditProfilePage, MyPostDetailPage, MyPostsPage, ProfilePage } from './pages/ProfilePages'
+import { EditProfilePage, ProfilePage } from './pages/ProfilePages'
 import { DownloadHistoryPage, MyDocumentsPage } from './pages/WorkspacePages'
 import MyDocumentDetailPage from './pages/MyDocumentDetailPage'
 import EditMyDocumentPage from './pages/EditMyDocumentPage'
@@ -233,7 +232,7 @@ export default function App() {
         location.pathname + location.search,
       )} />
       <Route path="/friends" element={protectedPage(
-        <FriendsPage {...sharedProps} />,
+        <FeedPage {...sharedProps} initialView="people" />,
         'Đăng nhập để xem Bạn bè',
         'Đăng nhập để quản lý bạn bè, lời mời kết bạn và tìm kiếm sinh viên EduShare.',
         location.pathname + location.search,
@@ -319,8 +318,13 @@ export default function App() {
         '/upload',
       )} />
       <Route path="/profile" element={<ProfilePage {...sharedProps} />} />
-      <Route path="/my-posts" element={<MyPostsPage {...sharedProps} />} />
-      <Route path="/my-posts/:id" element={<MyPostDetailPage {...sharedProps} />} />
+      <Route path="/my-posts" element={protectedPage(
+        <FeedPage {...sharedProps} initialView="manage-posts" />,
+        'Đăng nhập để quản lý bài viết',
+        'Đăng nhập để quản lý bài viết đã đăng và theo dõi trạng thái kiểm duyệt.',
+        location.pathname + location.search,
+      )} />
+      <Route path="/my-posts/:id" element={<Navigate to="/feed?view=manage-posts" replace />} />
       <Route
         path="/profile/edit"
         element={<EditProfilePage {...sharedProps} />}

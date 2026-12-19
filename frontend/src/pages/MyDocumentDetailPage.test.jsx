@@ -92,4 +92,30 @@ describe('MyDocumentDetailPage delete document flow', () => {
     await screen.findByRole('button', { name: /Chỉnh sửa/i })
     expect(screen.queryByRole('button', { name: /Xóa tài liệu/i })).not.toBeInTheDocument()
   })
+
+  it('displays hidden status tag, banner, and hide reason for HIDDEN documents', async () => {
+    getMyDocumentDetail.mockResolvedValueOnce({
+      result: {
+        ...sampleDetail,
+        document: {
+          ...sampleDetail.document,
+          status: 'HIDDEN',
+          published: false,
+        },
+        history: [{
+          id: 'hist-hide-1',
+          action: 'HIDDEN',
+          reason: 'Nội dung cần kiểm tra bản quyền',
+          moderatorName: 'Quản trị viên',
+          createdAt: '2026-12-12T08:00:00',
+        }],
+      },
+    })
+
+    renderPage()
+
+    expect(await screen.findByText('Tài liệu đang bị ẩn bởi quản trị viên')).toBeInTheDocument()
+    expect(screen.getByText(/Đã ẩn/, { selector: '.my-detail-status-tag--hidden' })).toBeInTheDocument()
+    expect(screen.getByText(/Nội dung cần kiểm tra bản quyền/, { selector: '.my-detail-reason p' })).toBeInTheDocument()
+  })
 })

@@ -60,7 +60,7 @@ beforeEach(() => {
 it('creates a role with an immutable code and activation state', async () => {
   api.saveManagedRole.mockResolvedValue({})
   render(<AdminAccess renderUsers={() => null} />)
-  fireEvent.click(screen.getByRole('button', { name: '＋ Tạo vai trò' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Tạo vai trò' }))
   fireEvent.change(screen.getByLabelText('Tên vai trò'), {
     target: { value: 'Trợ giảng mới' },
   })
@@ -115,7 +115,7 @@ it('toggles only visible available group permissions and preserves the rest', as
   fireEvent.click(await screen.findByRole('button', { name: 'Điều chỉnh quyền' }))
   const search = await screen.findByLabelText('Tìm quyền')
   const checkbox = (name) => screen.getByRole('checkbox', { name })
-  const toggle = () => fireEvent.click(screen.getAllByRole('button', { name: 'Chọn / bỏ cả nhóm' })[0])
+  const toggle = () => fireEvent.click(screen.getAllByRole('button', { name: /Chọn cả nhóm|Bỏ chọn nhóm/ })[0])
   fireEvent.click(checkbox(/Xem người dùng/))
   toggle()
   expect(checkbox(/Xem người dùng/)).toBeChecked()
@@ -222,9 +222,60 @@ it('restricts role creation and configuration for a read-only role viewer', asyn
       renderUsers={() => null}
     />,
   )
-  expect(screen.getByRole('button', { name: '＋ Tạo vai trò' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Tạo vai trò' })).toBeDisabled()
   fireEvent.click(await screen.findByRole('button', { name: 'Xem quyền' }))
   expect(
     (await screen.findAllByRole('checkbox')).every((input) => input.disabled),
   ).toBe(true)
+})
+
+it('hides role descriptions, role/permission codes, and bottom info notice', async () => {
+  render(<AdminAccess renderUsers={() => null} />)
+  expect(await screen.findByText('Trợ giảng')).toBeInTheDocument()
+  expect(screen.queryByText('Hỗ trợ')).not.toBeInTheDocument()
+  expect(screen.queryByText('ASSISTANT')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Thay đổi quyền và trạng thái vai trò có hiệu lực/)).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Điều chỉnh quyền' }))
+  expect(await screen.findByText('Xem người dùng')).toBeInTheDocument()
+  expect(screen.queryByText('USER_VIEW')).not.toBeInTheDocument()
+  expect(screen.queryByText('CATALOG_VIEW')).not.toBeInTheDocument()
+  expect(screen.queryByText('ASSISTANT')).not.toBeInTheDocument()
+})
+
+it('filters role cards by active status and confirms unsaved leave in a modal', async () => {
+  api.listManagedRoles.mockResolvedValue({
+    result: {
+      items: [
+        role,
+        { ...role, id: 'r2', code: 'ARCHIVED_MOD', displayName: 'Cựu kiểm duyệt', active: false },
+      ],
+      totalElements: 2,
+    },
+  })
+  render(<AdminAccess renderUsers={() => null} />)
+  expect(await screen.findByText('Trợ giảng')).toBeInTheDocument()
+  expect(screen.getByText('Cựu kiểm duyệt')).toBeInTheDocument()
+
+  fireEvent.change(screen.getByLabelText('Trạng thái vai trò'), { target: { value: 'inactive' } })
+  expect(screen.queryByText('Trợ giảng')).not.toBeInTheDocument()
+  expect(screen.getByText('Cựu kiểm duyệt')).toBeInTheDocument()
+
+  fireEvent.change(screen.getByLabelText('Trạng thái vai trò'), { target: { value: 'all' } })
+  fireEvent.click(screen.getAllByRole('button', { name: 'Điều chỉnh quyền' })[0])
+  fireEvent.click(await screen.findByRole('checkbox', { name: /Xem người dùng/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Danh sách vai trò' }))
+  expect(await screen.findByRole('dialog', { name: 'Rời khỏi cấu hình quyền?' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }))
+  expect(await screen.findByText('Trợ giảng')).toBeInTheDocument()
+})
+
+it('displays backend activeCount when provided for multi-page accuracy', async () => {
+  api.listManagedRoles.mockResolvedValue({
+    result: { items: [role], totalElements: 12, activeCount: 9 },
+  })
+  render(<AdminAccess renderUsers={() => null} />)
+  expect(await screen.findByText('Trợ giảng')).toBeInTheDocument()
+  expect(screen.getByText('9')).toBeInTheDocument()
+  expect(screen.getByText('12')).toBeInTheDocument()
 })
