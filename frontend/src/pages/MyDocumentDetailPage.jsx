@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
-import { getMyDocumentDetail } from '../services/documentApi'
+import { deleteMyDocument, getMyDocumentDetail } from '../services/documentApi'
 import { formatDocumentDate, formatDocumentNumber, formatDocumentSize, documentTypes } from '../services/documentDisplay'
 import '../styles/my-document-detail.css'
 import '../styles/my-document-history.css'
@@ -19,6 +19,7 @@ function DetailIcon({ name, size = 18 }) {
     star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />,
     comment: <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />,
     help: <><circle cx="12" cy="12" r="9" /><path d="M9.8 9a2.3 2.3 0 1 1 3.7 1.8c-.9.7-1.5 1-1.5 2.2M12 16h.01" /></>,
+    trash: <><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" /></>,
   }
   return <svg aria-hidden="true" fill="none" height={size} viewBox="0 0 24 24" width={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">{paths[name]}</svg>
 }
@@ -55,6 +56,10 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const cancelDeleteRef = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -63,6 +68,39 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
       .catch((requestError) => active && setError(requestError.message || 'Không thể tải chi tiết tài liệu.'))
     return () => { active = false }
   }, [id])
+
+  useEffect(() => {
+    if (!confirmDeleteOpen) return undefined
+    cancelDeleteRef.current?.focus()
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !deleting) {
+        setConfirmDeleteOpen(false)
+        setDeleteError('')
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [confirmDeleteOpen, deleting])
+
+  const hasPermissionList = Array.isArray(currentUser?.permissions)
+  const canDelete = !currentUser
+    || !hasPermissionList
+    || currentUser.permissions.includes('DOCUMENT_DELETE_OWN')
+    || currentUser.permissions.includes('DOCUMENT_DELETE_ANY')
+    || (currentUser.roles || []).includes('ADMIN')
+
+  const handleConfirmDelete = async () => {
+    if (deleting) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await deleteMyDocument(id)
+      navigate('/my-documents', { replace: true })
+    } catch (requestError) {
+      setDeleteError(requestError.message || 'Không thể xóa tài liệu. Vui lòng thử lại.')
+      setDeleting(false)
+    }
+  }
 
   const document = detail?.document
   const status = statusMeta[document?.status] || statusMeta.PENDING
@@ -82,7 +120,7 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
         <nav className="my-detail-breadcrumb" aria-label="Đường dẫn"><Link to="/my-documents">Tài liệu của tôi</Link><span>›</span><span>Chi tiết tài liệu</span></nav>
         {error ? <div className="my-detail-message" role="alert">{error}<button type="button" onClick={() => window.location.reload()}>Thử lại</button></div> : !document ? <div className="my-detail-message" role="status">Đang tải chi tiết tài liệu…</div> : (
           <>
-            <header className="my-detail-heading"><div><div className="my-detail-tags"><span className="my-detail-subject-tag">▣ {document.subjectName || document.subjectCode || 'Chưa cập nhật'}</span><span className={`my-detail-status-tag my-detail-status-tag--${status.tone}`}>● {status.label}</span></div><h1>Trạng thái tài liệu &amp; Kiểm duyệt chi tiết</h1></div><button className="my-detail-edit" onClick={() => navigate(`/my-documents/${id}/edit`)} type="button"><DetailIcon name="edit" size={15} /> Chỉnh sửa</button></header>
+            <header className="my-detail-heading"><div><div className="my-detail-tags"><span className="my-detail-subject-tag">▣ {document.subjectName || document.subjectCode || 'Chưa cập nhật'}</span><span className={`my-detail-status-tag my-detail-status-tag--${status.tone}`}>● {status.label}</span></div><h1>Trạng thái tài liệu &amp; Kiểm duyệt chi tiết</h1></div><div className="my-detail-actions">{canDelete && <button className="my-detail-delete" onClick={() => { setDeleteError(''); setConfirmDeleteOpen(true) }} type="button"><DetailIcon name="trash" size={15} /> Xóa tài liệu</button>}<button className="my-detail-edit" onClick={() => navigate(`/my-documents/${id}/edit`)} type="button"><DetailIcon name="edit" size={15} /> Chỉnh sửa</button></div></header>
 
             {document.status !== 'APPROVED' ? <section className={`my-detail-status-banner my-detail-status-banner--${status.tone}`}><span><DetailIcon name={document.status === 'REJECTED' ? 'alert' : 'clock'} size={20} /></span><div><strong>{document.status === 'REJECTED' ? 'Hội đồng biên tập yêu cầu chỉnh sửa' : document.status === 'DRAFT' ? 'Tài liệu chưa được gửi duyệt' : 'Tài liệu đang chờ hội đồng biên tập duyệt'}</strong><small>{document.status === 'REJECTED' ? 'Cần xử lý trước khi phê duyệt lưu hành' : document.status === 'DRAFT' ? 'Chọn Chỉnh sửa để gửi tài liệu duyệt' : 'Tài liệu sẽ hiển thị công khai sau khi được duyệt'}</small></div></section> : <section className="my-detail-status-banner my-detail-status-banner--approved"><span><DetailIcon name="check" size={20} /></span><div><strong>Tài liệu đã được duyệt</strong><small>Tài liệu đang được hiển thị trong kho học liệu EduShare</small></div></section>}
 
@@ -98,6 +136,50 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
           </>
         )}
       </main>
+      {confirmDeleteOpen && document && (
+        <div
+          className="my-detail-dialog-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !deleting) {
+              setConfirmDeleteOpen(false)
+              setDeleteError('')
+            }
+          }}
+        >
+          <section
+            className="my-detail-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="my-detail-delete-title"
+            aria-describedby="my-detail-delete-description"
+          >
+            <h2 id="my-detail-delete-title">Xác nhận xóa tài liệu</h2>
+            <p id="my-detail-delete-description">
+              Bạn có chắc chắn muốn xóa tài liệu <strong>“{document.title}”</strong>? Tài liệu sẽ bị gỡ khỏi danh sách tài liệu của tôi và không còn hiển thị trên hệ thống.
+            </p>
+            {deleteError && <p className="my-detail-dialog-error" role="alert">{deleteError}</p>}
+            <div className="my-detail-dialog-actions">
+              <button
+                ref={cancelDeleteRef}
+                type="button"
+                className="my-detail-dialog-cancel"
+                disabled={deleting}
+                onClick={() => { setConfirmDeleteOpen(false); setDeleteError('') }}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                className="my-detail-dialog-confirm"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+              >
+                {deleting ? 'Đang xóa…' : 'Xác nhận xóa'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
