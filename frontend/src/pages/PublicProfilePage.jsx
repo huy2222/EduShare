@@ -636,6 +636,23 @@ export default function PublicProfilePage({
                             reported={reportedPostIds.has(post.id)}
                             onReport={setReportingPost}
                             onNotify={(msg, isErr) => notify(msg, isErr)}
+                            onDeleted={(deletedPostId) => {
+                              setPostsData((prev) => prev.filter((item) => item.id !== deletedPostId))
+                              setProfile((prev) => (prev?.stats ? {
+                                ...prev,
+                                stats: {
+                                  ...prev.stats,
+                                  postCount: Math.max(0, (prev.stats.postCount ?? 1) - 1),
+                                },
+                              } : prev))
+                            }}
+                            onUpdated={({ postId, visibility }) => {
+                              if (visibility === 'PRIVATE') {
+                                setPostsData((prev) => prev.filter((item) => item.id !== postId))
+                              } else {
+                                setFeedReload((value) => value + 1)
+                              }
+                            }}
                           />
                         ))}
                       </div>

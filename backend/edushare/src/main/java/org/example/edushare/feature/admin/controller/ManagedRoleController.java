@@ -16,8 +16,8 @@ import java.util.*;
 @PreAuthorize("@adminAuthorization.has('ACCESS_ROLE_VIEW', 'ACCESS_ROLE_CREATE', 'ACCESS_ROLE_UPDATE', 'ACCESS_ROLE_DELETE', 'PERMISSION_MANAGE')")
 public class ManagedRoleController {
     private final ManagedRoleService service;
-    @GetMapping("/roles") public ApiResponse<AdminPageResponse<ManagedRoleRow>> roles(@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "0") int page) {
-        return ApiResponse.<AdminPageResponse<ManagedRoleRow>>builder().result(service.search(search, page)).build();
+    @GetMapping("/roles") public ApiResponse<ManagedRoleService.RolePage> roles(@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "0") int page) {
+        return ApiResponse.<ManagedRoleService.RolePage>builder().result(service.search(search, page)).build();
     }
     @GetMapping("/permissions") public ApiResponse<List<PermissionCatalog.Item>> permissions() {
         return ApiResponse.<List<PermissionCatalog.Item>>builder().result(PermissionCatalog.ITEMS).build();

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import UserAvatar from './UserAvatar'
 import PostComments from './PostComments'
 import FriendActionButtons from './FriendActionButtons'
-import { getPostLikes, setPostLike, setPostSave, sharePost } from '../services/postApi'
+import PostEditModal from './PostEditModal'
+import { deleteMyPost, getPostLikes, setPostLike, setPostSave, sharePost } from '../services/postApi'
 
 function PostCardIcon({ name, size = 18 }) {
   const filledIcons = new Set(['likeFilled', 'bookmarkFilled'])
@@ -21,6 +22,8 @@ function PostCardIcon({ name, size = 18 }) {
     question: <><circle cx="12" cy="12" r="10" /><path d="M9.1 9a3 3 0 1 1 5.83 1c0 2-3 2-3 4M12 18h.01" /></>,
     post: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h5M8 17h8" /></>,
     flag: <><path d="M4 21V4" /><path d="M4 4h12l-1.5 4L16 12H4" /></>,
+    edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></>,
+    trash: <><path d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6" /></>,
     close: <><path d="m18 6-12 12" /><path d="m6 6 12 12" /></>,
     chevron: <path d="m9 18 6-6-6-6" />,
     chevronLeft: <path d="m15 18-6-6 6-6" />,
@@ -77,6 +80,8 @@ export default function PostCard({
   onReport,
   onNotify,
   onUnsaved,
+  onUpdated,
+  onDeleted,
   defaultShowComments = false,
 }) {
   const [liked, setLiked] = useState(Boolean(post.likedByMe))
@@ -93,6 +98,9 @@ export default function PostCard({
   const [likesModalOpen, setLikesModalOpen] = useState(false)
   const [likesUsers, setLikesUsers] = useState([])
   const [likesLoading, setLikesLoading] = useState(false)
+  const [editModalOpen, setEditModalOpen] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [deletePending, setDeletePending] = useState(false)
   const menuRef = useRef(null)
 
   useEffect(() => {
@@ -111,6 +119,22 @@ export default function PostCard({
   const extraImages = images.length - visibleImages.length
   const isOwner = Boolean(currentUser?.id && post.authorId && currentUser.id === post.authorId)
   const isReported = reported || Boolean(post.reportedByMe)
+  const hasMenuActions = isOwner || Boolean(authenticated && onReport)
+
+  const handleConfirmDelete = async () => {
+    if (deletePending) return
+    setDeletePending(true)
+    try {
+      await deleteMyPost(post.id)
+      setDeleteConfirmOpen(false)
+      onNotify?.('Đã xóa bài viết.', false)
+      onDeleted?.(post.id)
+    } catch (error) {
+      onNotify?.(error.message || 'Không thể xóa bài viết.', true)
+    } finally {
+      setDeletePending(false)
+    }
+  }
 
   useEffect(() => {
     if (lightboxIndex === null) return undefined
@@ -265,58 +289,68 @@ export default function PostCard({
             </span>
           </div>
         </div>
-        <div className="feed-post__menu-wrap" ref={menuRef}>
-          <button
-            className="feed-icon-button"
-            type="button"
-            aria-label="Tùy chọn bài viết"
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <PostCardIcon name="more" />
-          </button>
-          {menuOpen && (
-            <div className="feed-post__menu" role="menu">
-              <Link
-                className="feed-post__menu-item"
-                role="menuitem"
-                to={`/posts/${post.id}`}
-                onClick={() => setMenuOpen(false)}
-              >
-                <PostCardIcon name="post" size={15} />
-                <span>Mở chi tiết bài viết</span>
-              </Link>
-              {isOwner ? (
-                <Link
-                  className="feed-post__menu-item"
-                  role="menuitem"
-                  to={`/my-posts/${post.id}`}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  <PostCardIcon name="post" size={15} />
-                  <span>Quản lý bài viết</span>
-                </Link>
-              ) : (
-                authenticated && onReport && (
-                  <button
-                    type="button"
-                    className="feed-post__menu-item is-danger"
-                    role="menuitem"
-                    disabled={isReported}
-                    onClick={() => {
-                      setMenuOpen(false)
-                      onReport(post)
-                    }}
-                  >
-                    <PostCardIcon name="flag" size={15} />
-                    <span>{isReported ? 'Đã báo cáo bài viết' : 'Báo cáo bài viết'}</span>
-                  </button>
-                )
-              )}
-            </div>
-          )}
-        </div>
+        {hasMenuActions && (
+          <div className="feed-post__menu-wrap" ref={menuRef}>
+            <button
+              className="feed-icon-button"
+              type="button"
+              aria-label="Tùy chọn bài viết"
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <PostCardIcon name="more" />
+            </button>
+            {menuOpen && (
+              <div className="feed-post__menu" role="menu">
+                {isOwner ? (
+                  <>
+                    <button
+                      type="button"
+                      className="feed-post__menu-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        setEditModalOpen(true)
+                      }}
+                    >
+                      <PostCardIcon name="edit" size={15} />
+                      <span>Chỉnh sửa bài viết</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="feed-post__menu-item is-danger"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        setDeleteConfirmOpen(true)
+                      }}
+                    >
+                      <PostCardIcon name="trash" size={15} />
+                      <span>Xóa bài viết</span>
+                    </button>
+                  </>
+                ) : (
+                  authenticated && onReport && (
+                    <button
+                      type="button"
+                      className="feed-post__menu-item is-danger"
+                      role="menuitem"
+                      disabled={isReported}
+                      onClick={() => {
+                        setMenuOpen(false)
+                        onReport(post)
+                      }}
+                    >
+                      <PostCardIcon name="flag" size={15} />
+                      <span>{isReported ? 'Đã báo cáo bài viết' : 'Báo cáo bài viết'}</span>
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       {(post.content || post.question) && (
@@ -572,6 +606,68 @@ export default function PostCard({
               <div className="feed-lightbox__counter">{lightboxIndex + 1} / {images.length}</div>
             )}
           </div>
+        </div>
+      )}
+
+      {isOwner && (
+        <PostEditModal
+          open={editModalOpen}
+          postId={post.id}
+          currentUser={currentUser}
+          onClose={() => setEditModalOpen(false)}
+          onSaved={(payload) => onUpdated?.(payload)}
+          onNotify={onNotify}
+        />
+      )}
+
+      {deleteConfirmOpen && (
+        <div
+          className="social-modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deletePending) setDeleteConfirmOpen(false)
+          }}
+        >
+          <section
+            className="social-modal post-confirm-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`delete-post-title-${post.id}`}
+          >
+            <header className="social-modal__head">
+              <h2 id={`delete-post-title-${post.id}`}>Xóa bài viết?</h2>
+              <button
+                type="button"
+                aria-label="Đóng"
+                disabled={deletePending}
+                onClick={() => setDeleteConfirmOpen(false)}
+              >
+                <PostCardIcon name="close" size={18} />
+              </button>
+            </header>
+            <div className="social-modal__body">
+              <p className="social-modal__desc">
+                Bài viết sẽ bị xóa khỏi bảng tin và không thể khôi phục.
+              </p>
+              <div className="social-modal__actions">
+                <button
+                  type="button"
+                  className="social-btn social-btn--secondary"
+                  disabled={deletePending}
+                  onClick={() => setDeleteConfirmOpen(false)}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  className="social-btn social-btn--danger"
+                  disabled={deletePending}
+                  onClick={handleConfirmDelete}
+                >
+                  {deletePending ? 'Đang xóa…' : 'Xóa bài viết'}
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
       )}
     </article>

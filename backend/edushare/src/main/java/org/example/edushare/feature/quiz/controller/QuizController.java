@@ -190,4 +190,16 @@ public class QuizController {
                 .result(attemptService.submitAttempt(attemptId, request))
                 .build();
     }
+
+    public record VisibilityRequest(boolean hidden) {}
+
+    @PostMapping("/{id}/visibility")
+    public ApiResponse<Void> setVisibility(
+            @PathVariable String id,
+            @RequestBody VisibilityRequest request) {
+        quizService.setVisibility(id, request.hidden());
+        return ApiResponse.<Void>builder()
+                .message(request.hidden() ? "Đã ẩn bộ trắc nghiệm." : "Đã khôi phục bộ trắc nghiệm.")
+                .build();
+    }
 }

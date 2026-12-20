@@ -150,6 +150,7 @@ public class PublishedDocumentService {
     }
 
     @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.hasUserRight('DOCUMENT_DOWNLOAD')")
     public FileContent download(String id) {
         Document document = findPublished(id);
         DocumentVersion version = publishedVersion(document);

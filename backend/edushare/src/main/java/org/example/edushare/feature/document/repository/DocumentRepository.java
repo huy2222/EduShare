@@ -67,11 +67,19 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
     List<DocumentStatusCount> countStatusesByUploaderId(@Param("uploaderId") String uploaderId);
 
     @Query(value = """
-            select coalesce(v.status, 'DRAFT') as status, count(*) as total
+            select case
+                     when d.status in ('HIDDEN', 'ARCHIVED') then d.status
+                     else coalesce(v.status, 'DRAFT')
+                   end as status,
+                   count(*) as total
             from documents d
             left join document_versions v on v.id = d.latest_version_id
             where d.uploader_id = :uploaderId
-            group by coalesce(v.status, 'DRAFT')
+              and d.status <> 'DELETED'
+            group by case
+                       when d.status in ('HIDDEN', 'ARCHIVED') then d.status
+                       else coalesce(v.status, 'DRAFT')
+                     end
             """, nativeQuery = true)
     List<EffectiveStatusCount> countEffectiveStatusesByUploaderId(@Param("uploaderId") String uploaderId);
 
@@ -321,13 +329,14 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
             "latestVersion", "latestVersion.subject", "latestVersion.subject.faculty",
             "publishedVersion"
     })
-    List<Document> findAllByUploaderIdOrderByCreatedAtDesc(String uploaderId);
+    List<Document> findAllByUploaderIdAndStatusNotOrderByCreatedAtDesc(String uploaderId, DocumentStatus status);
 
     @EntityGraph(attributePaths = {
             "latestVersion", "latestVersion.subject", "latestVersion.subject.faculty",
             "publishedVersion"
     })
-    Page<Document> findByUploaderIdOrderByCreatedAtDesc(String uploaderId, Pageable pageable);
+    Page<Document> findByUploaderIdAndStatusNotOrderByCreatedAtDesc(
+            String uploaderId, DocumentStatus status, Pageable pageable);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Document d set d.viewCount = d.viewCount + 1 where d.id = :documentId")

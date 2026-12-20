@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
-import { getMyDocumentDetail } from '../services/documentApi'
+import { deleteMyDocument, getMyDocumentDetail } from '../services/documentApi'
 import { formatDocumentDate, formatDocumentNumber, formatDocumentSize, documentTypes } from '../services/documentDisplay'
 import '../styles/my-document-detail.css'
 import '../styles/my-document-history.css'
@@ -19,6 +19,7 @@ function DetailIcon({ name, size = 18 }) {
     star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />,
     comment: <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" />,
     help: <><circle cx="12" cy="12" r="9" /><path d="M9.8 9a2.3 2.3 0 1 1 3.7 1.8c-.9.7-1.5 1-1.5 2.2M12 16h.01" /></>,
+    trash: <><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" /></>,
   }
   return <svg aria-hidden="true" fill="none" height={size} viewBox="0 0 24 24" width={size} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">{paths[name]}</svg>
 }
@@ -27,6 +28,8 @@ const statusMeta = {
   APPROVED: { label: 'Đã duyệt', tone: 'approved' },
   PENDING: { label: 'Chờ duyệt', tone: 'pending' },
   REJECTED: { label: 'Bị từ chối', tone: 'rejected' },
+  HIDDEN: { label: 'Đã ẩn', tone: 'hidden' },
+  ARCHIVED: { label: 'Đã ẩn', tone: 'hidden' },
   DRAFT: { label: 'Cần gửi duyệt', tone: 'pending' },
 }
 
@@ -55,6 +58,10 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const cancelDeleteRef = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -64,10 +71,48 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
     return () => { active = false }
   }, [id])
 
+  useEffect(() => {
+    if (!confirmDeleteOpen) return undefined
+    cancelDeleteRef.current?.focus()
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !deleting) {
+        setConfirmDeleteOpen(false)
+        setDeleteError('')
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [confirmDeleteOpen, deleting])
+
+  const hasPermissionList = Array.isArray(currentUser?.permissions)
+  const canDelete = !currentUser
+    || !hasPermissionList
+    || currentUser.permissions.includes('DOCUMENT_DELETE_OWN')
+    || currentUser.permissions.includes('DOCUMENT_DELETE_ANY')
+    || (currentUser.roles || []).includes('ADMIN')
+
+  const handleConfirmDelete = async () => {
+    if (deleting) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await deleteMyDocument(id)
+      navigate('/my-documents', { replace: true })
+    } catch (requestError) {
+      setDeleteError(requestError.message || 'Không thể xóa tài liệu. Vui lòng thử lại.')
+      setDeleting(false)
+    }
+  }
+
   const document = detail?.document
   const status = statusMeta[document?.status] || statusMeta.PENDING
-  const moderationReasonEntry = useMemo(() => detail?.history?.find((item) => ['REJECTED', 'VIRUS_DETECTED'].includes(item.action) && item.reason) || null, [detail?.history])
-  const latestReason = document?.status === 'REJECTED'
+  const moderationReasonEntry = useMemo(() => {
+    if (document?.status === 'HIDDEN' || document?.status === 'ARCHIVED') {
+      return detail?.history?.find((item) => item.action === 'HIDDEN' && item.reason) || null
+    }
+    return detail?.history?.find((item) => ['REJECTED', 'VIRUS_DETECTED'].includes(item.action) && item.reason) || null
+  }, [detail?.history, document?.status])
+  const latestReason = (document?.status === 'REJECTED' || document?.status === 'HIDDEN' || document?.status === 'ARCHIVED')
     ? moderationReasonEntry?.reason || document.moderationReason || ''
     : ''
   const timeline = useMemo(() => [...(detail?.history || [])].sort((a, b) => {
@@ -82,14 +127,14 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
         <nav className="my-detail-breadcrumb" aria-label="Đường dẫn"><Link to="/my-documents">Tài liệu của tôi</Link><span>›</span><span>Chi tiết tài liệu</span></nav>
         {error ? <div className="my-detail-message" role="alert">{error}<button type="button" onClick={() => window.location.reload()}>Thử lại</button></div> : !document ? <div className="my-detail-message" role="status">Đang tải chi tiết tài liệu…</div> : (
           <>
-            <header className="my-detail-heading"><div><div className="my-detail-tags"><span className="my-detail-subject-tag">▣ {document.subjectName || document.subjectCode || 'Chưa cập nhật'}</span><span className={`my-detail-status-tag my-detail-status-tag--${status.tone}`}>● {status.label}</span></div><h1>Trạng thái tài liệu &amp; Kiểm duyệt chi tiết</h1></div><button className="my-detail-edit" onClick={() => navigate(`/my-documents/${id}/edit`)} type="button"><DetailIcon name="edit" size={15} /> Chỉnh sửa</button></header>
+            <header className="my-detail-heading"><div><div className="my-detail-tags"><span className="my-detail-subject-tag">▣ {document.subjectName || document.subjectCode || 'Chưa cập nhật'}</span><span className={`my-detail-status-tag my-detail-status-tag--${status.tone}`}>● {status.label}</span></div><h1>Trạng thái tài liệu &amp; Kiểm duyệt chi tiết</h1></div><div className="my-detail-actions">{canDelete && <button className="my-detail-delete" onClick={() => { setDeleteError(''); setConfirmDeleteOpen(true) }} type="button"><DetailIcon name="trash" size={15} /> Xóa tài liệu</button>}<button className="my-detail-edit" onClick={() => navigate(`/my-documents/${id}/edit`)} type="button"><DetailIcon name="edit" size={15} /> Chỉnh sửa</button></div></header>
 
-            {document.status !== 'APPROVED' ? <section className={`my-detail-status-banner my-detail-status-banner--${status.tone}`}><span><DetailIcon name={document.status === 'REJECTED' ? 'alert' : 'clock'} size={20} /></span><div><strong>{document.status === 'REJECTED' ? 'Hội đồng biên tập yêu cầu chỉnh sửa' : document.status === 'DRAFT' ? 'Tài liệu chưa được gửi duyệt' : 'Tài liệu đang chờ hội đồng biên tập duyệt'}</strong><small>{document.status === 'REJECTED' ? 'Cần xử lý trước khi phê duyệt lưu hành' : document.status === 'DRAFT' ? 'Chọn Chỉnh sửa để gửi tài liệu duyệt' : 'Tài liệu sẽ hiển thị công khai sau khi được duyệt'}</small></div></section> : <section className="my-detail-status-banner my-detail-status-banner--approved"><span><DetailIcon name="check" size={20} /></span><div><strong>Tài liệu đã được duyệt</strong><small>Tài liệu đang được hiển thị trong kho học liệu EduShare</small></div></section>}
+            {document.status !== 'APPROVED' ? <section className={`my-detail-status-banner my-detail-status-banner--${status.tone}`}><span><DetailIcon name={document.status === 'REJECTED' || document.status === 'HIDDEN' || document.status === 'ARCHIVED' ? 'alert' : 'clock'} size={20} /></span><div><strong>{document.status === 'REJECTED' ? 'Hội đồng biên tập yêu cầu chỉnh sửa' : document.status === 'HIDDEN' || document.status === 'ARCHIVED' ? 'Tài liệu đang bị ẩn bởi quản trị viên' : document.status === 'DRAFT' ? 'Tài liệu chưa được gửi duyệt' : 'Tài liệu đang chờ hội đồng biên tập duyệt'}</strong><small>{document.status === 'REJECTED' ? 'Cần xử lý trước khi phê duyệt lưu hành' : document.status === 'HIDDEN' || document.status === 'ARCHIVED' ? 'Tài liệu hiện không hiển thị công khai trong kho học liệu EduShare' : document.status === 'DRAFT' ? 'Chọn Chỉnh sửa để gửi tài liệu duyệt' : 'Tài liệu sẽ hiển thị công khai sau khi được duyệt'}</small></div></section> : <section className="my-detail-status-banner my-detail-status-banner--approved"><span><DetailIcon name="check" size={20} /></span><div><strong>Tài liệu đã được duyệt</strong><small>Tài liệu đang được hiển thị trong kho học liệu EduShare</small></div></section>}
 
             {latestReason && <section className="my-detail-reason"><div className="my-detail-card-title"><span><DetailIcon name="file" size={16} /></span><strong>Lý do chi tiết từ kiểm duyệt viên:</strong></div><p>“{latestReason}”</p><small>♙ Người thẩm định: {moderationReasonEntry?.moderatorName || 'Hội đồng biên tập'}</small></section>}
 
             <div className="my-detail-layout"><div className="my-detail-content">
-              <section className="my-detail-card my-detail-summary"><div className="my-detail-card-heading"><div><span className="my-detail-card-icon"><DetailIcon name="file" size={20} /></span><div><h2>Tóm tắt tài liệu</h2><p>{document.fileType || 'FILE'} <i>•</i> {formatDocumentSize(document.fileSize)} <i>•</i> {document.pageCount ? `${document.pageCount} trang` : 'Tài liệu học tập'}</p></div></div><span className="my-detail-faculty">▣ EduShare</span></div><div className="my-detail-info-grid"><div><small>Tên tài liệu</small><strong>{document.title}</strong></div><div><small>Môn học &amp; Mã học phần</small><Link to={`/explore?query=${encodeURIComponent(document.subjectCode || document.subjectName || '')}`}>{document.subjectName || 'Chưa cập nhật'} ({document.subjectCode || '—'})</Link></div><div><small>Loại tài liệu</small><strong>{documentTypes[document.documentType] || document.documentType || 'Tài liệu'}</strong></div><div><small>Ngày tải lên</small><strong>{formatDocumentDate(document.createdAt)}</strong></div></div><div className="my-detail-file-row"><span className="my-detail-file-icon">PDF</span><div><strong>{document.fileName}</strong><small><span /> {document.status === 'APPROVED' ? 'Đã được duyệt và lưu trong kho học liệu' : 'Đã tải lên thành công và đang lưu trữ tạm'}</small></div><button type="button">◉ Xem trước</button><button aria-label="Tải tài liệu" type="button"><DetailIcon name="download" size={16} /></button></div></section>
+              <section className="my-detail-card my-detail-summary"><div className="my-detail-card-heading"><div><span className="my-detail-card-icon"><DetailIcon name="file" size={20} /></span><div><h2>Tóm tắt tài liệu</h2><p>{document.fileType || 'FILE'} <i>•</i> {formatDocumentSize(document.fileSize)} <i>•</i> {document.pageCount ? `${document.pageCount} trang` : 'Tài liệu học tập'}</p></div></div><span className="my-detail-faculty">▣ EduShare</span></div><div className="my-detail-info-grid"><div><small>Tên tài liệu</small><strong>{document.title}</strong></div><div><small>Môn học &amp; Mã học phần</small><Link to={`/explore?query=${encodeURIComponent(document.subjectCode || document.subjectName || '')}`}>{document.subjectName || 'Chưa cập nhật'} ({document.subjectCode || '—'})</Link></div><div><small>Loại tài liệu</small><strong>{documentTypes[document.documentType] || document.documentType || 'Tài liệu'}</strong></div><div><small>Ngày tải lên</small><strong>{formatDocumentDate(document.createdAt)}</strong></div></div><div className="my-detail-file-row"><span className="my-detail-file-icon">PDF</span><div><strong>{document.fileName}</strong><small><span /> {document.status === 'APPROVED' ? 'Đã được duyệt và lưu trong kho học liệu' : document.status === 'HIDDEN' || document.status === 'ARCHIVED' ? 'Tài liệu hiện đang bị ẩn khỏi kho học liệu' : 'Đã tải lên thành công và đang lưu trữ tạm'}</small></div><button type="button">◉ Xem trước</button><button aria-label="Tải tài liệu" type="button"><DetailIcon name="download" size={16} /></button></div></section>
 
               {(document.status === 'APPROVED' || document.published) && <section className="my-detail-card my-detail-interactions"><div className="my-detail-card-title"><span><DetailIcon name="file" size={16} /></span><h2>Thống kê tương tác của tài liệu</h2></div><div className="my-detail-metrics"><div><small>Lượt xem</small><strong>{formatDocumentNumber(document.viewCount || 0)}</strong><em>↗ Lượt xem hiện tại</em></div><div><small>Tải xuống</small><strong>{formatDocumentNumber(document.downloadCount || 0)}</strong><em>{document.downloadCount ? 'Đang được lưu' : 'Chưa có lượt tải'}</em></div><div><small>Đánh giá</small><strong>{detail.averageRating ? `${detail.averageRating.toFixed(1)} ★` : '—'}</strong><em>{detail.ratingCount} lượt đánh giá</em></div><div><small>Thảo luận</small><strong>{formatDocumentNumber(detail.commentCount || 0)}</strong><em>Ý kiến đóng góp</em></div></div></section>}
               {(document.status === 'APPROVED' || document.published) && <section className="my-detail-card"><div className="my-detail-card-title"><span><DetailIcon name="file" size={16} /></span><h2>Nội dung mô tả</h2></div><p className="my-detail-description">{document.description || 'Tài liệu chưa có mô tả.'}</p></section>}
@@ -98,6 +143,50 @@ export default function MyDocumentDetailPage({ authenticated = false, currentUse
           </>
         )}
       </main>
+      {confirmDeleteOpen && document && (
+        <div
+          className="my-detail-dialog-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !deleting) {
+              setConfirmDeleteOpen(false)
+              setDeleteError('')
+            }
+          }}
+        >
+          <section
+            className="my-detail-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="my-detail-delete-title"
+            aria-describedby="my-detail-delete-description"
+          >
+            <h2 id="my-detail-delete-title">Xác nhận xóa tài liệu</h2>
+            <p id="my-detail-delete-description">
+              Bạn có chắc chắn muốn xóa tài liệu <strong>“{document.title}”</strong>? Tài liệu sẽ bị gỡ khỏi danh sách tài liệu của tôi và không còn hiển thị trên hệ thống.
+            </p>
+            {deleteError && <p className="my-detail-dialog-error" role="alert">{deleteError}</p>}
+            <div className="my-detail-dialog-actions">
+              <button
+                ref={cancelDeleteRef}
+                type="button"
+                className="my-detail-dialog-cancel"
+                disabled={deleting}
+                onClick={() => { setConfirmDeleteOpen(false); setDeleteError('') }}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                className="my-detail-dialog-confirm"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+              >
+                {deleting ? 'Đang xóa…' : 'Xác nhận xóa'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

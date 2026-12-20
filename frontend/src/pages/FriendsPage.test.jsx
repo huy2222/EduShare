@@ -81,4 +81,47 @@ describe('friends page', () => {
     await waitFor(() => expect(socialApi.acceptFriendRequest).toHaveBeenCalledWith('u-req'))
     expect(await screen.findByText('Đã trở thành bạn bè.')).toBeInTheDocument()
   })
+
+  it('switches cleanly across all 5 tabs without bouncing and hides Tìm bạn mới button', async () => {
+    socialApi.getOutgoingFriendRequests.mockResolvedValue({ result: { items: [], totalElements: 0, hasNext: false } })
+    socialApi.searchSocialUsers.mockResolvedValue({ result: { items: [], totalElements: 0, hasNext: false } })
+    socialApi.getFriendSuggestions.mockResolvedValue({ result: [] })
+    socialApi.getBlockedUsers.mockResolvedValue({ result: { items: [], totalElements: 0, hasNext: false } })
+
+    render(
+      <MemoryRouter initialEntries={['/friends']}>
+        <FriendsPage authenticated currentUser={{ id: 'me-1', fullName: 'Nguyễn Minh Thiện' }} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Tìm bạn mới' })).not.toBeInTheDocument()
+    const friendsTab = screen.getByRole('tab', { name: /^Bạn bè/ })
+    const incomingTab = screen.getByRole('tab', { name: /Lời mời đến/ })
+    const outgoingTab = screen.getByRole('tab', { name: /Đã gửi/ })
+    const discoverTab = screen.getByRole('tab', { name: /Tìm bạn bè/ })
+    const blockedTab = screen.getByRole('tab', { name: /Đã chặn/ })
+
+    expect(friendsTab).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(socialApi.getFriends).toHaveBeenCalled())
+
+    fireEvent.click(incomingTab)
+    expect(incomingTab).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(socialApi.getIncomingFriendRequests).toHaveBeenCalled())
+
+    fireEvent.click(outgoingTab)
+    expect(outgoingTab).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(socialApi.getOutgoingFriendRequests).toHaveBeenCalled())
+
+    fireEvent.click(discoverTab)
+    expect(discoverTab).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(socialApi.searchSocialUsers).toHaveBeenCalled())
+
+    fireEvent.click(blockedTab)
+    expect(blockedTab).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(socialApi.getBlockedUsers).toHaveBeenCalled())
+
+    fireEvent.click(friendsTab)
+    expect(friendsTab).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByText('Trần Quốc Bảo')).toBeInTheDocument()
+  })
 })

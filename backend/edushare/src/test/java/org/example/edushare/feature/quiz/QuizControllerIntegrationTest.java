@@ -671,6 +671,54 @@ class QuizControllerIntegrationTest {
                 .andExpect(jsonPath("$.code").value(1078));
     }
 
+    @Test
+    void quizHidePermissionControlsDirectQuizVisibilityEndpoint() throws Exception {
+        String createBody = """
+                {
+                  "subjectId": "%s",
+                  "title": "Quiz kiểm tra phân quyền",
+                  "difficulty": "BASIC",
+                  "visibility": "PUBLIC",
+                  "publish": true,
+                  "questions": [
+                    {
+                      "questionType": "SINGLE_CHOICE",
+                      "content": "1 + 1 = ?",
+                      "points": 1,
+                      "options": [
+                        { "content": "1", "correct": false },
+                        { "content": "2", "correct": true }
+                      ]
+                    }
+                  ]
+                }
+                """.formatted(javaSubject.getId());
+        String res = mvc.perform(post("/api/v1/quizzes")
+                        .with(user(creator.getEmail())).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(createBody))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String quizId = JsonPath.read(res, "$.result.id");
+
+        mvc.perform(post("/api/v1/quizzes/" + quizId + "/visibility")
+                        .with(user(learner.getEmail())).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":true}"))
+                .andExpect(status().isForbidden());
+
+        var hideAuth = user(learner.getEmail()).authorities(new SimpleGrantedAuthority("QUIZ_HIDE"));
+        mvc.perform(post("/api/v1/quizzes/" + quizId + "/visibility")
+                        .with(hideAuth).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Đã ẩn bộ trắc nghiệm."));
+
+        mvc.perform(post("/api/v1/quizzes/" + quizId + "/visibility")
+                        .with(hideAuth).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"hidden\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Đã khôi phục bộ trắc nghiệm."));
+    }
+
     private User saveUser(String email, String fullName) {
         User user = User.builder()
                 .email(email)

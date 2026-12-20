@@ -637,3 +637,31 @@
   justify-content: space-between;
   gap: 8px;
 }
+
+.social-panel--embedded .social-hero {
+  padding-bottom: 16px;
+}
+
+.social-panel--embedded .social-hero h1 {
+  font-size: clamp(24px, 2.5vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.social-panel--embedded .social-hero p {
+  font-size: 14px;
+}
+
+.social-panel--embedded .social-tabs button:not(.is-active) {
+  background: #ffffff;
+  border-color: rgb(0 0 0 / 8%);
+}
+
+.social-panel--embedded .social-filter-bar,
+.social-panel--embedded .social-user-card,
+.social-panel--embedded .social-empty {
+  background: #ffffff;
+  border: 1px solid rgb(0 0 0 / 6%);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}

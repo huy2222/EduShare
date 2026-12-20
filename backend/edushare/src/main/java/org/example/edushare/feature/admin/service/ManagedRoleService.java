@@ -26,9 +26,14 @@ public class ManagedRoleService {
     private final PermissionRepository permissions;
     private final UserRepository users;
 
-    public AdminPageResponse<ManagedRoleRow> search(String search, int page) {
+    public record RolePage(List<ManagedRoleRow> items, int page, int size, long totalElements, long activeCount) {}
+
+    public RolePage search(String search, int page) {
         if (page < 0 || page > 1000000 || search.length() > 100) throw conflict("Tham số tìm kiếm không hợp lệ.");
-        return AdminPageResponse.from(roles.searchManaged("%" + search.trim().toLowerCase(Locale.ROOT) + "%", PageRequest.of(page, 10)));
+        String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
+        var result = roles.searchManaged(pattern, PageRequest.of(page, 10));
+        long activeCount = roles.countManagedActive(pattern);
+        return new RolePage(result.getContent(), result.getNumber(), result.getSize(), result.getTotalElements(), activeCount);
     }
 
     public record Detail(String id, String code, String displayName, String description, boolean active, Set<String> permissions) {}
@@ -46,6 +51,9 @@ public class ManagedRoleService {
         if (id != null) {
             protect(role);
             if (!role.getName().equals(request.code())) throw conflict("Không thể thay đổi mã vai trò.");
+            if (role.isActive() && !request.active() && !isCurrentAdmin()) {
+                guardSelfLockoutOnDeactivate(role);
+            }
         }
         if (roles.existsByNameIgnoreCaseAndIdNot(request.code(), id == null ? "" : id)) throw conflict("Mã vai trò đã tồn tại.");
         role.setName(request.code()); role.setDisplayName(request.displayName().trim());
@@ -60,10 +68,13 @@ public class ManagedRoleService {
     public Detail configure(String id, Set<String> codes) {
         Role role = find(id);
         if (role.getName().equals("ADMIN")) throw conflict("Không thể sửa quyền ADMIN.");
-        Set<String> allowed = PermissionCatalog.ITEMS.stream().map(PermissionCatalog.Item::code).collect(Collectors.toSet());
+        Set<String> allowed = PermissionCatalog.assignableCodes();
         // Existing permissions outside this UI's catalogue are retained, never silently removed.
         Set<String> existing = role.getPermissions().stream().map(Permission::getName).collect(Collectors.toSet());
         if (codes.stream().anyMatch(code -> !allowed.contains(code) && !existing.contains(code))) throw conflict("Danh sách quyền không hợp lệ.");
+        if (!isCurrentAdmin() && role.isActive() && !codes.contains("PERMISSION_MANAGE")) {
+            guardSelfLockoutOnPermissionRemoval(role);
+        }
         Set<Permission> selected = codes.isEmpty() ? new HashSet<>() : new HashSet<>(permissions.findAllByNameIn(codes));
         if (selected.size() != codes.size()) throw conflict("Danh mục quyền chưa sẵn sàng. Vui lòng khởi động lại backend.");
         role.setPermissions(selected);
@@ -77,6 +88,46 @@ public class ManagedRoleService {
         Role role = find(id); protect(role);
         if (users.existsByRoles_Id(id)) throw conflict("Vai trò đang được gán cho người dùng. Hãy gỡ vai trò trước khi xoá.");
         roles.delete(role); roles.flush(); audit("DELETE_ROLE", role);
+    }
+
+    private boolean isCurrentAdmin() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
+    private void guardSelfLockoutOnPermissionRemoval(Role targetRole) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return;
+        users.findForAuthorization(auth.getName()).ifPresent(actor -> {
+            boolean holdsTarget = actor.getRoles().stream()
+                    .anyMatch(r -> r.isActive() && targetRole.getId().equals(r.getId()));
+            if (!holdsTarget) return;
+            boolean hasOtherPermissionManage = actor.getRoles().stream()
+                    .filter(r -> r.isActive() && !targetRole.getId().equals(r.getId()))
+                    .flatMap(r -> r.getPermissions().stream())
+                    .anyMatch(p -> "PERMISSION_MANAGE".equals(p.getName()));
+            if (!hasOtherPermissionManage) {
+                throw conflict("Không thể tự gỡ quyền cấu hình phân quyền khỏi vai trò duy nhất bạn đang sử dụng.");
+            }
+        });
+    }
+
+    private void guardSelfLockoutOnDeactivate(Role targetRole) {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return;
+        users.findForAuthorization(auth.getName()).ifPresent(actor -> {
+            boolean holdsTarget = actor.getRoles().stream()
+                    .anyMatch(r -> r.isActive() && targetRole.getId().equals(r.getId()));
+            if (!holdsTarget) return;
+            boolean hasOtherAccessManager = actor.getRoles().stream()
+                    .filter(r -> r.isActive() && !targetRole.getId().equals(r.getId()))
+                    .flatMap(r -> r.getPermissions().stream())
+                    .anyMatch(p -> Set.of("PERMISSION_MANAGE", "ACCESS_ROLE_UPDATE").contains(p.getName()));
+            if (!hasOtherAccessManager) {
+                throw conflict("Không thể tự ngừng kích hoạt vai trò duy nhất đang cấp quyền quản lý phân quyền cho bạn.");
+            }
+        });
     }
 
     private Role find(String id) { return roles.findWithPermissions(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vai trò không tồn tại.")); }

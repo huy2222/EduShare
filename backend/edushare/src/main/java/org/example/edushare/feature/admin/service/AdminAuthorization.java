@@ -13,6 +13,19 @@ public class AdminAuthorization {
         authentication.getAuthorities().forEach(a -> granted.add(a.getAuthority()));
         return granted.contains("ROLE_ADMIN") || Arrays.stream(codes).anyMatch(granted::contains);
     }
+
+    public boolean hasUserRight(String code) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) return false;
+        Set<String> granted = new HashSet<>();
+        authentication.getAuthorities().forEach(a -> granted.add(a.getAuthority()));
+        if (granted.contains("ROLE_ADMIN") || granted.contains(code)) return true;
+        if (authentication instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) {
+            return false;
+        }
+        boolean hasExplicitPermission = granted.stream().anyMatch(auth -> !auth.startsWith("ROLE_"));
+        return !hasExplicitPermission && granted.contains("ROLE_USER");
+    }
     public boolean catalog(String type, boolean options) {
         String prefix = switch (type) { case "faculties" -> "FACULTY"; case "majors" -> "MAJOR"; case "subjects" -> "SUBJECT"; default -> "INVALID"; };
         if (has("CATALOG_VIEW", "CATALOG_MANAGE", prefix + "_VIEW", prefix + "_CREATE", prefix + "_UPDATE", prefix + "_DELETE")) return true;
