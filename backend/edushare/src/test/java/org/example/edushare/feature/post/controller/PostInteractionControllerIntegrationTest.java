@@ -3,10 +3,14 @@ package org.example.edushare.feature.post.controller;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.persistence.EntityManager;
 import org.example.edushare.config.AcademicDataInitializer;
+import org.example.edushare.feature.post.PostImageUrls;
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.post.entity.PostComment;
+import org.example.edushare.feature.post.entity.PostImageUpload;
+import org.example.edushare.feature.post.entity.PostImageUploadStatus;
 import org.example.edushare.feature.post.entity.PostStatus;
 import org.example.edushare.feature.post.entity.PostVersion;
+import org.example.edushare.feature.post.entity.PostVersionImage;
 import org.example.edushare.feature.post.entity.PostVersionStatus;
 import org.example.edushare.feature.post.entity.PostVisibility;
 import org.example.edushare.feature.post.repository.PostCommentRepository;
@@ -14,6 +18,7 @@ import org.example.edushare.feature.post.repository.PostRepository;
 import org.example.edushare.feature.post.repository.PostVersionRepository;
 import org.example.edushare.feature.social.entity.Friendship;
 import org.example.edushare.feature.social.entity.FriendshipStatus;
+import org.example.edushare.feature.social.entity.UserBlock;
 import org.example.edushare.feature.social.repository.FriendshipRepository;
 import org.example.edushare.feature.user.entity.Profile;
 import org.example.edushare.feature.user.entity.User;
@@ -30,9 +35,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
+import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
 import java.time.LocalDateTime;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -40,6 +49,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup;
@@ -87,6 +97,73 @@ class PostInteractionControllerIntegrationTest {
         friendsPost = createPost(author, PostVisibility.FRIENDS, "Ghi chú riêng nhóm bạn");
         entityManager.flush();
         entityManager.clear();
+    }
+
+    @Test
+    void publicFeedImageIsReadableByAnotherAccountAndGuest() throws Exception {
+        String url = attachImage(publicPost.getPublishedVersion(), "/edushare/api/v1/v1");
+        mvc.perform(get("/api/v1/posts/feed").with(user(stranger.getEmail())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.items[0].images[0].imageUrl").value(url.replace("/api/v1/", "/api/")));
+        mvc.perform(get(url).with(user(stranger.getEmail())))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(content().bytes(new byte[]{1, 2, 3}));
+        mvc.perform(get(url)).andExpect(status().isOk());
+    }
+
+    @Test
+    void friendsImageRequiresFriendshipAndRespectsBlocks() throws Exception {
+        String url = attachImage(friendsPost.getPublishedVersion(), "/api");
+        mvc.perform(get(url).with(user(friend.getEmail()))).andExpect(status().isOk());
+        mvc.perform(get(url).with(user(stranger.getEmail()))).andExpect(status().isForbidden());
+        mvc.perform(get(url)).andExpect(status().isForbidden());
+        entityManager.persist(UserBlock.builder().blocker(author).blocked(friend).build());
+        entityManager.flush();
+        mvc.perform(get(url).with(user(friend.getEmail()))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void imageAccessEndsWhenPostIsHiddenOrMadePrivate() throws Exception {
+        String url = attachImage(publicPost.getPublishedVersion(), "/api");
+        Post post = posts.findById(publicPost.getId()).orElseThrow();
+        post.setStatus(PostStatus.HIDDEN);
+        posts.saveAndFlush(post);
+        mvc.perform(get(url).with(user(friend.getEmail()))).andExpect(status().isForbidden());
+        post.setStatus(PostStatus.PUBLISHED);
+        post.setVisibility(PostVisibility.PRIVATE);
+        posts.saveAndFlush(post);
+        mvc.perform(get(url).with(user(friend.getEmail()))).andExpect(status().isForbidden());
+        mvc.perform(get(url)).andExpect(status().isForbidden());
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void unpublishedEditImageIsRestrictedToOwnerAndModerators() throws Exception {
+        Post post = posts.findById(publicPost.getId()).orElseThrow();
+        PostVersion edit = postVersions.saveAndFlush(PostVersion.builder().post(post).versionNumber(2)
+                .content("Edited").status(PostVersionStatus.PENDING).build());
+        post.setLatestVersion(edit);
+        String url = attachImage(edit, "/api");
+        mvc.perform(get(url).with(user(stranger.getEmail()))).andExpect(status().isForbidden());
+        mvc.perform(get(url)).andExpect(status().isForbidden());
+        verifyNoInteractions(storage);
+        mvc.perform(get(url).with(user(author.getEmail()))).andExpect(status().isOk());
+        mvc.perform(get(url).with(user(admin.getEmail()).roles("ADMIN"))).andExpect(status().isOk());
+    }
+
+    private String attachImage(PostVersion version, String prefix) {
+        PostImageUpload upload = PostImageUpload.builder().owner(author).objectKey("posts/photo.png")
+                .originalName("photo.png").contentType("image/png").status(PostImageUploadStatus.CONSUMED).build();
+        entityManager.persist(upload);
+        String path = PostImageUrls.forUpload(upload.getId()).substring("/api".length());
+        entityManager.persist(PostVersionImage.builder().postVersion(version)
+                .imageUrl(prefix + path).displayOrder(0).build());
+        entityManager.flush();
+        entityManager.clear();
+        when(storage.getPostImageBytes(upload.getObjectKey()))
+                .thenReturn(ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), new byte[]{1, 2, 3}));
+        return "/api/v1" + path;
     }
 
     @Test

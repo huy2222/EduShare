@@ -228,6 +228,24 @@ describe('feed post composer', () => {
     expect(screen.getByRole('link', { name: /Tài liệu thật/ })).toHaveAttribute('href', '/documents/doc-1')
   })
 
+  it('shows five previews and opens the remaining photos in the viewer', async () => {
+    const images = Array.from({ length: 7 }, (_, i) => ({ id: i + 1, imageUrl: `/photo-${i + 1}.png` }))
+    getFeedPosts.mockResolvedValueOnce({ result: { items: [{
+      id: 'gallery', author: 'Nguyễn An', images,
+    }], hasNext: false } })
+
+    renderFeed()
+
+    const more = await screen.findByText('+2')
+    expect(screen.getAllByRole('button', { name: /^Xem ảnh/ })).toHaveLength(5)
+    fireEvent.click(more)
+    const viewer = within(screen.getByRole('dialog', { name: 'Trình xem ảnh bài viết' }))
+    expect(viewer.getByRole('img')).toHaveAttribute('src', '/photo-5.png')
+    fireEvent.click(viewer.getByRole('button', { name: 'Ảnh tiếp theo' }))
+    expect(viewer.getByRole('img')).toHaveAttribute('src', '/photo-6.png')
+    fireEvent.click(viewer.getByRole('button', { name: 'Đóng trình xem ảnh' }))
+  })
+
   it.each([false, undefined])('keeps the post visible without an attachment link when availability is %s', async (available) => {
     getFeedPosts.mockResolvedValueOnce({ result: { items: [{
       id: 'post-unavailable', author: 'Nguyễn An', authorInitial: 'N',
@@ -243,6 +261,7 @@ describe('feed post composer', () => {
     expect(await screen.findByText('Bài viết vẫn xem được')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Ảnh đính kèm 1' })).toBeInTheDocument()
     const attachments = within(screen.getByRole('region', { name: 'Tài liệu đính kèm' }))
+    expect(attachments.getByText('2 tài liệu đính kèm')).toBeInTheDocument()
     expect(attachments.getByText('Tài liệu hiện không khả dụng')).toBeInTheDocument()
     expect(attachments.getByText('Tài liệu đã ẩn').closest('a')).toBeNull()
     expect(attachments.queryByRole('link', { name: /Tài liệu đã ẩn/ })).not.toBeInTheDocument()

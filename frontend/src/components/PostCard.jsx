@@ -107,7 +107,8 @@ export default function PostCard({
   const authorName = post.author || 'Thành viên EduShare'
   const images = post.images || []
   const documents = post.documents || []
-  const visibleImages = images.slice(0, 4)
+  const visibleImages = images.slice(0, 5)
+  const extraImages = images.length - visibleImages.length
   const isOwner = Boolean(currentUser?.id && post.authorId && currentUser.id === post.authorId)
   const isReported = reported || Boolean(post.reportedByMe)
 
@@ -334,18 +335,18 @@ export default function PostCard({
       )}
 
       {visibleImages.length > 0 && (
-        <div className={`feed-post-images feed-post-images--${Math.min(images.length, 4)}`}>
+        <div className={`feed-post-images feed-post-images--${visibleImages.length}`}>
           {visibleImages.map((image, index) => (
             <button
               key={image.id || image.imageUrl || index}
               type="button"
               className="feed-post-images__tile"
               onClick={() => setLightboxIndex(index)}
-              aria-label={`Xem ảnh ${index + 1}`}
+              aria-label={`Xem ảnh ${index + 1} / ${images.length}`}
             >
               <img src={image.imageUrl} alt={`Ảnh đính kèm ${index + 1}`} loading="lazy" />
-              {images.length > 4 && index === 3 && (
-                <span className="feed-post-images__more">+{images.length - 4}</span>
+              {extraImages > 0 && index === visibleImages.length - 1 && (
+                <span className="feed-post-images__more">+{extraImages}</span>
               )}
             </button>
           ))}
@@ -354,18 +355,19 @@ export default function PostCard({
 
       {documents.length > 0 && (
         <section className="feed-post-uploads" aria-label="Tài liệu đính kèm">
-          <header>
-            <span><PostCardIcon name="paperclip" size={15} /></span>
-            <strong>Tài liệu đính kèm</strong>
-            <small>{documents.length} tệp</small>
-          </header>
+          {documents.length > 1 && (
+            <header>
+              <PostCardIcon name="paperclip" size={16} />
+              {documents.length} tài liệu đính kèm
+            </header>
+          )}
           {documents.map((document) => {
             const fileType = getDocumentType(document)
-            const metadata = [
-              fileType,
-              Number.isFinite(Number(document.fileSize)) ? formatFileSize(Number(document.fileSize)) : null,
-              document.subjectCode || document.subjectName,
-            ].filter(Boolean).join(' · ')
+            const title = document.title || document.fileName || 'Tài liệu học tập'
+            const fileName = document.fileName !== title && document.fileName
+            const size = document.fileSize != null && Number.isFinite(Number(document.fileSize))
+              ? formatFileSize(Number(document.fileSize)) : null
+            const subject = document.subjectCode || document.subjectName
             const available = document.available === true
             const Attachment = available ? Link : 'div'
             return (
@@ -375,14 +377,24 @@ export default function PostCard({
                 to={available ? `/documents/${document.id}` : undefined}
               >
                 <span className={`feed-document-link__type feed-document-link__type--${fileType.toLowerCase()}`}>
-                  {fileType}
+                  <span>{fileType}</span>
                 </span>
                 <span className="feed-document-link__body">
-                  <b>{document.title || document.fileName || 'Tài liệu học tập'}</b>
-                  <small>{document.fileName || 'Tệp tài liệu'}</small>
-                  <em>{available ? metadata : 'Tài liệu hiện không khả dụng'}</em>
+                  <b title={title}>{title}</b>
+                  {available ? (
+                    <small>
+                      {fileName && <span title={fileName}>{fileName}</span>}
+                      {size && <span className="feed-document-link__size">{size}</span>}
+                      {subject && <span title={subject}>{subject}</span>}
+                    </small>
+                  ) : <em>Tài liệu hiện không khả dụng</em>}
                 </span>
-                {available && <span className="feed-document-link__open">Mở tài liệu</span>}
+                {available && (
+                  <span className="feed-document-link__open">
+                    <span>Mở tài liệu</span>
+                    <PostCardIcon name="chevron" size={16} />
+                  </span>
+                )}
               </Attachment>
             )
           })}

@@ -82,6 +82,7 @@ public class PostService {
     private final DocumentRepository documentRepository;
     private final UserRepository userRepository;
     private final R2StorageService storageService;
+    private final PostInteractionService postInteractionService;
 
     @Transactional(readOnly = true)
     public PostFeedPageResponse feed(int page, int size) {
@@ -494,17 +495,28 @@ public class PostService {
     public ResponseEntity<byte[]> previewImage(String uploadReference) {
         PostImageUpload upload = imageUploadRepository.findById(uploadReference)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_IMAGE_UPLOAD_INVALID));
-        User owner = currentUser();
-        boolean moderator = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User viewer = optionalCurrentUser(authentication);
+        boolean moderator = viewer != null && authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")
                         || authority.getAuthority().equals("POST_APPROVE")
                         || authority.getAuthority().equals("APPROVE_POST"));
-        if (!upload.getOwner().getId().equals(owner.getId()) && !moderator) {
+        boolean owner = viewer != null && upload.getOwner().getId().equals(viewer.getId());
+        if (!owner && !moderator && !isImageVisibleInFeed(upload, viewer)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
         var bytes = storageService.getPostImageBytes(upload.getObjectKey());
         MediaType type = MediaType.parseMediaType(upload.getContentType() == null ? "application/octet-stream" : upload.getContentType());
         return ResponseEntity.ok().contentType(type).body(bytes.asByteArray());
+    }
+
+    private boolean isImageVisibleInFeed(PostImageUpload upload, User viewer) {
+        if (upload.getStatus() != PostImageUploadStatus.CONSUMED) return false;
+        String url = PostImageUrls.forUpload(upload.getId());
+        // Older posts store different API prefixes. Match the full normalized path before granting access.
+        return imageRepository.findPublishedImageCandidates(upload.getOwner().getId(), upload.getId()).stream()
+                .filter(image -> url.equals(PostImageUrls.normalize(image.getImageUrl())))
+                .anyMatch(image -> postInteractionService.isPostVisibleToViewer(image.getPostVersion().getPost(), viewer));
     }
 
     private List<PostImageUpload> resolveUploadedImages(List<PostImageRequest> requests, User author) {
@@ -619,10 +631,15 @@ public class PostService {
     }
 
     private User currentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User user = optionalCurrentUser(SecurityContextHolder.getContext().getAuthentication());
+        if (user == null) throw new AppException(ErrorCode.UNAUTHENTICATED);
+        return user;
+    }
+
+    private User optionalCurrentUser(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
+            return null;
         }
         return userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));

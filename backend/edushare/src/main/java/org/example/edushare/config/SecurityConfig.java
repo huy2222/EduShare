@@ -63,7 +63,7 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/posts/feed", "/api/v1/posts/*/feed")
                 .permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/v1/posts/*/comments")
+                .requestMatchers(HttpMethod.GET, "/api/v1/posts/*/comments", "/api/v1/posts/images/*/preview")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/library/documents", "/api/v1/library/documents/*",
                         "/api/v1/library/documents/*/comments", "/api/v1/library/documents/*/preview",
