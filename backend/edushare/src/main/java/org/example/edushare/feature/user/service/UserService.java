@@ -39,9 +39,14 @@ public class UserService {
         }
         User user = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-        Set<String> roles = user.getRoles() == null
-                ? Set.of()
-                : user.getRoles().stream().filter(Role::isActive).map(Role::getName).collect(Collectors.toUnmodifiableSet());
+        var activeRoles = user.getRoles() == null
+                ? java.util.List.<Role>of()
+                : user.getRoles().stream().filter(Role::isActive).toList();
+        Set<String> roles = activeRoles.stream().map(Role::getName).collect(Collectors.toUnmodifiableSet());
+        java.util.List<String> roleDisplayNames = activeRoles.stream()
+                .map(r -> r.getDisplayName() != null && !r.getDisplayName().isBlank() ? r.getDisplayName() : r.getName())
+                .distinct()
+                .toList();
         return UserResponse.builder()
                 .id(user.getId())
                 .email(user.getEmail())
@@ -50,6 +55,7 @@ public class UserService {
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
                 .roles(roles)
+                .roleDisplayNames(roleDisplayNames)
                 .permissions(authentication.getAuthorities().stream().map(a -> a.getAuthority())
                         .filter(a -> !a.startsWith("ROLE_")).collect(Collectors.toSet()))
                 .build();

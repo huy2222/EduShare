@@ -9,6 +9,7 @@ vi.mock('../services/authApi', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('../services/adminApi', () => ({
   getOverview: vi.fn(),
   getRoles: vi.fn(),
+  getRoleOptions: vi.fn(),
   getUsers: vi.fn(),
   updateUser: vi.fn(),
   getCatalog: vi.fn(),
@@ -36,6 +37,10 @@ vi.mock('../services/adminApi', () => ({
   getAdminReportPreview: vi.fn(),
   startAdminReportReview: vi.fn(),
   resolveAdminReport: vi.fn(),
+  restoreAdminReportTarget: vi.fn(),
+  getAdminQuizzes: vi.fn(),
+  getAdminQuizStats: vi.fn(),
+  setAdminQuizVisibility: vi.fn(),
 }))
 
 const pageResponse = (items) =>
@@ -56,6 +61,7 @@ function open(path) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.getRoleOptions.mockRejectedValue(new Error('fallback'))
   api.getDocumentAiModeration.mockResolvedValue({ result: null })
   api.getAdminDocumentVersions.mockResolvedValue({ result: [] })
   api.getAdminDocumentHistory.mockResolvedValue({ result: [] })

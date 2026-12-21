@@ -2,6 +2,7 @@ import { apiGet, apiGetBlob, apiPostJson, apiPutJson, apiDelete } from './apiCli
 
 export const getOverview = () => apiGet('/admin/overview')
 export const getRoles = () => apiGet('/admin/roles')
+export const getRoleOptions = () => apiGet('/admin/role-options')
 export const getUsers = async (filters) => {
   const response = await apiGet(
     `/admin/users?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''))}`,

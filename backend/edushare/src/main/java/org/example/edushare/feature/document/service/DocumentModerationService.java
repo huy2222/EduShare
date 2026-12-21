@@ -55,7 +55,7 @@ public class DocumentModerationService {
     private final AiModerationReportRepository aiReportRepository;
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public DocumentModerationPageResponse listPending(Pageable pageable) {
         return DocumentModerationPageResponse.from(
                 documentRepository.searchForAdministrationIncludingVersions(
@@ -64,7 +64,7 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public DocumentModerationPageResponse list(
             String search,
             DocumentStatus status,
@@ -78,7 +78,7 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public DocumentModerationPageResponse list(
             String search, DocumentStatus status, DocumentVersionStatus versionStatus,
             FileType fileType, String subjectId, LocalDateTime createdFrom, Pageable pageable) {
@@ -88,7 +88,7 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public List<DocumentModerationResponse> export(
             String search,
             DocumentStatus status,
@@ -101,7 +101,7 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public List<DocumentModerationResponse> export(
             String search, DocumentStatus status, DocumentVersionStatus versionStatus,
             FileType fileType, String subjectId, LocalDateTime createdFrom) {
@@ -115,7 +115,7 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public DocumentModerationStatsResponse stats() {
         LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
         LocalDateTime startOfTomorrow = startOfToday.plusDays(1);
@@ -140,21 +140,21 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public DocumentModerationResponse detail(String documentId) {
         return DocumentModerationResponse.from(documentRepository.findDetailedById(documentId)
                 .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND)));
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public Document document(String documentId) {
         return documentRepository.findById(documentId)
                 .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public DocumentVersion latestVersion(String documentId) {
         return versionRepository.findTopByDocumentIdOrderByVersionNumberDesc(documentId).orElse(null);
     }
@@ -323,7 +323,7 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public List<DocumentModeration> getHistory(String documentId) {
         if (!documentRepository.existsById(documentId)) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
@@ -332,7 +332,7 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public List<DocumentVersionResponse> versions(String documentId) {
         if (!documentRepository.existsById(documentId)) {
             throw new AppException(ErrorCode.DOCUMENT_NOT_FOUND);
@@ -342,7 +342,7 @@ public class DocumentModerationService {
     }
 
     @Transactional(readOnly = true)
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public List<MyDocumentHistoryResponse> activity(String documentId) {
         Document document = documentRepository.findById(documentId)
                 .orElseThrow(() -> new AppException(ErrorCode.DOCUMENT_NOT_FOUND));

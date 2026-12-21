@@ -5,7 +5,7 @@ import BrandMark from "../components/BrandMark";
 import AdminAccess from "../components/AdminAccess";
 import Catalog from "../components/AdminCatalog";
 import { AdminIcon } from "../components/AdminUi";
-import { hasPermission, sectionPermissions } from "../services/adminAccess";
+import { canSeeAdminNotifications, hasPermission, sectionPermissions } from "../services/adminAccess";
 import { getCurrentUser } from "../services/authApi";
 import AdminAcademicPage from "./AdminAcademicPage";
 import AdminDocumentsPage from "./AdminDocumentsPage";
@@ -26,6 +26,27 @@ const documentListUrl = (state) => state?.filters?.statusFilter
   ? `/admin/documents?status=${encodeURIComponent(state.filters.statusFilter)}` : '/admin/documents';
 const postListUrl = (state) => state?.filters?.statusFilter
   ? `/admin/posts?status=${encodeURIComponent(state.filters.statusFilter)}` : '/admin/posts';
+
+const ROLE_FALLBACK_LABELS = {
+  ADMIN: "Quản trị viên",
+  MODERATOR: "Kiểm duyệt viên",
+  LECTURER: "Giảng viên",
+  USER: "Người dùng",
+};
+
+const resolveStaffSubtitle = (user) => {
+  if (Array.isArray(user?.roleDisplayNames) && user.roleDisplayNames.length > 0) {
+    const staffLabels = user.roleDisplayNames.filter((label) => label !== "Người dùng");
+    return (staffLabels.length ? staffLabels : user.roleDisplayNames).join(" · ");
+  }
+  const roles = Array.isArray(user?.roles) ? user.roles : [];
+  if (roles.includes("ADMIN")) return "Quản trị viên";
+  const staffRoles = roles.filter((r) => r !== "USER");
+  if (staffRoles.length) {
+    return staffRoles.map((r) => ROLE_FALLBACK_LABELS[r] || r).join(" · ");
+  }
+  return "Cộng tác viên quản trị";
+};
 
 export default function AdminLayout({
   onLogout,
@@ -83,6 +104,7 @@ export default function AdminLayout({
   if (error === "login") return <Navigate to="/login" replace />;
   const allowed = (key) =>
     hasPermission(user, ...(sectionPermissions[key] || []));
+  const canSeeNotifications = canSeeAdminNotifications(user);
   const visible = Object.entries(adminSections).filter(([key]) => allowed(key));
   if (error || !visible.length)
     return (
@@ -93,7 +115,10 @@ export default function AdminLayout({
     );
   if (section === "moderation") return <Navigate to="/admin/documents?status=PENDING" replace />;
   if (section === "postModeration") return <Navigate to="/admin/posts?status=PENDING" replace />;
-  if (section !== "notifications" && (!adminSections[section] || !allowed(section)))
+  if (
+    (section === "notifications" && !canSeeNotifications) ||
+    (section !== "notifications" && (!adminSections[section] || !allowed(section)))
+  )
     return (
       <Navigate
         to={visible[0][0] === "overview" ? "/admin" : "/admin/" + visible[0][0]}
@@ -122,7 +147,7 @@ export default function AdminLayout({
               {label}
             </NavLink>
           ))}
-          <AdminNotificationLink />
+          {canSeeNotifications && <AdminNotificationLink />}
         </nav>
         <div className="admin-sidebar-bottom">
           <Link to="/">
@@ -198,7 +223,7 @@ export default function AdminLayout({
             </span>
             <div>
               <b>{user.fullName || "Quản trị viên"}</b>
-              <small>Quản trị hệ thống</small>
+              <small>{resolveStaffSubtitle(user)}</small>
             </div>
           </div>
         </header>
@@ -233,7 +258,7 @@ export default function AdminLayout({
           ) : section === "documents" ? (
             <AdminDocumentsPage key="management" mode="management"
               initialFilters={location.state?.filters || { statusFilter: new URLSearchParams(location.search).get('status') || '' }} restoreScrollY={location.state?.scrollY}
-              permissions={{ canApprove: hasPermission(user, 'DOCUMENT_APPROVE', 'APPROVE_DOCUMENT'), canReject: hasPermission(user, 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT'), canHide: hasPermission(user, 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT') }}
+              permissions={{ canApprove: hasPermission(user, 'DOCUMENT_APPROVE', 'APPROVE_DOCUMENT'), canReject: hasPermission(user, 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT'), canHide: hasPermission(user, 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT'), canDelete: hasPermission(user, 'DOCUMENT_DELETE_ANY') }}
               onStatusChange={(value) => navigate(value ? `/admin/documents?status=${encodeURIComponent(value)}` : '/admin/documents', { replace: true, state: null })}
               onOpenDetail={(id, listState) => navigate(`/admin/documents/${id}`, { state: { listState } })}
               onOpenReview={(id, listState) => navigate(`/admin/documents/${id}/review`, { state: { returnTo: location.pathname + location.search, listState } })} />

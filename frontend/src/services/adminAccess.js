@@ -4,7 +4,7 @@ export const sectionPermissions = {
   overview: ['OVERVIEW_VIEW'],
   // DOCUMENT_VIEW is intentionally excluded: normal users need it for their
   // own document workspace, but it must not grant access to moderation.
-  documents: ['DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE'],
+  documents: ['DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY'],
   posts: ['POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE'],
   quizzes: ['QUIZ_HIDE'],
   reports: ['REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE'],
@@ -34,4 +34,17 @@ export const hasPermission = (user, ...codes) =>
 export const canEnterAdmin = (user) =>
   Object.values(sectionPermissions).some((codes) =>
     hasPermission(user, ...codes),
+  )
+export const canSeeAdminNotifications = (user) =>
+  hasPermission(
+    user,
+    'DOCUMENT_APPROVE',
+    'DOCUMENT_REJECT',
+    'APPROVE_DOCUMENT',
+    'POST_APPROVE',
+    'POST_REJECT',
+    'APPROVE_POST',
+    'REPORT_VIEW',
+    'REPORT_REVIEW',
+    'REPORT_RESOLVE',
   )

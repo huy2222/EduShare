@@ -12,7 +12,7 @@ import { postStatus } from './AdminPostsPage'
 import '../styles/admin-post-detail.css'
 
 const dateTime = (value) => value ? new Date(value).toLocaleString('vi-VN') : '—'
-const visibility = { PUBLIC: 'Công khai', PRIVATE: 'Riêng tư', FOLLOWERS: 'Người theo dõi' }
+const visibility = { PUBLIC: 'Công khai', FRIENDS: 'Bạn bè', PRIVATE: 'Riêng tư', FOLLOWERS: 'Người theo dõi' }
 const reportStatuses = { PENDING: 'Chờ xử lý', IN_REVIEW: 'Đang xem xét', RESOLVED: 'Đã xử lý', DISMISSED: 'Đã bỏ qua' }
 const activityLabels = { CREATED: 'Tạo bài viết', UPDATED: 'Cập nhật bài viết', ATTACHMENTS_CHANGED: 'Thay đổi tài liệu đính kèm', SUBMITTED: 'Gửi kiểm duyệt',
   AI_ANALYZED: 'Phân tích AI', DECISION: 'Quyết định thành phần', APPROVED: 'Phê duyệt bài viết',

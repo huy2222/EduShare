@@ -41,7 +41,7 @@ public class AdminService {
     private Map<String, Long> overviewCache;
     private long overviewExpiresAt;
 
-    private void invalidateOverviewAfterCommit() {
+    public void invalidateOverviewAfterCommit() {
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
                 new org.springframework.transaction.support.TransactionSynchronization() {
@@ -50,15 +50,26 @@ public class AdminService {
         } else clearOverview();
     }
 
+    @org.springframework.context.event.EventListener
+    @PreAuthorize("permitAll()")
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    public void onOverviewChanged(AdminOverviewChangedEvent event) {
+        invalidateOverviewAfterCommit();
+    }
+
     private synchronized void clearOverview() { overviewCache = null; }
 
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('OVERVIEW_VIEW')")
     public synchronized Map<String, Long> overview() {
         if (overviewCache != null && System.nanoTime() < overviewExpiresAt) return overviewCache;
         var counts = users.countStatuses().stream().collect(Collectors.toMap(UserRepository.StatusCount::getStatus, UserRepository.StatusCount::getTotal));
-        overviewCache = Map.of("users", counts.values().stream().mapToLong(Long::longValue).sum(), "activeUsers", counts.getOrDefault(UserStatus.ACTIVE, 0L),
+        overviewCache = Map.of(
+                "users", counts.values().stream().mapToLong(Long::longValue).sum(),
+                "activeUsers", counts.getOrDefault(UserStatus.ACTIVE, 0L),
                 "lockedUsers", counts.getOrDefault(UserStatus.BANNED, 0L) + counts.getOrDefault(UserStatus.INACTIVE, 0L),
-                "faculties", faculties.count(), "subjects", subjects.count(), "documents", documents.countByStatusNot(DocumentStatus.DELETED));
+                "faculties", faculties.count(),
+                "subjects", subjects.count(),
+                "documents", documents.countByStatusNot(DocumentStatus.DELETED));
         overviewExpiresAt = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
         return overviewCache;
     }
@@ -76,6 +87,16 @@ public class AdminService {
 
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_VIEW')")
     public List<String> roles() { return roles.findActiveRoleNames(); }
+
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_VIEW')")
+    public List<AdminRoleOption> roleOptions() {
+        return roles.findAll(Sort.by("name")).stream()
+                .map(r -> new AdminRoleOption(
+                        r.getName(),
+                        r.getDisplayName() != null && !r.getDisplayName().isBlank() ? r.getDisplayName() : r.getName(),
+                        r.isActive()))
+                .toList();
+    }
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN') or hasAnyAuthority('USER_ROLE_ASSIGN', 'USER_BAN')")

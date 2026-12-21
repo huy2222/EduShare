@@ -18,6 +18,7 @@ import {
   exportModerationDocuments,
   moderateDocument,
 } from "../services/adminApi";
+import { deleteMyDocument } from "../services/documentApi";
 
 const moderationStatusLabels = {
   PENDING: "Chờ duyệt",
@@ -107,6 +108,7 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
   const canApprove = permissions.canApprove !== false;
   const canReject = permissions.canReject !== false;
   const canHide = Boolean(permissions.canHide);
+  const canDelete = Boolean(permissions.canDelete);
   const [documents, setDocuments] = useState([]);
   const [stats, setStats] = useState(null);
   const [statsError, setStatsError] = useState("");
@@ -138,6 +140,8 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
   const [rejectRequest, setRejectRequest] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [moderating, setModerating] = useState(false);
   const [busyAction, setBusyAction] = useState("");
 
@@ -778,6 +782,16 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
                           <AdminVisibilityAction kind="document" item={document} hidden={document.status === "HIDDEN"}
                             disabled={Boolean(busyAction) || refreshing}
                             onSuccess={(message) => { notify(message); setReload((value) => value + 1); }} />}
+                        {!isModeration && canDelete && (
+                          <button
+                            type="button"
+                            className="moderation-action admin-danger-text"
+                            disabled={Boolean(busyAction) || refreshing || deleteBusy}
+                            onClick={() => setDeleteTarget(document)}
+                          >
+                            Xóa
+                          </button>
+                        )}
                         </div>
                       </td>
                     </tr>
@@ -1023,6 +1037,43 @@ export default function AdminDocumentsPage({ mode = "management", reviewId, onEx
               </button>
             </div>
           </form>
+        </Modal>
+      )}
+      {deleteTarget && (
+        <Modal
+          title="Xóa tài liệu"
+          onClose={() => !deleteBusy && setDeleteTarget(null)}
+          busy={deleteBusy}
+        >
+          <p>
+            Bạn chắc chắn muốn xóa tài liệu <strong>{deleteTarget.title}</strong>? Tài liệu sẽ bị gỡ khỏi hệ thống công khai.
+          </p>
+          <div className="admin-modal-actions">
+            <button type="button" disabled={deleteBusy} onClick={() => setDeleteTarget(null)}>
+              Hủy
+            </button>
+            <button
+              type="button"
+              className="admin-danger"
+              disabled={deleteBusy}
+              onClick={async () => {
+                setDeleteBusy(true);
+                try {
+                  await deleteMyDocument(deleteTarget.id);
+                  setDeleteTarget(null);
+                  notify("Đã xóa tài liệu.");
+                  setReload((v) => v + 1);
+                  setStatsReload((v) => v + 1);
+                } catch (err) {
+                  setError(err.message || "Không thể xóa tài liệu.");
+                } finally {
+                  setDeleteBusy(false);
+                }
+              }}
+            >
+              {deleteBusy ? "Đang xóa…" : "Xác nhận xóa"}
+            </button>
+          </div>
         </Modal>
       )}
     </div>

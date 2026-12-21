@@ -5,6 +5,7 @@ import lombok.experimental.FieldDefaults;
 import org.example.edushare.feature.user.entity.UserStatus;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 @Getter
 @Setter
@@ -20,6 +21,7 @@ public class UserResponse {
     UserStatus status;
     LocalDateTime createdAt;
     Set<String> roles;
+    List<String> roleDisplayNames;
     Set<String> permissions;
 }
 

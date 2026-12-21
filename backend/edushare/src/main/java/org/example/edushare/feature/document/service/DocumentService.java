@@ -71,6 +71,9 @@ public class DocumentService {
     private final DocumentVersionRepository versionRepository;
     private final ModerationSettings moderationSettings;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
     @Transactional
     @PreAuthorize("@adminAuthorization.has('DOCUMENT_UPLOAD')")
     public Document create(@Valid DocumentCreateRequest request, MultipartFile file) throws IOException {
@@ -113,6 +116,9 @@ public class DocumentService {
             versionRepository.saveAndFlush(version);
             saved.setLatestVersion(version);
             documentRepository.save(saved);
+            if (eventPublisher != null) {
+                eventPublisher.publishEvent(new org.example.edushare.feature.admin.service.AdminOverviewChangedEvent("document-created"));
+            }
             return saved;
         } catch (RuntimeException exception) {
             try {
@@ -402,6 +408,9 @@ public class DocumentService {
         }
 
         document.setStatus(DocumentStatus.DELETED);
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new org.example.edushare.feature.admin.service.AdminOverviewChangedEvent("document-deleted"));
+        }
     }
 
     private Document findDocument(String documentId) {

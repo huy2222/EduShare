@@ -51,6 +51,9 @@ public class AdminController {
 
     @GetMapping("/overview") public ApiResponse<?> overview() { return response(service.overview()); }
     @GetMapping("/roles") public ApiResponse<?> roles() { return response(service.roles()); }
+    @GetMapping("/role-options") public ApiResponse<java.util.List<AdminRoleOption>> roleOptions() {
+        return ApiResponse.<java.util.List<AdminRoleOption>>builder().result(service.roleOptions()).build();
+    }
     @GetMapping("/users") public ApiResponse<AdminPageResponse<org.example.edushare.feature.user.dto.response.UserResponse>> users(@RequestParam(defaultValue = "") String search,
             @RequestParam(defaultValue = "") String role, @RequestParam(required = false) UserStatus status,
             @RequestParam(defaultValue = "0") int page) {
