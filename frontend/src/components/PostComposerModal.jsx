@@ -135,9 +135,6 @@ export function FeedComposerBox({ userName, userAvatarUrl, onOpen }) {
         <button onClick={() => onOpen('documents')} type="button">
           <span className="feed-action-icon feed-action-icon--blue"><ComposerIcon name="paperclip" /></span> Đính kèm tài liệu
         </button>
-        <button onClick={() => onOpen('question')} type="button">
-          <span className="feed-action-icon feed-action-icon--orange"><ComposerIcon name="question" /></span> Đặt câu hỏi Q&amp;A
-        </button>
       </div>
     </section>
   )
@@ -147,11 +144,10 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
   const previewUrls = useRef(new Set())
   const [content, setContent] = useState('')
   const [visibility, setVisibility] = useState('Công khai sinh viên')
-  const [sections, setSections] = useState({ images: false, question: false })
-  const [collapsed, setCollapsed] = useState({ images: false, question: false })
+  const [sections, setSections] = useState({ images: false })
+  const [collapsed, setCollapsed] = useState({ images: false })
   const [images, setImages] = useState([])
   const [documentCards, setDocumentCards] = useState([])
-  const [question, setQuestion] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [uploadedImageRefs, setUploadedImageRefs] = useState({})
@@ -163,11 +159,10 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
     if (!mode) return undefined
     setContent('')
     setVisibility('Công khai sinh viên')
-    setSections({ images: mode === 'images', question: mode === 'question' })
-    setCollapsed({ images: false, question: false })
+    setSections({ images: mode === 'images' })
+    setCollapsed({ images: false })
     setImages([])
     setDocumentCards(mode === 'documents' ? [createDocumentCard()] : [])
-    setQuestion('')
     setIsSubmitting(false)
     setSubmitError('')
     setUploadedImageRefs({})
@@ -252,7 +247,7 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
   const attachedDocuments = documentCards.filter((card) => card.file)
   const facultyOptions = academicCatalog
   const catalogReadyForDocuments = !attachedDocuments.length || (!catalogLoading && !catalogError && facultyOptions.length > 0)
-  const canSubmit = Boolean(content.trim() || question.trim() || images.length || attachedDocuments.length)
+  const canSubmit = Boolean(content.trim() || images.length || attachedDocuments.length)
 
   const submit = async (event) => {
     event.preventDefault()
@@ -265,7 +260,6 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
       }
       await onSubmit({
         content: content.trim(),
-        question: question.trim(),
         visibility,
         images: images.map((image) => ({ ...image, uploadReference: uploadedImageRefs[image.id] })),
         documents: attachedDocuments.map((document) => {
@@ -297,7 +291,6 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
       })
       setImages([])
     }
-    if (name === 'question') setQuestion('')
     setSections((current) => ({ ...current, [name]: false }))
     setCollapsed((current) => ({ ...current, [name]: false }))
   }
@@ -541,24 +534,6 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
                 )}
               </section>
             ))}
-
-            {sections.question && (
-              <section className={`post-composer-question${collapsed.question ? ' is-collapsed' : ''}`} aria-labelledby="question-title">
-                <header>
-                  <div><ComposerIcon name="question" size={19} /><strong id="question-title">Đặt câu hỏi Q&amp;A</strong></div>
-                  <SectionControls name="question" label="mục câu hỏi" />
-                </header>
-                {!collapsed.question && (
-                  <>
-                    <label>
-                      <span>Câu hỏi của bạn</span>
-                      <input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Nhập câu hỏi ngắn gọn, rõ ràng" />
-                    </label>
-                    <p>Phần nội dung phía trên có thể dùng để mô tả chi tiết vấn đề hoặc những gì bạn đã thử.</p>
-                  </>
-                )}
-              </section>
-            )}
           </div>
 
           <div className="post-composer-toolbar">
@@ -569,9 +544,6 @@ export default function PostComposerModal({ mode, userName, userAvatarUrl = '', 
               </button>
               <button className={documentCards.length ? 'is-active is-blue' : 'is-blue'} aria-label="Thêm thẻ tài liệu" onClick={addDocumentCard} type="button">
                 <ComposerIcon name="file" size={19} />
-              </button>
-              <button className={sections.question ? 'is-active is-orange' : 'is-orange'} aria-label="Đặt câu hỏi Q&A" onClick={() => revealSection('question')} type="button">
-                <ComposerIcon name="question" size={19} />
               </button>
             </div>
           </div>
