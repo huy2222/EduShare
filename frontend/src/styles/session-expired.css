@@ -9,6 +9,8 @@
 }
 
 .session-expired-dialog {
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   width: min(100%, 464px);
   padding: 32px;
   border: 1px solid var(--ed-border-strong);
@@ -49,7 +51,7 @@
 }
 
 .session-expired-dialog button {
-  height: 40px;
+  min-height: 44px;
   padding: 0 20px;
   border: 1px solid var(--ed-accent);
   border-radius: var(--utex-radius-sm);

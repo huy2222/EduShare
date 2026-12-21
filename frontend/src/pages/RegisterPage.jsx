@@ -196,7 +196,7 @@ export default function RegisterPage({ onAuthenticated }) {
               id="student-email"
               label="Email sinh viên"
               type="email"
-              placeholder="sinhvien@student.hcmute.edu.vn"
+              placeholder="sv@hcmute.edu.vn"
               icon={mail}
               helperText="Khuyến khích dùng email sinh viên (.edu.vn)"
               autoComplete="email"

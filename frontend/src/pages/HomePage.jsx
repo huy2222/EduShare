@@ -8,12 +8,13 @@ import PortalFooter from '../components/PortalFooter'
 import Toast, { useToast } from '../components/Toast'
 import { BrowseStatus, FollowError } from '../components/BrowseControls'
 import useLibraryData from '../hooks/useLibraryData'
+import useMediaQuery from '../hooks/useMediaQuery'
 import useSubjectFollows from '../hooks/useSubjectFollows'
 import { useScrollReveal } from '../hooks/useScrollReveal'
 import { getSubjects } from '../services/subjectApi'
 import { getAcademicCatalog } from '../services/academicApi'
 import { formatDocumentNumber } from '../services/documentDisplay'
-import brandMark from '../assets/brand-mark.svg'
+import BrandMark from '../components/BrandMark'
 import textbookImg from '../assets/categories/textbook.jpg'
 import examImg from '../assets/categories/exam.jpg'
 import outlineImg from '../assets/categories/outline.jpg'
@@ -134,7 +135,10 @@ export function HomeHeader({
   const navigate = useNavigate()
   const location = useLocation()
   const resolvedActivePage = activePage !== undefined ? activePage : inferActivePage(location.pathname)
+  const compact = useMediaQuery('(max-width: 1120px)')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const menuButtonRef = useRef(null)
+  const navRef = useRef(null)
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [internalSearch, setInternalSearch] = useState('')
   const profileMenuRef = useRef(null)
@@ -146,6 +150,7 @@ export function HomeHeader({
     ? onSearchChange
     : (event) => setInternalSearch(event.target.value)
   const handleHeaderSearchSubmit = (event) => {
+    setMobileMenuOpen(false)
     if (onSearchSubmit) {
       onSearchSubmit(event)
       return
@@ -156,14 +161,27 @@ export function HomeHeader({
   }
 
   useEffect(() => {
+    if (!compact) setMobileMenuOpen(false)
+    else if (mobileMenuOpen) {
+      navRef.current.scrollTop = 0
+      navRef.current.querySelector('a')?.focus({ preventScroll: true })
+    }
+  }, [compact, mobileMenuOpen])
+
+  useEffect(() => {
     if (!mobileMenuOpen && !profileMenuOpen) return undefined
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
+        if (mobileMenuOpen) menuButtonRef.current?.focus()
+        if (profileMenuOpen) profileMenuRef.current?.querySelector('button')?.focus()
         setMobileMenuOpen(false)
         setProfileMenuOpen(false)
       }
     }
     const handlePointerDown = (event) => {
+      if (!navRef.current?.contains(event.target) && !menuButtonRef.current?.contains(event.target)) {
+        setMobileMenuOpen(false)
+      }
       if (profileMenuOpen && profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
         setProfileMenuOpen(false)
       }
@@ -182,7 +200,9 @@ export function HomeHeader({
       const target = event.target
       const tag = target?.tagName?.toLowerCase()
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return
-      const searchEl = headerSearchRef.current || document.querySelector('main input[type="search"]')
+      const searchEl = headerSearchRef.current?.offsetWidth
+        ? headerSearchRef.current
+        : document.querySelector('main input[type="search"]')
       if (searchEl) {
         event.preventDefault()
         searchEl.focus()
@@ -201,6 +221,25 @@ export function HomeHeader({
     { key: 'upload', label: 'Tải lên', to: '/upload' },
   ]
 
+  const searchForm = resolvedActivePage !== 'home' && !hideSearch && (
+    <form className="home-header__search" role="search" onSubmit={handleHeaderSearchSubmit}>
+      <label>
+        <span className="sr-only">Tìm kiếm tài liệu hoặc môn học</span>
+        <Icon name="search" size={16} />
+        <input
+          ref={headerSearchRef}
+          aria-label="Tìm kiếm tài liệu hoặc môn học"
+          onChange={handleHeaderSearchChange}
+          placeholder={compact ? 'Tìm tài liệu, môn học' : 'Tìm kiếm…'}
+          title="Nhấn / để tìm nhanh"
+          type="search"
+          enterKeyHint="search"
+          value={headerQuery}
+        />
+      </label>
+    </form>
+  )
+
   return (
     <header className="home-header">
       <a className="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
@@ -208,40 +247,19 @@ export function HomeHeader({
         <div className="home-header__inner">
           <div className="home-header__left">
             <Link className="home-brand" to="/" aria-label="EduShare - Trang chủ">
-              <span className="home-brand__mark" aria-hidden="true">
-                <img src={brandMark} alt="" width="18" height="15" />
-              </span>
-              <span className="home-brand__text">EduShare</span>
+              <BrandMark horizontal />
             </Link>
 
-            {resolvedActivePage !== 'home' && !hideSearch && (
-              <form
-                className="home-header__search"
-                role="search"
-                onSubmit={handleHeaderSearchSubmit}
-              >
-                <label>
-                  <span className="sr-only">Tìm kiếm tài liệu hoặc môn học</span>
-                  <Icon name="search" size={16} />
-                  <input
-                    ref={headerSearchRef}
-                    aria-label="Tìm kiếm tài liệu hoặc môn học"
-                    onChange={handleHeaderSearchChange}
-                    placeholder="Tìm tài liệu, môn học"
-                    title="Nhấn / để tìm nhanh"
-                    type="search"
-                    value={headerQuery}
-                  />
-                </label>
-              </form>
-            )}
+            {!compact && searchForm}
           </div>
 
           <nav
             id="utex-main-nav"
+            ref={navRef}
             className={`home-nav${mobileMenuOpen ? ' home-nav--open' : ''}`}
             aria-label="Điều hướng chính"
           >
+            {compact && searchForm}
             {navItems.map((item) => (
               <Link
                 key={item.key}
@@ -262,6 +280,9 @@ export function HomeHeader({
             {authenticated ? (
               <div
                 ref={profileMenuRef}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setProfileMenuOpen(false)
+                }}
                 className={`home-profile-menu${profileMenuOpen ? ' home-profile-menu--open' : ''}`}
               >
                 <button
@@ -329,6 +350,7 @@ export function HomeHeader({
             <button
               type="button"
               className="home-header__menu-btn"
+              ref={menuButtonRef}
               aria-expanded={mobileMenuOpen}
               aria-controls="utex-main-nav"
               aria-label={mobileMenuOpen ? 'Đóng điều hướng' : 'Mở điều hướng'}
@@ -413,7 +435,7 @@ export default function HomePage({
                 <Icon name="search" size={16} />
                 <input
                   onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Tìm môn học, mã học phần hoặc tài liệu"
+                  placeholder="Tìm môn học, tài liệu"
                   type="search"
                   value={searchInput}
                 />

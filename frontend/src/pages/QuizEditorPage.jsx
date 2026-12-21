@@ -452,7 +452,7 @@ export default function QuizEditorPage(props) {
                 className="quiz-input"
                 type="text"
                 maxLength={200}
-                placeholder="Ví dụ: Ôn tập Chương 3 — Lập trình hướng đối tượng"
+                placeholder="Ví dụ: Ôn tập chương 3"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />

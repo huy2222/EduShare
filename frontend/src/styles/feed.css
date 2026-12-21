@@ -280,6 +280,9 @@
 }
 
 .post-composer-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 48px);
   width: min(100%, 540px);
   margin: auto;
   overflow: hidden;
@@ -327,7 +330,20 @@
 }
 
 .post-composer-modal__header > button:hover { background: #e4e8ed; }
-.post-composer-modal__body { max-height: min(68dvh, 720px); padding: 16px 18px 8px; overflow-y: auto; }
+.post-composer-modal > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.post-composer-modal__body {
+  min-height: min(120px, 25dvh);
+  max-height: min(68dvh, 720px);
+  padding: 16px 18px 8px;
+  overflow-y: auto;
+}
 .post-composer-author { display: flex; align-items: center; gap: 11px; }
 .post-composer-author > div { min-width: 0; }
 .post-composer-author strong { display: block; margin-bottom: 4px; color: #273348; font-size: 14px; }
@@ -492,15 +508,15 @@
   gap: 10px;
 }
 
-.feed-post__identity {
+.feed-post__author {
   min-width: 0;
   flex: 1;
 }
 
 .feed-post__author-link {
   display: inline-flex;
-  flex: 0 0 auto;
-  border-radius: 50%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 
@@ -545,6 +561,7 @@
 
 .feed-post__submeta {
   display: flex;
+  flex-wrap: wrap;
   margin-top: 2px;
   align-items: center;
   gap: 5px;
@@ -1485,7 +1502,7 @@ a.feed-document-link:hover .feed-document-link__open { background: #d8dadf; }
   .feed-side-nav button {
     flex: 0 0 auto;
     white-space: nowrap;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 12px;
     border-radius: 18px;
     background: #ffffff;
@@ -1506,6 +1523,23 @@ a.feed-document-link:hover .feed-document-link__open { background: #d8dadf; }
 }
 
 @media (max-width: 560px) {
+  .feed-composer__actions,
+  .feed-post__actions {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+  .feed-composer__actions button,
+  .feed-post__actions button,
+  .feed-filters button {
+    min-height: 44px;
+  }
+  .feed-composer__actions button {
+    height: auto;
+    padding: 6px 2px;
+    flex-direction: column;
+  }
+  .feed-post__subject-sep { display: none; }
   .feed-layout { padding-right: 0; padding-left: 0; }
   .feed-side-nav { padding: 0 12px; }
   .feed-filters { padding: 0 12px; margin-top: 10px; }
@@ -1521,11 +1555,26 @@ a.feed-document-link:hover .feed-document-link__open { background: #d8dadf; }
   .feed-post__actions button svg { width: 19px; height: 19px; }
   .post-composer-backdrop { padding: 0; align-items: flex-end; }
   .post-composer-modal { width: 100%; max-height: 94dvh; margin: 0; border-radius: 18px 18px 0 0; }
-  .post-composer-modal__body { max-height: calc(94dvh - 190px); padding-right: 14px; padding-left: 14px; }
+  .post-composer-modal__body { padding-right: 14px; padding-left: 14px; }
+  .post-composer-toolbar button,
+  .post-composer-modal__header > button,
+  .post-composer-modal__footer > button,
+  .post-edit-modal__footer button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .post-edit-modal__toolbar,
+  .post-edit-modal__footer { flex-wrap: wrap; }
   .post-composer-content textarea { min-height: 96px; }
   .post-composer-metadata { grid-template-columns: 1fr; }
   .post-composer-field--wide { grid-column: auto; }
   .post-composer-toolbar { margin-right: 14px; margin-left: 14px; }
   .post-composer-toolbar > strong { font-size: 11px; }
   .post-composer-modal__footer { padding-right: 14px; padding-left: 14px; }
+}
+
+@media (max-height: 480px) {
+  .post-composer-backdrop { padding: 0; }
+  .post-composer-modal { max-height: 100dvh; }
+  .post-composer-modal__body { flex-shrink: 0; max-height: none; overflow: visible; }
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { HomeHeader } from './HomePage'
+import useMediaQuery from '../hooks/useMediaQuery'
 import ChatMessageList from '../components/ChatMessageList'
 import { useChat } from '../components/ChatProvider'
 import ChatRemoveMessageModal from '../components/ChatRemoveMessageModal'
@@ -31,6 +32,7 @@ function Avatar({ name, avatarUrl, size = 'md' }) {
 }
 
 export default function MessagesPage({ authenticated, currentUser, onLogout }) {
+  const compactActions = useMediaQuery('(max-width: 1024px)') && 'popover' in HTMLElement.prototype
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedConversationId = searchParams.get('c') || ''
   const requestedNewModal = searchParams.get('new') === '1'
@@ -621,7 +623,20 @@ export default function MessagesPage({ authenticated, currentUser, onLogout }) {
                     </Link>
                   </div>
 
-                  <div className="chat-thread__actions">
+                  {compactActions && (
+                    <button type="button" className="chat-icon-circle-btn" popoverTarget="chat-thread-actions"
+                      aria-label="Tùy chọn cuộc trò chuyện">
+                      <span aria-hidden="true">•••</span>
+                    </button>
+                  )}
+                  <div
+                    id="chat-thread-actions"
+                    className="chat-thread__actions"
+                    popover={compactActions ? 'auto' : undefined}
+                    onClick={(event) => {
+                      if (compactActions && event.target.closest('button')) event.currentTarget.hidePopover()
+                    }}
+                  >
                     {activeConversation.peer.relationshipStatus === 'NONE'
                       && !activeConversation.blockedByMe
                       && !activeConversation.blockedByPeer && (

@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import useMediaQuery from "../hooks/useMediaQuery";
 import { Link, NavLink, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import brandMark from "../assets/brand-mark.svg";
+import BrandMark from "../components/BrandMark";
 import AdminAccess from "../components/AdminAccess";
 import Catalog from "../components/AdminCatalog";
 import { AdminIcon } from "../components/AdminUi";
@@ -37,6 +38,14 @@ export default function AdminLayout({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const compact = useMediaQuery("(max-width: 960px)");
+  const drawer = useRef(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const collapsed = compact ? !drawerOpen : sidebarCollapsed;
+  useEffect(() => {
+    if (!compact) setDrawerOpen(false);
+    else drawer.current?.close();
+  }, [compact, location.key]);
   const [moderationNotice, setModerationNotice] = useState(null);
   const currentPath = location.pathname + location.search;
   useEffect(() => {
@@ -90,15 +99,14 @@ export default function AdminLayout({
         replace
       />
     );
-  return (
-    <div className={`admin-app${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <a className="skip-link" href="#admin-main-content">Chuyển đến nội dung chính</a>
+  const sidebar = (
       <aside id="admin-sidebar-nav" className="admin-sidebar">
+        {compact && (
+          <button type="button" className="admin-drawer-close" aria-label="Đóng điều hướng quản trị"
+            onClick={() => drawer.current.close()}>×</button>
+        )}
         <Link className="admin-brand" to="/admin">
-          <span className="admin-brand__mark" aria-hidden="true">
-            <img src={brandMark} alt="" width="16" height="14" />
-          </span>
-          <strong>EduShare</strong>
+          <BrandMark horizontal />
           <span>Quản trị</span>
         </Link>
         <p className="admin-nav-label">Điều hướng quản trị</p>
@@ -123,20 +131,38 @@ export default function AdminLayout({
           <button onClick={onLogout}>Đăng xuất</button>
         </div>
       </aside>
+  );
+  return (
+    <div className={`admin-app${!compact && collapsed ? " sidebar-collapsed" : ""}`}>
+      <a className="skip-link" href="#admin-main-content">Chuyển đến nội dung chính</a>
+      {compact ? (
+        <dialog ref={drawer} className="admin-drawer" aria-label="Điều hướng quản trị"
+          onClose={() => setDrawerOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) drawer.current.close();
+          }}>
+          {sidebar}
+        </dialog>
+      ) : sidebar}
       <div className="admin-workspace">
         <header className="admin-topbar">
           <button
             type="button"
             className="admin-sidebar-toggle"
-            aria-expanded={!sidebarCollapsed}
+            aria-expanded={!collapsed}
             aria-controls="admin-sidebar-nav"
             aria-label={
-              sidebarCollapsed ? "Mở thanh điều hướng" : "Ẩn thanh điều hướng"
+              collapsed ? "Mở thanh điều hướng" : "Ẩn thanh điều hướng"
             }
             title={
-              sidebarCollapsed ? "Mở thanh điều hướng" : "Ẩn thanh điều hướng"
+              collapsed ? "Mở thanh điều hướng" : "Ẩn thanh điều hướng"
             }
-            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            onClick={() => {
+              if (compact) {
+                drawer.current.showModal();
+                setDrawerOpen(true);
+              } else setSidebarCollapsed((value) => !value);
+            }}
           >
             <svg
               aria-hidden="true"
@@ -149,7 +175,7 @@ export default function AdminLayout({
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              {sidebarCollapsed ? (
+              {collapsed ? (
                 <>
                   <path d="M4 7h16" />
                   <path d="M4 12h16" />

@@ -499,7 +499,7 @@
 /* Favorites Bento Grid */
 .pl-fav-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
   gap: 16px;
 }
 
@@ -782,6 +782,9 @@
   }
 
   .pl-tabs__item {
+    min-height: 44px;
+    white-space: normal;
+    text-wrap: balance;
     justify-content: center;
     padding: 6px 8px;
     font-size: 12px;
@@ -793,7 +796,36 @@
     align-items: stretch;
   }
 
+  .pl-toolbar { padding: 12px; }
+
+  .pl-pills {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .pl-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .pl-select { flex: 1; }
+  .pl-pagination nav { flex-wrap: wrap; }
+
+  .pl-pagination button,
+  .pl-view-toggle button { min-width: 44px; }
+
+  .pl-view-toggle button,
+  .pl-pagination button,
+  .pl-pill,
+  .pl-search,
+  .pl-select,
+  .pl-btn {
+    min-height: 44px;
+  }
+
   .pl-dl-row__actions {
     justify-content: flex-end;
+    flex-wrap: wrap;
   }
 }

@@ -186,18 +186,17 @@ export default function MyQuizzesPage(props) {
                           </div>
                         )}
                       </td>
-                      <td>
-                        <span className="ed-code-tag">{quiz.subjectCode}</span>{' '}
-                        <span>{quiz.subjectName}</span>
+                      <td data-label="Môn học">
+                        <span><span className="ed-code-tag">{quiz.subjectCode}</span> {quiz.subjectName}</span>
                       </td>
-                      <td>
+                      <td data-label="Trạng thái">
                         <span className={`quiz-badge quiz-badge--${quiz.status === 'HIDDEN' ? 'danger' : (quiz.status || 'DRAFT').toLowerCase()}`}>
                           {statusLabels[quiz.status] || quiz.status}
                         </span>
                       </td>
-                      <td className="tabular-nums">{formatQuizNumber(quiz.questionCount)}</td>
-                      <td className="tabular-nums">{formatQuizNumber(quiz.attemptCount)}</td>
-                      <td>{formatQuizDate(quiz.updatedAt)}</td>
+                      <td data-label="Số câu" className="tabular-nums">{formatQuizNumber(quiz.questionCount)}</td>
+                      <td data-label="Lượt làm" className="tabular-nums">{formatQuizNumber(quiz.attemptCount)}</td>
+                      <td data-label="Cập nhật">{formatQuizDate(quiz.updatedAt)}</td>
                       <td>
                         <div className="quiz-table-actions">
                           {quiz.status !== 'HIDDEN' && (
@@ -264,19 +263,19 @@ export default function MyQuizzesPage(props) {
                         {attempt.subjectCode} · {attempt.subjectName}
                       </div>
                     </td>
-                    <td>{modeLabels[attempt.mode] || attempt.mode}</td>
-                    <td>
+                    <td data-label="Chế độ">{modeLabels[attempt.mode] || attempt.mode}</td>
+                    <td data-label="Trạng thái">
                       <span className={`quiz-badge ${attempt.status === 'SUBMITTED' ? 'quiz-badge--success' : 'quiz-badge--warning'}`}>
                         {attempt.status === 'SUBMITTED' ? 'Đã nộp' : 'Đang làm dở'}
                       </span>
                     </td>
-                    <td className="tabular-nums">
+                    <td data-label="Kết quả" className="tabular-nums">
                       {attempt.status === 'SUBMITTED'
                         ? `${attempt.score}/${attempt.maxScore} điểm (${attempt.correctCount}/${attempt.totalQuestions} câu đúng)`
                         : `${attempt.totalQuestions} câu`}
                     </td>
-                    <td>{attempt.durationSeconds != null ? formatQuizDuration(attempt.durationSeconds) : '—'}</td>
-                    <td>{formatQuizDate(attempt.startedAt)}</td>
+                    <td data-label="Thời gian làm">{attempt.durationSeconds != null ? formatQuizDuration(attempt.durationSeconds) : '—'}</td>
+                    <td data-label="Ngày làm">{formatQuizDate(attempt.startedAt)}</td>
                     <td>
                       {attempt.status === 'SUBMITTED' ? (
                         <Link className="quiz-icon-btn" to={`/quizzes/attempts/${attempt.id}`}>

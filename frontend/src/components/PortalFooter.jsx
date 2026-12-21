@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import brandMark from '../assets/brand-mark.svg'
+import BrandMark from './BrandMark'
 
 export default function PortalFooter({ authenticated = false }) {
   return (
@@ -7,10 +7,7 @@ export default function PortalFooter({ authenticated = false }) {
       <div className="utex-footer__inner">
         <div className="utex-footer__brand">
           <Link className="utex-footer__logo" to="/">
-            <span className="utex-footer__mark" aria-hidden="true">
-              <img src={brandMark} alt="" width="16" height="14" />
-            </span>
-            <span>EduShare</span>
+            <BrandMark horizontal />
           </Link>
           <p>
             Cộng đồng chia sẻ giáo trình, bài giảng, đề thi và đồ án học tập dành cho sinh viên.

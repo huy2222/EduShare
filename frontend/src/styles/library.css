@@ -267,6 +267,8 @@
 }
 
 .library-pagination-bar nav {
+  flex-wrap: wrap;
+  justify-content: center;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -543,6 +545,22 @@
 }
 
 @media (max-width: 680px) {
+  .library-heading .library-search-hint { display: none; }
+
+  .library-button,
+  .library-search,
+  .library-filters-toggle,
+  .library-select select,
+  .library-sort select,
+  .library-pagination-bar button {
+    min-height: 44px;
+  }
+
+  .library-pagination-bar nav,
+  .library-pagination-bar nav > span { gap: 4px; }
+  .library-pagination-bar button { min-width: 40px; }
+  .library-filters-secondary { grid-template-columns: minmax(0, 1fr); }
+
   .library-main {
     width: calc(100% - 32px);
     padding-top: 20px;

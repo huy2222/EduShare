@@ -31,6 +31,15 @@ export default function QuizPlayPage(props) {
   const [lightboxImage, setLightboxImage] = useState(null)
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false)
 
+  const dialogRef = useRef(null)
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (typeof dialog.showModal === 'function') dialog.showModal()
+    else dialog.setAttribute('open', '')
+    return () => dialog.close?.()
+  }, [confirmSubmitOpen, lightboxImage])
+
   const saveTimers = useRef(new Map())
   const autoSubmitted = useRef(false)
   const questionsRef = useRef(questions)
@@ -452,7 +461,8 @@ export default function QuizPlayPage(props) {
       </main>
 
       {confirmSubmitOpen && (
-        <dialog open className="quiz-dialog" aria-labelledby="submit-confirm-title">
+        <dialog ref={dialogRef} className="quiz-dialog" aria-labelledby="submit-confirm-title"
+          onCancel={() => setConfirmSubmitOpen(false)}>
           <h2 id="submit-confirm-title" style={{ margin: '0 0 8px', fontSize: 18 }}>Xác nhận nộp bài</h2>
           <p style={{ margin: 0, color: 'var(--ed-ink-secondary)', fontSize: 14 }}>
             Bạn còn <strong>{unansweredCount}</strong> câu hỏi chưa trả lời. Bạn vẫn muốn nộp bài ngay?
@@ -475,7 +485,8 @@ export default function QuizPlayPage(props) {
 
       {lightboxImage && (
         <dialog
-          open
+          ref={dialogRef}
+          onCancel={() => setLightboxImage(null)}
           className="quiz-dialog quiz-dialog--image"
           aria-label={lightboxImage.alt}
           onClick={() => setLightboxImage(null)}

@@ -155,7 +155,7 @@ export default function LoginPage({ onAuthenticated }) {
             id="identifier"
             label="Email hoặc tài khoản"
             type="text"
-            placeholder="sinhvien@student.hcmute.edu.vn"
+            placeholder="sv@hcmute.edu.vn"
             icon={mail}
             autoComplete="username"
             value={email}
