@@ -90,7 +90,7 @@ export default function ExplorePage(props) {
               aria-label="Tìm kiếm tài liệu"
               type="search"
               maxLength={200}
-              placeholder="Tìm tài liệu, môn học hoặc mã môn"
+              placeholder="Tìm tài liệu, môn học"
               value={draft.query}
               onChange={(event) => setDraft({ ...draft, query: event.target.value })}
             />

@@ -19,7 +19,7 @@
 /* Upload & Edit Document */
 .upload-main {
   width: min(100%, var(--utex-container));
-  padding: 24px 24px 64px;
+  padding: 24px clamp(14px, 4vw, 24px) 64px;
 }
 
 .upload-breadcrumb {
@@ -32,8 +32,8 @@
 }
 
 .upload-button {
-  height: 40px;
-  padding: 0 20px;
+  min-height: 44px;
+  padding: 8px clamp(12px, 3vw, 20px);
   border-radius: var(--utex-radius-sm);
   font-size: 14px;
   font-weight: 500;

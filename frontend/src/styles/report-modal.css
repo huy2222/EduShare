@@ -10,6 +10,11 @@
   overflow: hidden;
 }
 
+.report-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+
 .report-modal::backdrop {
   background: rgb(15 23 42 / 46%);
 }
@@ -73,7 +78,7 @@
 .report-modal__form {
   display: flex;
   flex-direction: column;
-  max-height: calc(min(88dvh, 720px) - 82px);
+  min-height: 0;
 }
 
 .report-modal__body {
@@ -202,6 +207,7 @@
 }
 
 .report-modal__footer {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -249,6 +255,20 @@
 .report-modal__button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+@media (max-width: 520px), (max-height: 480px) {
+  .report-modal__header,
+  .report-modal__body,
+  .report-modal__footer {
+    padding: 12px 16px;
+  }
+
+  .report-modal__close,
+  .report-modal__button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

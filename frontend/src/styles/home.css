@@ -54,30 +54,13 @@
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 8px;
-  color: #f5f5f7;
-  font-family: var(--ed-font-sans);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-decoration: none;
+  width: 110px;
+  min-height: 44px;
 }
 
-.home-brand__mark {
-  display: inline-flex;
-  width: 26px;
-  height: 26px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  background: transparent;
-}
-
-.home-brand__mark img {
-  display: block;
-  width: 18px;
-  height: auto;
-  filter: brightness(0) invert(1);
+.home-brand .brand-banner {
+  border-radius: var(--utex-radius-xs);
+  background: var(--ed-surface);
 }
 
 .home-nav {
@@ -133,6 +116,7 @@
 
 .home-header__search {
   width: 210px;
+  min-width: 0;
   max-width: 100%;
   margin-right: 0;
 }
@@ -289,6 +273,9 @@
   z-index: 40;
   display: grid;
   width: 224px;
+  max-height: calc(100dvh - var(--utex-navbar-height) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
   gap: 2px;
   visibility: hidden;
@@ -303,9 +290,15 @@
     visibility var(--utex-duration-base) var(--utex-ease);
 }
 
-.home-profile-menu--open .home-profile-menu__popover,
-.home-profile-menu:hover .home-profile-menu__popover,
-.home-profile-menu:focus-within .home-profile-menu__popover {
+@media (hover: hover) and (pointer: fine) {
+  .home-profile-menu:hover .home-profile-menu__popover {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-profile-menu--open .home-profile-menu__popover {
   visibility: visible;
   opacity: 1;
   transform: translateY(0);
@@ -1315,10 +1308,6 @@
 }
 
 @media (max-width: 1120px) {
-  .home-header__search {
-    display: none;
-  }
-
   .home-desk__shelves {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1355,13 +1344,30 @@
   .home-header__left {
     gap: 12px;
   }
+}
 
+@media (max-width: 1120px) {
   .home-header__menu-btn {
     display: inline-flex;
+    width: 44px;
+    height: 44px;
+  }
+
+  .home-header__search {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+
+  .home-header__search label {
+    height: 44px;
   }
 
   .home-nav {
     position: absolute;
+    width: 100%;
+    max-height: calc(100dvh - var(--utex-navbar-height) - 2px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     top: 100%;
     left: 0;
     right: 0;
@@ -1380,6 +1386,7 @@
   }
 
   .home-nav__link {
+    flex-shrink: 0;
     height: 44px;
     padding: 0 12px;
   }
@@ -1409,20 +1416,6 @@
     gap: 8px;
   }
 
-  .home-brand {
-    gap: 8px;
-    font-size: 15px;
-  }
-
-  .home-brand__mark {
-    width: 28px;
-    height: 28px;
-  }
-
-  .home-brand__mark img {
-    width: 15px;
-  }
-
   .home-header__actions {
     gap: 8px;
   }
@@ -1441,11 +1434,6 @@
     min-height: 40px;
     padding: 0 12px;
     font-size: 13px;
-  }
-
-  .home-header__menu-btn {
-    width: 40px;
-    height: 40px;
   }
 
   .home-main {
@@ -1476,8 +1464,23 @@
     gap: 12px;
   }
 
-  .home-profile__name {
+  .home-profile__name,
+  .home-profile__chevron {
     display: none;
+  }
+
+  .home-profile {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .home-profile__avatar-el {
+    width: 32px;
+    height: 32px;
   }
 }
 
@@ -1505,16 +1508,6 @@
     gap: 6px;
   }
 
-  .home-brand {
-    gap: 6px;
-    font-size: 14px;
-  }
-
-  .home-brand__mark {
-    width: 26px;
-    height: 26px;
-  }
-
   .home-header__actions,
   .home-auth-actions {
     gap: 6px;
@@ -1532,8 +1525,31 @@
     font-size: 13px;
   }
 
-  .home-header__menu-btn {
-    width: 40px;
-    height: 40px;
+}
+
+@media (pointer: coarse), (max-width: 680px) {
+  .home-notification {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+  }
+
+  .home-profile-menu__popover :is(a, button),
+  .home-auth-actions a {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 375px) {
+  .home-header__inner {
+    padding-inline: 8px;
+  }
+
+  .home-header__actions {
+    gap: 2px;
+  }
+
+  .home-brand {
+    width: clamp(88px, 28vw, 104px);
   }
 }

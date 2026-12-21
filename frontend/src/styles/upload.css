@@ -611,6 +611,8 @@
 }
 
 .upload-confirm-dialog {
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   width: min(100%, 470px);
   padding: 32px;
   border-radius: 18px;
@@ -883,6 +885,11 @@
     padding: 26px 20px 20px;
   }
 
+  .upload-toast > button {
+    width: 44px;
+    height: 44px;
+  }
+
   .upload-toast {
     top: 76px;
     right: 16px;
@@ -901,7 +908,7 @@
 
   .upload-confirm-dialog__actions {
     display: grid;
-    grid-template-columns: 1fr 1.35fr;
+    grid-template-columns: 1fr;
   }
 
   .upload-confirm-dialog__actions .upload-button {

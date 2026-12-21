@@ -1,9 +1,10 @@
-import brandMark from '../assets/brand-mark.svg'
+import icon from '../assets/Logo/icon-180.png'
+import banner from '../assets/Logo/banner-576.webp'
 
-export default function BrandMark() {
-  return (
-    <div className="brand-mark" aria-hidden="true">
-      <img src={brandMark} alt="" width="22" height="18" />
-    </div>
-  )
+export default function BrandMark({ horizontal = false }) {
+  if (horizontal) {
+    return <img className="brand-banner" src={banner} alt="EduShare" width="576" height="384" />
+  }
+
+  return <img className="brand-mark" src={icon} alt="" width="180" height="180" />
 }

@@ -376,7 +376,7 @@ export default function UploadPage({ authenticated = false, currentUser, onLogou
                   <input
                     name="title"
                     onChange={(event) => setTitle(event.target.value)}
-                    placeholder="VD: Slide bài giảng Cấu trúc dữ liệu và Giải thuật - Chương 1"
+                    placeholder="VD: Giải thuật, chương 1"
                     required
                     type="text"
                     value={title}

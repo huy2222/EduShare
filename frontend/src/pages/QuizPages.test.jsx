@@ -221,6 +221,12 @@ it('checks answers in practice mode and submits attempt to result page', async (
   )
 
   await screen.findByText('Từ khóa kế thừa trong Java?')
+  fireEvent.click(screen.getByRole('button', { name: 'Nộp bài' }))
+  expect(screen.getByRole('dialog', { name: 'Xác nhận nộp bài' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Làm tiếp' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(quizApi.submitQuizAttempt).not.toHaveBeenCalled()
+
   fireEvent.click(screen.getByRole('radio', { name: /extends/i }))
   fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra đáp án' }))
 

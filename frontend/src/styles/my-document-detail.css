@@ -357,6 +357,7 @@
 
 .my-detail-card-heading {
   display:flex;
+  flex-wrap:wrap;
   justify-content:space-between;
   gap:12px;
   align-items:flex-start
@@ -395,13 +396,9 @@
   color:#b0b6be
 }
 
-.my-detail-faculty {
-  padding:6px 9px;
-  border-radius:5px;
-  color:#4b45ad;
-  background:#ebe7ff;
-  font-size:12px;
-  font-weight:600
+.my-detail-card-heading > .brand-banner {
+  width: 96px;
+  align-self: center;
 }
 
 .my-detail-info-grid {

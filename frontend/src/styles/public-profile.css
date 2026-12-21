@@ -222,6 +222,7 @@
 
 .fb-profile-stream {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -587,11 +588,16 @@
 
 @media (max-width: 900px) {
   .fb-profile-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .fb-profile-sidebar {
     position: static;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fb-profile-stream {
+    grid-row: 1;
   }
 }
 
@@ -601,7 +607,33 @@
   }
 
   .fb-profile-cover {
-    height: 180px;
+    height: clamp(140px, 42vw, 180px);
+  }
+
+  .fb-cover-actions {
+    top: 10px;
+    right: 10px;
+    bottom: auto;
+  }
+
+  .fb-profile-cover__hint {
+    display: none;
+  }
+
+  .public-profile-hero__identity {
+    flex: none;
+    width: 100%;
+    padding: 0;
+  }
+
+  .fb-profile-hero__actions > :is(button, a),
+  .fb-cover-btn {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .fb-profile-hero__actions > :is(button, a) {
+    flex: 1 1 auto;
   }
 
   .fb-profile-hero__row {
@@ -630,8 +662,12 @@
   }
 
   .public-profile-tabs {
-    padding: 0 12px;
+    padding: 0 8px;
     gap: 4px;
+  }
+
+  .public-profile-tabs button {
+    padding-inline: 10px;
   }
 }
 
@@ -892,8 +928,12 @@
 }
 
 @media (max-width: 860px) {
+  .fb-edit-actions {
+    flex-wrap: wrap;
+  }
+
   .fb-edit-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .fb-edit-fields-grid {

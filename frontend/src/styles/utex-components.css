@@ -358,29 +358,8 @@
 }
 
 .utex-footer__logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ed-ink);
-  font-family: var(--ed-font-sans);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-
-.utex-footer__mark {
-  display: inline-flex;
-  width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--utex-radius-xs);
-  background: var(--ed-accent);
-}
-
-.utex-footer__mark img {
-  filter: brightness(0) invert(1);
+  display: block;
+  width: min(208px, 100%);
 }
 
 .utex-footer__brand p {

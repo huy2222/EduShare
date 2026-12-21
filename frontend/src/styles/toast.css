@@ -70,6 +70,11 @@
 }
 
 @media (max-width: 540px) {
+  .app-toast button {
+    flex-basis: 44px;
+    height: 44px;
+  }
+
   .app-toast {
     top: 14px;
     right: 14px;
