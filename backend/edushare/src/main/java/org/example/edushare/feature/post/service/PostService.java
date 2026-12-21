@@ -39,6 +39,7 @@ import org.example.edushare.feature.post.repository.PostVersionImageRepository;
 import org.example.edushare.feature.post.repository.PostVersionRepository;
 import org.example.edushare.feature.post.repository.PostModerationRepository;
 import org.example.edushare.feature.post.repository.PostActivityEventRepository;
+import org.example.edushare.feature.notification.service.NotificationService;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -83,6 +84,7 @@ public class PostService {
     private final UserRepository userRepository;
     private final R2StorageService storageService;
     private final PostInteractionService postInteractionService;
+    private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
     public PostFeedPageResponse feed(int page, int size) {
@@ -223,6 +225,9 @@ public class PostService {
             post.setPublishedAt(null);
         }
         postRepository.save(post);
+        if (!privatePost) {
+            notificationService.notifyPostPendingReview(post);
+        }
         return CreatePostResponse.builder()
                 .postId(post.getId())
                 .postVersionId(version.getId())
@@ -456,6 +461,7 @@ public class PostService {
         activityEventRepository.save(PostActivityEvent.builder().post(post).postVersion(version)
                 .actor(author).eventType("SUBMITTED").summary("Gửi bài viết để kiểm duyệt")
                 .previousStatus(previousStatus.name()).newStatus(PostVersionStatus.PENDING.name()).build());
+        notificationService.notifyPostPendingReview(post);
         return toCreatePostResponse(post, version);
     }
 

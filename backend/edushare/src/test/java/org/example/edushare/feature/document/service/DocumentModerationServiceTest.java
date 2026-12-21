@@ -195,4 +195,27 @@ class DocumentModerationServiceTest {
         verify(documentRepository).searchForAdministrationIncludingVersions(
                 "cloud", DocumentStatus.PUBLISHED, null, FileType.PDF, "subject-1", createdFrom, pageable);
     }
+
+    @Test
+    void hidePublishedDocumentNotifiesUploader() {
+        User uploader = User.builder().id("uploader-id").email("student@example.com").build();
+        DocumentVersion version = DocumentVersion.builder().id("v1").status(DocumentVersionStatus.APPROVED).build();
+        Document document = Document.builder()
+                .id("doc-1")
+                .uploader(uploader)
+                .status(DocumentStatus.PUBLISHED)
+                .publishedVersion(version)
+                .latestVersion(version)
+                .build();
+        User moderator = User.builder().id("mod-id").email("moderator@example.com").build();
+        when(documentRepository.findById("doc-1")).thenReturn(Optional.of(document));
+        when(userRepository.findByEmail("moderator@example.com")).thenReturn(Optional.of(moderator));
+        when(moderationRepository.save(any(DocumentModeration.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        moderationService.moderate("doc-1", new DocumentModerationRequest(ModerationAction.HIDDEN, "Vi phạm bản quyền"));
+
+        assertEquals(DocumentStatus.HIDDEN, document.getStatus());
+        verify(notificationService).notifyDocumentVisibility(document, true, "Vi phạm bản quyền");
+    }
 }

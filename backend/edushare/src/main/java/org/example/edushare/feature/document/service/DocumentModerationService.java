@@ -235,6 +235,10 @@ public class DocumentModerationService {
                 || request.getAction() == ModerationAction.REJECTED) {
             notificationService.notifyModerationResult(
                     document, request.getAction() == ModerationAction.APPROVED, reason);
+        } else if (request.getAction() == ModerationAction.HIDDEN
+                || request.getAction() == ModerationAction.RESTORED) {
+            notificationService.notifyDocumentVisibility(
+                    document, request.getAction() == ModerationAction.HIDDEN, reason);
         }
         return saved;
     }

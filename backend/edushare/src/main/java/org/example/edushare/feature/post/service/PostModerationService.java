@@ -317,6 +317,7 @@ public class PostModerationService {
                     .action(PostModerationAction.HIDDEN)
                     .reason(reason)
                     .build());
+            notificationService.notifyPostVisibility(post, true, reason);
             return;
         }
         if (request.getAction() == PostModerationAction.RESTORED) {
@@ -328,6 +329,7 @@ public class PostModerationService {
             moderationRepository.save(PostModeration.builder().post(post)
                     .version(post.getPublishedVersion()).moderator(moderator)
                     .action(PostModerationAction.RESTORED).reason(reason).build());
+            notificationService.notifyPostVisibility(post, false, reason);
             return;
         }
         requirePendingVersion(post, request.getExpectedVersionId());

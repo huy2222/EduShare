@@ -9,6 +9,7 @@ import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.notification.service.NotificationService;
 import org.example.edushare.feature.quiz.dto.request.QuizOptionRequest;
 import org.example.edushare.feature.quiz.dto.request.QuizQuestionRequest;
 import org.example.edushare.feature.quiz.dto.request.SaveQuizRequest;
@@ -82,6 +83,7 @@ public class QuizService {
     private final DocumentRepository documentRepository;
     private final ContentReportRepository contentReportRepository;
     private final R2StorageService storageService;
+    private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
     public QuizPageResponse browse(
@@ -256,18 +258,29 @@ public class QuizService {
     @Transactional
     @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
     public void setVisibility(String quizId, boolean hidden) {
-        Quiz quiz = quizRepository.findById(quizId)
-                .filter(item -> item.getStatus() != QuizStatus.DELETED)
+        setVisibility(quizId, hidden, null);
+    }
+
+    @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
+    public void setVisibility(String quizId, boolean hidden, String rawReason) {
+        Quiz quiz = quizRepository.findDetailedById(quizId, QuizStatus.DELETED)
                 .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        User moderator = support.currentUser();
+        String reason = trimToNull(rawReason);
         if (hidden) {
-            quiz.setStatus(QuizStatus.HIDDEN);
-        } else {
-            quiz.setStatus(QuizStatus.PUBLISHED);
-            if (quiz.getPublishedAt() == null) {
-                quiz.setPublishedAt(LocalDateTime.now());
+            if (quiz.getStatus() == QuizStatus.HIDDEN) {
+                return;
             }
+            quiz.hide(moderator, reason);
+        } else {
+            if (quiz.getStatus() != QuizStatus.HIDDEN) {
+                return;
+            }
+            quiz.restore();
         }
         quizRepository.save(quiz);
+        notificationService.notifyQuizVisibility(quiz, hidden, reason);
     }
 
     @Transactional

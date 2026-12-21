@@ -42,6 +42,7 @@ import org.example.edushare.feature.report.entity.ReportResolutionAction;
 import org.example.edushare.feature.report.entity.ReportStatus;
 import org.example.edushare.feature.report.entity.ReportTargetType;
 import org.example.edushare.feature.report.repository.ContentReportRepository;
+import org.example.edushare.feature.notification.service.NotificationService;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.example.edushare.infrastructure.storage.R2StorageService;
@@ -83,6 +84,7 @@ public class ContentReportService {
     private final UserRepository userRepository;
     private final DocumentPreviewService documentPreviewService;
     private final R2StorageService storageService;
+    private final NotificationService notificationService;
 
     @Transactional
     public ReportSubmissionResponse createReport(@Valid CreateReportRequest request) {
@@ -172,7 +174,9 @@ public class ContentReportService {
             }
         }
 
-        return ReportSubmissionResponse.from(reportRepository.save(builder.build()));
+        ContentReport saved = reportRepository.save(builder.build());
+        notificationService.notifyReportCreated(saved);
+        return ReportSubmissionResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -378,6 +382,7 @@ public class ContentReportService {
                             .action(ModerationAction.HIDDEN)
                             .reason(note)
                             .build());
+                    notificationService.notifyDocumentVisibility(document, true, note);
                 }
             }
             case POST -> {
@@ -400,6 +405,7 @@ public class ContentReportService {
                             .action(PostModerationAction.HIDDEN)
                             .reason(note)
                             .build());
+                    notificationService.notifyPostVisibility(post, true, note);
                 }
             }
             case COMMENT -> {
@@ -410,6 +416,8 @@ public class ContentReportService {
                 if (!comment.isHidden()) {
                     comment.hide(moderator, note);
                     commentRepository.save(comment);
+                    String docId = comment.getDocument() == null ? null : comment.getDocument().getId();
+                    notificationService.notifyCommentVisibility(comment.getAuthor(), true, "DOCUMENT", docId, note);
                 }
             }
             case POST_COMMENT -> {
@@ -426,6 +434,8 @@ public class ContentReportService {
                                 .countReachableVisibleComments(post.getId()));
                         postRepository.save(post);
                     }
+                    String postId = post == null ? null : post.getId();
+                    notificationService.notifyCommentVisibility(postComment.getAuthor(), true, "POST", postId, note);
                 }
             }
             case QUIZ -> {
@@ -436,6 +446,7 @@ public class ContentReportService {
                 if (quiz.getStatus() != QuizStatus.HIDDEN && quiz.getStatus() != QuizStatus.DELETED) {
                     quiz.hide(moderator, note);
                     quizRepository.save(quiz);
+                    notificationService.notifyQuizVisibility(quiz, true, note);
                 }
             }
         }

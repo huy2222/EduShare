@@ -113,6 +113,7 @@ class PostModerationServiceTest {
         assertEquals(PostModerationAction.HIDDEN, moderation.getValue().getAction());
         assertEquals("Nội dung không còn phù hợp", moderation.getValue().getReason());
         assertEquals(moderator, moderation.getValue().getModerator());
+        verify(notificationService).notifyPostVisibility(post, true, "Nội dung không còn phù hợp");
     }
 
     @Test

@@ -558,8 +558,17 @@ export function NotificationsPage({ authenticated = false, currentUser, onLogout
   ) || null
 
   const display = (notification) => {
-    const pending = notification.type === 'DOCUMENT_PENDING_REVIEW'
-    const rejected = ['DOCUMENT_REJECTED', 'DOCUMENT_REJECTED_VIRUS', 'POST_REJECTED'].includes(notification.type)
+    const pending = ['DOCUMENT_PENDING_REVIEW', 'POST_PENDING_REVIEW'].includes(notification.type)
+    const rejected = [
+      'DOCUMENT_REJECTED',
+      'DOCUMENT_REJECTED_VIRUS',
+      'DOCUMENT_HIDDEN',
+      'POST_REJECTED',
+      'POST_HIDDEN',
+      'QUIZ_HIDDEN',
+      'COMMENT_HIDDEN',
+      'REPORT_CREATED',
+    ].includes(notification.type)
     return {
       type: pending ? 'update' : rejected ? 'warning' : 'approved',
     }
@@ -647,7 +656,21 @@ export function NotificationsPage({ authenticated = false, currentUser, onLogout
 
 function NotificationDetailModal({ notification, view, onClose, admin }) {
   const dialogRef = useRef(null)
-  const documentId = notification.targetType === 'DOCUMENT' ? notification.targetId : notification.documentId
+  const adminAction = (() => {
+    if (!admin) return null
+    const id = notification.targetId || notification.documentId || notification.postId
+    if (!id) return null
+    if (notification.type === 'POST_PENDING_REVIEW' || notification.targetType === 'POST') {
+      return { to: `/admin/posts/${id}`, label: 'Xem bài viết cần duyệt →' }
+    }
+    if (notification.type === 'REPORT_CREATED' || notification.targetType === 'REPORT') {
+      return { to: `/admin/reports/${id}`, label: 'Xem báo cáo vi phạm →' }
+    }
+    if (notification.type === 'DOCUMENT_PENDING_REVIEW' || notification.targetType === 'DOCUMENT' || notification.documentId) {
+      return { to: `/admin/documents/${id}`, label: 'Xem tài liệu cần duyệt →' }
+    }
+    return null
+  })()
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -684,7 +707,7 @@ function NotificationDetailModal({ notification, view, onClose, admin }) {
         </header>
         <div className="notification-detail__body">
           <p>{notification.message}</p>
-          {admin && documentId && <Link to={`/admin/documents/${documentId}`} onClick={onClose}>Xem tài liệu cần duyệt →</Link>}
+          {adminAction && <Link to={adminAction.to} onClick={onClose}>{adminAction.label}</Link>}
         </div>
       </div>
     </dialog>
