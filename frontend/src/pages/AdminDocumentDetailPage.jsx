@@ -86,7 +86,8 @@ function ReportsTab({ items }) {
     <div><strong>{REPORT_REASON_LABELS[item.reason] || item.reason}</strong><span>{reportStatuses[item.status] || item.status}</span></div>
     <p>{item.description || 'Không có mô tả bổ sung.'}</p>
     <small>{item.reporterName || item.reporterEmail || 'Người dùng'} · {dateTime(item.createdAt)}</small>
-  </article>)}<Link to="/admin/reports" className="admin-document-reports__link">Đi đến xử lý báo cáo →</Link></div>
+    <Link to={`/admin/reports/${item.id}`} className="admin-document-reports__item-link">Mở báo cáo này →</Link>
+  </article>)}<Link to="/admin/reports" className="admin-document-reports__link">Đi đến danh sách báo cáo →</Link></div>
 }
 
 export default function AdminDocumentDetailPage({ id, onBack, onReview, permissions = {} }) {

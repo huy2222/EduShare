@@ -83,6 +83,8 @@ export const startAdminReportReview = (id) =>
   apiPostJson(`/admin/reports/${encodeURIComponent(id)}/review`, {})
 export const resolveAdminReport = (id, payload) =>
   apiPostJson(`/admin/reports/${encodeURIComponent(id)}/resolve`, payload)
+export const restoreAdminReportTarget = (id, reason) =>
+  apiPostJson(`/admin/reports/${encodeURIComponent(id)}/restore-target`, { reason })
 
 export const getAdminQuizzes = (filters = {}, options = {}) => {
   const params = new URLSearchParams()

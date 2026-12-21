@@ -452,6 +452,86 @@ public class ContentReportService {
         }
     }
 
+    @Transactional
+    @PreAuthorize("@adminAuthorization.has('REPORT_RESOLVE', 'DOCUMENT_HIDE', 'POST_HIDE', 'QUIZ_HIDE', 'COMMENT_MODERATE')")
+    public AdminReportDetailResponse restoreTarget(String reportId, String rawReason) {
+        ContentReport report = findDetailedReport(reportId);
+        String reason = trimToNull(rawReason);
+        if (reason == null) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        User moderator = currentUser();
+        switch (report.getTargetType()) {
+            case DOCUMENT -> {
+                Document document = report.getDocument();
+                if (document == null || document.getStatus() != DocumentStatus.HIDDEN || document.getPublishedVersion() == null) {
+                    throw new AppException(ErrorCode.INVALID_REQUEST);
+                }
+                document.setStatus(DocumentStatus.PUBLISHED);
+                documentRepository.save(document);
+                documentModerationRepository.save(DocumentModeration.builder()
+                        .document(document)
+                        .version(document.getPublishedVersion())
+                        .moderator(moderator)
+                        .action(ModerationAction.RESTORED)
+                        .reason(reason)
+                        .build());
+                notificationService.notifyDocumentVisibility(document, false, reason);
+            }
+            case POST -> {
+                Post post = report.getPost();
+                if (post == null || post.getStatus() != PostStatus.HIDDEN || post.getPublishedVersion() == null) {
+                    throw new AppException(ErrorCode.INVALID_REQUEST);
+                }
+                post.setStatus(PostStatus.PUBLISHED);
+                postRepository.save(post);
+                postModerationRepository.save(PostModeration.builder()
+                        .post(post)
+                        .version(post.getPublishedVersion())
+                        .moderator(moderator)
+                        .action(PostModerationAction.RESTORED)
+                        .reason(reason)
+                        .build());
+                notificationService.notifyPostVisibility(post, false, reason);
+            }
+            case COMMENT -> {
+                DocumentComment comment = report.getComment();
+                if (comment == null || !comment.isHidden()) {
+                    throw new AppException(ErrorCode.INVALID_REQUEST);
+                }
+                comment.restore();
+                commentRepository.save(comment);
+                String docId = comment.getDocument() == null ? null : comment.getDocument().getId();
+                notificationService.notifyCommentVisibility(comment.getAuthor(), false, "DOCUMENT", docId, reason);
+            }
+            case POST_COMMENT -> {
+                PostComment postComment = report.getPostComment();
+                if (postComment == null || !postComment.isHidden() || postComment.isDeleted()) {
+                    throw new AppException(ErrorCode.INVALID_REQUEST);
+                }
+                postComment.restore();
+                postCommentRepository.saveAndFlush(postComment);
+                Post post = postComment.getPost();
+                if (post != null) {
+                    post.setCommentCount(postCommentRepository.countReachableVisibleComments(post.getId()));
+                    postRepository.save(post);
+                }
+                String postId = post == null ? null : post.getId();
+                notificationService.notifyCommentVisibility(postComment.getAuthor(), false, "POST", postId, reason);
+            }
+            case QUIZ -> {
+                Quiz quiz = report.getQuiz();
+                if (quiz == null || quiz.getStatus() != QuizStatus.HIDDEN) {
+                    throw new AppException(ErrorCode.INVALID_REQUEST);
+                }
+                quiz.restore();
+                quizRepository.save(quiz);
+                notificationService.notifyQuizVisibility(quiz, false, reason);
+            }
+        }
+        return buildDetail(report);
+    }
+
     private AdminReportDetailResponse buildDetail(ContentReport report) {
         List<ContentReport> openForTarget = reportRepository.findAllByTargetTypeAndTargetIdAndStatusInOrderByCreatedAtDesc(
                 report.getTargetType(), report.getTargetId(), ReportStatus.OPEN_STATUSES);

@@ -3686,3 +3686,22 @@ body:has(.admin-drawer[open]) {
   background: #ede9fe;
   color: #6d28d9;
 }
+
+.admin-document-reports__item-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--admin-primary, #1f5fd6);
+  text-decoration: none;
+}
+
+.admin-document-reports__item-link:hover {
+  text-decoration: underline;
+}
+
+.admin-report-restore-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-border, #e5e7eb);
+}

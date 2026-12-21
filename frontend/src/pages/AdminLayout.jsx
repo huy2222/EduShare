@@ -259,7 +259,7 @@ export default function AdminLayout({
           ) : section === "quizzes" ? (
             <AdminQuizzesPage canHide={hasPermission(user, 'QUIZ_HIDE')} />
           ) : section === "reports" ? (
-            <AdminReportsPage currentUser={user} />
+            <AdminReportsPage currentUser={user} initialReportId={documentId || null} />
           ) : section === "users" ? (
             <AdminUsersPage currentUser={user} />
           ) : section === "access" ? (
