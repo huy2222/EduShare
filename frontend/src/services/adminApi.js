@@ -83,3 +83,14 @@ export const startAdminReportReview = (id) =>
   apiPostJson(`/admin/reports/${encodeURIComponent(id)}/review`, {})
 export const resolveAdminReport = (id, payload) =>
   apiPostJson(`/admin/reports/${encodeURIComponent(id)}/resolve`, payload)
+
+export const getAdminQuizzes = (filters = {}, options = {}) => {
+  const params = new URLSearchParams()
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== '' && value !== undefined && value !== null) params.set(key, value)
+  })
+  return apiGet(`/admin/quizzes?${params}`, options)
+}
+export const getAdminQuizStats = () => apiGet('/admin/quizzes/stats')
+export const setAdminQuizVisibility = (id, hidden, reason = '') =>
+  apiPostJson(`/admin/quizzes/${encodeURIComponent(id)}/visibility`, { hidden, reason })

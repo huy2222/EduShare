@@ -13,6 +13,9 @@ import org.example.edushare.feature.notification.service.NotificationService;
 import org.example.edushare.feature.quiz.dto.request.QuizOptionRequest;
 import org.example.edushare.feature.quiz.dto.request.QuizQuestionRequest;
 import org.example.edushare.feature.quiz.dto.request.SaveQuizRequest;
+import org.example.edushare.feature.quiz.dto.response.AdminQuizItemResponse;
+import org.example.edushare.feature.quiz.dto.response.AdminQuizPageResponse;
+import org.example.edushare.feature.quiz.dto.response.AdminQuizStatsResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizDetailResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizEditorResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizImageUploadResponse;
@@ -253,6 +256,36 @@ public class QuizService {
         Quiz quiz = support.findOwnedQuiz(quizId, owner);
         quiz.setStatus(QuizStatus.DELETED);
         quizRepository.save(quiz);
+    }
+
+    @Transactional(readOnly = true)
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
+    public AdminQuizPageResponse adminList(String search, QuizStatus status, String subjectId, int page, int size) {
+        if (status == QuizStatus.DELETED) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<AdminQuizItemResponse> result = quizRepository.searchForAdministration(
+                QuizStatus.DELETED,
+                trimToNull(search),
+                status,
+                trimToNull(subjectId),
+                pageable
+        ).map(AdminQuizItemResponse::from);
+        return AdminQuizPageResponse.from(result);
+    }
+
+    @Transactional(readOnly = true)
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
+    public AdminQuizStatsResponse adminStats() {
+        return new AdminQuizStatsResponse(
+                quizRepository.countByStatusNot(QuizStatus.DELETED),
+                quizRepository.countByStatus(QuizStatus.PUBLISHED),
+                quizRepository.countByStatus(QuizStatus.HIDDEN),
+                quizRepository.countByStatus(QuizStatus.DRAFT)
+        );
     }
 
     @Transactional

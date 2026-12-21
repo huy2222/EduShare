@@ -6,6 +6,7 @@ export const sectionPermissions = {
   // own document workspace, but it must not grant access to moderation.
   documents: ['DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE'],
   posts: ['POST_APPROVE', 'POST_REJECT', 'APPROVE_POST', 'POST_HIDE'],
+  quizzes: ['QUIZ_HIDE'],
   reports: ['REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE'],
   users: ['USER_VIEW'],
   faculties: [

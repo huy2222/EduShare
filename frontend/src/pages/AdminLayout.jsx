@@ -12,6 +12,7 @@ import AdminDocumentsPage from "./AdminDocumentsPage";
 import AdminOverviewPage from "./AdminOverviewPage";
 import AdminUsersPage from "./AdminUsersPage";
 import AdminPostsPage from "./AdminPostsPage";
+import AdminQuizzesPage from "./AdminQuizzesPage";
 import AdminReportsPage from "./AdminReportsPage";
 import { adminSections } from "./adminSections";
 import "../styles/admin.css";
@@ -255,6 +256,8 @@ export default function AdminLayout({
               onStatusChange={(value) => navigate(value ? `/admin/posts?status=${encodeURIComponent(value)}` : '/admin/posts', { replace: true, state: null })}
               onOpenDetail={(id, listState) => navigate(`/admin/posts/${id}`, { state: { listState } })}
               onOpenReview={(id, listState) => navigate(`/admin/posts/${id}/review`, { state: { returnTo: location.pathname + location.search, listState } })} />
+          ) : section === "quizzes" ? (
+            <AdminQuizzesPage canHide={hasPermission(user, 'QUIZ_HIDE')} />
           ) : section === "reports" ? (
             <AdminReportsPage currentUser={user} />
           ) : section === "users" ? (
