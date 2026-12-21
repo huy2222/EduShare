@@ -8,6 +8,7 @@ import org.example.edushare.feature.auth.entity.Role;
 import org.example.edushare.feature.auth.repository.RoleRepository;
 import org.example.edushare.feature.auth.service.RefreshTokenService;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.quiz.repository.QuizRepository;
 import org.example.edushare.feature.user.entity.*;
 import org.example.edushare.feature.user.dto.response.UserResponse;
 import org.example.edushare.feature.user.repository.UserRepository;
@@ -34,6 +35,7 @@ public class AdminService {
     private final SubjectRepository subjects;
     private final MajorRepository majors;
     private final DocumentRepository documents;
+    private final QuizRepository quizzes;
 
     private Map<String, Long> overviewCache;
     private long overviewExpiresAt;
@@ -166,6 +168,7 @@ public class AdminService {
         invalidateOverviewAfterCommit();
         Subject subject = subjects.findById(id).orElseThrow(() -> missing("Môn học"));
         if (documents.existsBySubjectId(id)) throw conflict("Môn học đã có tài liệu, không thể xoá.");
+        if (quizzes.existsBySubjectId(id)) throw conflict("Môn học đã có bộ trắc nghiệm, không thể xoá.");
         for (Major major : new HashSet<>(subject.getMajors())) major.getSubjects().remove(subject);
         subject.getMajors().clear();
         subjects.delete(subject);

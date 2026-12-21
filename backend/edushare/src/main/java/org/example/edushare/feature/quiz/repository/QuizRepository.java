@@ -141,4 +141,6 @@ public interface QuizRepository extends JpaRepository<Quiz, String> {
 
     long countByCreatorIdAndStatusAndVisibility(
             String creatorId, QuizStatus status, QuizVisibility visibility);
+
+    boolean existsBySubjectId(String subjectId);
 }
