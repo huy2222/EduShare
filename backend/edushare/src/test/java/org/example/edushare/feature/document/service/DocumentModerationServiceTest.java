@@ -164,7 +164,7 @@ class DocumentModerationServiceTest {
                 DocumentStatus.PUBLISHED, DocumentVersionStatus.APPROVED)).thenReturn(1980L);
         when(documentRepository.countByLatestVersionStatusAndStatusNotIn(
                 eq(DocumentVersionStatus.REJECTED), any())).thenReturn(150L);
-        when(documentRepository.count()).thenReturn(4820L);
+        when(documentRepository.countByStatusNot(DocumentStatus.DELETED)).thenReturn(4820L);
         when(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
                 eq(ModerationAction.APPROVED), any(), any())).thenReturn(38L);
         when(moderationRepository.countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(

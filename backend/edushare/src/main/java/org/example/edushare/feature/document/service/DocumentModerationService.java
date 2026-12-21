@@ -135,7 +135,7 @@ public class DocumentModerationService {
                 .rejectedToday(moderationRepository
                         .countByActionAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
                                 ModerationAction.REJECTED, startOfToday, startOfTomorrow))
-                .total(documentRepository.count())
+                .total(documentRepository.countByStatusNot(DocumentStatus.DELETED))
                 .build();
     }
 

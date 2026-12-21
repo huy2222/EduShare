@@ -7,6 +7,7 @@ import org.example.edushare.feature.academic.repository.*;
 import org.example.edushare.feature.auth.entity.Role;
 import org.example.edushare.feature.auth.repository.RoleRepository;
 import org.example.edushare.feature.auth.service.RefreshTokenService;
+import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.repository.DocumentRepository;
 import org.example.edushare.feature.quiz.repository.QuizRepository;
 import org.example.edushare.feature.user.entity.*;
@@ -57,7 +58,7 @@ public class AdminService {
         var counts = users.countStatuses().stream().collect(Collectors.toMap(UserRepository.StatusCount::getStatus, UserRepository.StatusCount::getTotal));
         overviewCache = Map.of("users", counts.values().stream().mapToLong(Long::longValue).sum(), "activeUsers", counts.getOrDefault(UserStatus.ACTIVE, 0L),
                 "lockedUsers", counts.getOrDefault(UserStatus.BANNED, 0L) + counts.getOrDefault(UserStatus.INACTIVE, 0L),
-                "faculties", faculties.count(), "subjects", subjects.count(), "documents", documents.count());
+                "faculties", faculties.count(), "subjects", subjects.count(), "documents", documents.countByStatusNot(DocumentStatus.DELETED));
         overviewExpiresAt = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
         return overviewCache;
     }
