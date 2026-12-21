@@ -90,7 +90,6 @@ function LeftSidebar({ userName, userAvatarUrl, userSubtitle, activeView }) {
 
 function RightSidebar({ posts = [] }) {
   const withDocs = posts.filter((post) => Boolean(post.documents?.length || post.attachment)).length
-  const withQuestions = posts.filter((post) => Boolean(post.question)).length
   return (
     <aside className="feed-sidebar feed-sidebar--right" aria-label="Thông tin nổi bật">
       <section className="feed-widget feed-summary-widget">
@@ -98,7 +97,6 @@ function RightSidebar({ posts = [] }) {
         <dl className="feed-summary-list">
           <div><dt>Bài viết</dt><dd className="tabular-nums">{posts.length}</dd></div>
           <div><dt>Có tài liệu</dt><dd className="tabular-nums">{withDocs}</dd></div>
-          <div><dt>Câu hỏi</dt><dd className="tabular-nums">{withQuestions}</dd></div>
         </dl>
       </section>
       <section className="feed-widget feed-hot-docs">
@@ -168,7 +166,6 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
   const filteredPosts = useMemo(() => {
     const posts = feed?.items || []
     if (activeFilter === 'attachment') return posts.filter((post) => post.documents?.length || post.images?.length)
-    if (activeFilter === 'question') return posts.filter((post) => post.question || post.content?.includes('?'))
     return posts
   }, [activeFilter, feed?.items])
 
@@ -234,7 +231,7 @@ export default function FeedPage({ authenticated = false, currentUser, onLogout 
             <section className="feed-stream" aria-label={streamLabel}>
               <FeedComposerBox userName={userName} userAvatarUrl={currentUser?.avatarUrl} onOpen={setComposerMode} />
               <div className="feed-filters" role="tablist" aria-label="Bộ lọc bài viết">
-                {[['all', 'Tất cả thảo luận'], ['attachment', 'Có tài liệu đính kèm'], ['question', 'Có câu hỏi']].map(([value, label]) => (
+                {[['all', 'Tất cả thảo luận'], ['attachment', 'Có tài liệu đính kèm']].map(([value, label]) => (
                   <button
                     className={activeFilter === value ? 'is-active' : ''}
                     onClick={() => setActiveFilter(value)}

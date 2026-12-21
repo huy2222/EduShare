@@ -30,9 +30,12 @@ function Stats({ data }) {
 const QUICK_LINK_META = {
   documents: "Quản lý và kiểm duyệt tài liệu",
   posts: "Quản lý và kiểm duyệt bài viết",
+  quizzes: "Quản lý hiển thị các bộ câu hỏi trắc nghiệm",
+  reports: "Tiếp nhận và xử lý báo cáo vi phạm từ cộng đồng",
   users: "Phân quyền và trạng thái tài khoản",
   faculties: "Quản lý khoa và các ngành trực thuộc",
   subjects: "Thêm và sắp xếp môn học theo khoa",
+  access: "Thiết lập vai trò và phân bổ quyền hạn",
 }
 
 export default function AdminOverviewPage({ visibleSections = [] }) {
@@ -70,7 +73,7 @@ export default function AdminOverviewPage({ visibleSections = [] }) {
   const pendingPercent = totalUsers ? Math.round((pendingUsers / totalUsers) * 100) : 0;
   const lockedPercent = totalUsers ? Math.max(0, 100 - activePercent - pendingPercent) : 0;
   const quickKeys = visibleSections.length
-    ? ["documents", "posts", "users", "faculties", "subjects"].filter((key) =>
+    ? ["documents", "posts", "quizzes", "reports", "users", "faculties", "subjects", "access"].filter((key) =>
         visibleSections.includes(key),
       )
     : ["users", "faculties", "subjects"];

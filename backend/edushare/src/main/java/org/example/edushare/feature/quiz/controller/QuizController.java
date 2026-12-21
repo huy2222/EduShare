@@ -191,13 +191,13 @@ public class QuizController {
                 .build();
     }
 
-    public record VisibilityRequest(boolean hidden) {}
+    public record VisibilityRequest(boolean hidden, String reason) {}
 
     @PostMapping("/{id}/visibility")
     public ApiResponse<Void> setVisibility(
             @PathVariable String id,
             @RequestBody VisibilityRequest request) {
-        quizService.setVisibility(id, request.hidden());
+        quizService.setVisibility(id, request.hidden(), request.reason());
         return ApiResponse.<Void>builder()
                 .message(request.hidden() ? "Đã ẩn bộ trắc nghiệm." : "Đã khôi phục bộ trắc nghiệm.")
                 .build();

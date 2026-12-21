@@ -10,6 +10,8 @@ import org.example.edushare.feature.notification.entity.NotificationType;
 import org.example.edushare.feature.notification.repository.NotificationRepository;
 import org.example.edushare.feature.notification.websocket.NotificationWebSocketHandler;
 import org.example.edushare.feature.post.entity.Post;
+import org.example.edushare.feature.quiz.entity.Quiz;
+import org.example.edushare.feature.report.entity.ContentReport;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.springframework.data.domain.PageRequest;
@@ -61,12 +63,120 @@ public class NotificationService {
 
     @Transactional
     public void notifyPendingReview(Document document) {
-        userRepository.findDistinctByRoles_Name("ADMIN").forEach(admin -> create(
-                admin,
-                NotificationType.DOCUMENT_PENDING_REVIEW,
-                "Có tài liệu mới cần duyệt",
-                "Tài liệu \u201c" + document.getTitle() + "\u201d đã quét an toàn và đang chờ phê duyệt.",
-                document.getId()));
+        if (document == null) return;
+        userRepository.findActiveStaffWithAnyPermission(
+                        List.of("DOCUMENT_APPROVE", "DOCUMENT_REJECT", "APPROVE_DOCUMENT"))
+                .forEach(staff -> createTarget(
+                        staff,
+                        NotificationType.DOCUMENT_PENDING_REVIEW,
+                        "Có tài liệu mới cần duyệt",
+                        "Tài liệu \u201c" + document.getTitle() + "\u201d đã quét an toàn và đang chờ phê duyệt.",
+                        "DOCUMENT",
+                        document.getId()));
+    }
+
+    @Transactional
+    public void notifyDocumentVisibility(Document document, boolean hidden, String reason) {
+        if (document == null || document.getUploader() == null) return;
+        String detail = reason == null || reason.isBlank() ? "" : " Lý do: " + reason.trim();
+        String message = hidden
+                ? "Tài liệu \u201c" + document.getTitle() + "\u201d đã bị quản trị viên ẩn khỏi hệ thống." + detail
+                : "Tài liệu \u201c" + document.getTitle() + "\u201d đã được khôi phục hiển thị công khai." + detail;
+        createTarget(
+                document.getUploader(),
+                hidden ? NotificationType.DOCUMENT_HIDDEN : NotificationType.DOCUMENT_RESTORED,
+                hidden ? "Tài liệu của bạn đã bị ẩn" : "Tài liệu đã được khôi phục hiển thị",
+                message,
+                "DOCUMENT",
+                document.getId());
+    }
+
+    @Transactional
+    public void notifyPostPendingReview(Post post) {
+        if (post == null) return;
+        String author = actorName(post.getAuthor());
+        userRepository.findActiveStaffWithAnyPermission(
+                        List.of("POST_APPROVE", "POST_REJECT", "APPROVE_POST"))
+                .forEach(staff -> createTarget(
+                        staff,
+                        NotificationType.POST_PENDING_REVIEW,
+                        "Có bài viết mới cần duyệt",
+                        author + " đã gửi một bài viết mới đang chờ kiểm duyệt.",
+                        "POST",
+                        post.getId()));
+    }
+
+    @Transactional
+    public void notifyPostVisibility(Post post, boolean hidden, String reason) {
+        if (post == null || post.getAuthor() == null) return;
+        String detail = reason == null || reason.isBlank() ? "" : " Lý do: " + reason.trim();
+        String message = hidden
+                ? "Bài viết của bạn đã bị quản trị viên ẩn khỏi bảng tin." + detail
+                : "Bài viết của bạn đã được khôi phục hiển thị trên bảng tin." + detail;
+        createTarget(
+                post.getAuthor(),
+                hidden ? NotificationType.POST_HIDDEN : NotificationType.POST_RESTORED,
+                hidden ? "Bài viết của bạn đã bị ẩn" : "Bài viết đã được khôi phục hiển thị",
+                message,
+                "POST",
+                post.getId());
+    }
+
+    @Transactional
+    public void notifyQuizVisibility(Quiz quiz, boolean hidden, String reason) {
+        if (quiz == null || quiz.getCreator() == null) return;
+        String detail = reason == null || reason.isBlank() ? "" : " Lý do: " + reason.trim();
+        String message = hidden
+                ? "Bộ trắc nghiệm \u201c" + quiz.getTitle() + "\u201d đã bị quản trị viên ẩn khỏi hệ thống." + detail
+                : "Bộ trắc nghiệm \u201c" + quiz.getTitle() + "\u201d đã được khôi phục hiển thị công khai." + detail;
+        createTarget(
+                quiz.getCreator(),
+                hidden ? NotificationType.QUIZ_HIDDEN : NotificationType.QUIZ_RESTORED,
+                hidden ? "Bộ trắc nghiệm của bạn đã bị ẩn" : "Bộ trắc nghiệm đã được khôi phục hiển thị",
+                message,
+                "QUIZ",
+                quiz.getId());
+    }
+
+    @Transactional
+    public void notifyCommentVisibility(User author, boolean hidden, String targetType, String targetId, String reason) {
+        if (author == null) return;
+        String detail = reason == null || reason.isBlank() ? "" : " Lý do: " + reason.trim();
+        String message = hidden
+                ? "Bình luận của bạn đã bị quản trị viên ẩn do vi phạm quy định cộng đồng." + detail
+                : "Bình luận của bạn đã được quản trị viên khôi phục hiển thị." + detail;
+        createTarget(
+                author,
+                hidden ? NotificationType.COMMENT_HIDDEN : NotificationType.COMMENT_RESTORED,
+                hidden ? "Bình luận của bạn đã bị ẩn" : "Bình luận đã được khôi phục hiển thị",
+                message,
+                targetType,
+                targetId);
+    }
+
+    @Transactional
+    public void notifyReportCreated(ContentReport report) {
+        if (report == null) return;
+        String targetLabel = switch (report.getTargetType()) {
+            case DOCUMENT -> "tài liệu";
+            case POST -> "bài viết";
+            case COMMENT -> "bình luận tài liệu";
+            case POST_COMMENT -> "bình luận bài viết";
+            case QUIZ -> "bộ trắc nghiệm";
+        };
+        String reporterName = report.getReporter() == null ? "Người dùng" : actorName(report.getReporter());
+        String reporterId = report.getReporter() == null ? null : report.getReporter().getId();
+        userRepository.findActiveStaffWithAnyPermission(
+                        List.of("REPORT_VIEW", "REPORT_REVIEW", "REPORT_RESOLVE"))
+                .stream()
+                .filter(staff -> reporterId == null || !staff.getId().equals(reporterId))
+                .forEach(staff -> createTarget(
+                        staff,
+                        NotificationType.REPORT_CREATED,
+                        "Có báo cáo vi phạm mới",
+                        reporterName + " vừa báo cáo vi phạm một " + targetLabel + " cần kiểm tra.",
+                        "REPORT",
+                        report.getId()));
     }
 
     @Transactional
@@ -173,6 +283,11 @@ public class NotificationService {
                         String documentId, String postId) {
         String targetType = postId != null ? "POST" : (documentId != null ? "DOCUMENT" : null);
         String targetId = postId != null ? postId : documentId;
+        createTarget(recipient, type, title, message, targetType, targetId);
+    }
+
+    private void createTarget(User recipient, NotificationType type, String title, String message,
+                              String targetType, String targetId) {
         Notification saved = notificationRepository.save(Notification.builder()
                 .recipient(recipient)
                 .type(type)
@@ -199,6 +314,7 @@ public class NotificationService {
     }
 
     private void publish(User recipient, Notification saved) {
+        if (webSocketHandler == null) return;
         NotificationResponse response = NotificationResponse.from(saved);
         Runnable publish = () -> webSocketHandler.send(recipient.getEmail(), response);
 

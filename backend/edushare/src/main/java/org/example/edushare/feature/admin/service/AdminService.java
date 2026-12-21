@@ -7,7 +7,9 @@ import org.example.edushare.feature.academic.repository.*;
 import org.example.edushare.feature.auth.entity.Role;
 import org.example.edushare.feature.auth.repository.RoleRepository;
 import org.example.edushare.feature.auth.service.RefreshTokenService;
+import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.quiz.repository.QuizRepository;
 import org.example.edushare.feature.user.entity.*;
 import org.example.edushare.feature.user.dto.response.UserResponse;
 import org.example.edushare.feature.user.repository.UserRepository;
@@ -34,11 +36,12 @@ public class AdminService {
     private final SubjectRepository subjects;
     private final MajorRepository majors;
     private final DocumentRepository documents;
+    private final QuizRepository quizzes;
 
     private Map<String, Long> overviewCache;
     private long overviewExpiresAt;
 
-    private void invalidateOverviewAfterCommit() {
+    public void invalidateOverviewAfterCommit() {
         if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
                 new org.springframework.transaction.support.TransactionSynchronization() {
@@ -47,15 +50,26 @@ public class AdminService {
         } else clearOverview();
     }
 
+    @org.springframework.context.event.EventListener
+    @PreAuthorize("permitAll()")
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    public void onOverviewChanged(AdminOverviewChangedEvent event) {
+        invalidateOverviewAfterCommit();
+    }
+
     private synchronized void clearOverview() { overviewCache = null; }
 
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('OVERVIEW_VIEW')")
     public synchronized Map<String, Long> overview() {
         if (overviewCache != null && System.nanoTime() < overviewExpiresAt) return overviewCache;
         var counts = users.countStatuses().stream().collect(Collectors.toMap(UserRepository.StatusCount::getStatus, UserRepository.StatusCount::getTotal));
-        overviewCache = Map.of("users", counts.values().stream().mapToLong(Long::longValue).sum(), "activeUsers", counts.getOrDefault(UserStatus.ACTIVE, 0L),
+        overviewCache = Map.of(
+                "users", counts.values().stream().mapToLong(Long::longValue).sum(),
+                "activeUsers", counts.getOrDefault(UserStatus.ACTIVE, 0L),
                 "lockedUsers", counts.getOrDefault(UserStatus.BANNED, 0L) + counts.getOrDefault(UserStatus.INACTIVE, 0L),
-                "faculties", faculties.count(), "subjects", subjects.count(), "documents", documents.count());
+                "faculties", faculties.count(),
+                "subjects", subjects.count(),
+                "documents", documents.countByStatusNot(DocumentStatus.DELETED));
         overviewExpiresAt = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
         return overviewCache;
     }
@@ -73,6 +87,16 @@ public class AdminService {
 
     @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_VIEW')")
     public List<String> roles() { return roles.findActiveRoleNames(); }
+
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_VIEW')")
+    public List<AdminRoleOption> roleOptions() {
+        return roles.findAll(Sort.by("name")).stream()
+                .map(r -> new AdminRoleOption(
+                        r.getName(),
+                        r.getDisplayName() != null && !r.getDisplayName().isBlank() ? r.getDisplayName() : r.getName(),
+                        r.isActive()))
+                .toList();
+    }
 
     @Transactional
     @PreAuthorize("hasRole('ADMIN') or hasAnyAuthority('USER_ROLE_ASSIGN', 'USER_BAN')")
@@ -166,6 +190,7 @@ public class AdminService {
         invalidateOverviewAfterCommit();
         Subject subject = subjects.findById(id).orElseThrow(() -> missing("Môn học"));
         if (documents.existsBySubjectId(id)) throw conflict("Môn học đã có tài liệu, không thể xoá.");
+        if (quizzes.existsBySubjectId(id)) throw conflict("Môn học đã có bộ trắc nghiệm, không thể xoá.");
         for (Major major : new HashSet<>(subject.getMajors())) major.getSubjects().remove(subject);
         subject.getMajors().clear();
         subjects.delete(subject);

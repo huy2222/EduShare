@@ -2,6 +2,7 @@ import { apiGet, apiGetBlob, apiPostJson, apiPutJson, apiDelete } from './apiCli
 
 export const getOverview = () => apiGet('/admin/overview')
 export const getRoles = () => apiGet('/admin/roles')
+export const getRoleOptions = () => apiGet('/admin/role-options')
 export const getUsers = async (filters) => {
   const response = await apiGet(
     `/admin/users?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''))}`,
@@ -83,3 +84,16 @@ export const startAdminReportReview = (id) =>
   apiPostJson(`/admin/reports/${encodeURIComponent(id)}/review`, {})
 export const resolveAdminReport = (id, payload) =>
   apiPostJson(`/admin/reports/${encodeURIComponent(id)}/resolve`, payload)
+export const restoreAdminReportTarget = (id, reason) =>
+  apiPostJson(`/admin/reports/${encodeURIComponent(id)}/restore-target`, { reason })
+
+export const getAdminQuizzes = (filters = {}, options = {}) => {
+  const params = new URLSearchParams()
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== '' && value !== undefined && value !== null) params.set(key, value)
+  })
+  return apiGet(`/admin/quizzes?${params}`, options)
+}
+export const getAdminQuizStats = () => apiGet('/admin/quizzes/stats')
+export const setAdminQuizVisibility = (id, hidden, reason = '') =>
+  apiPostJson(`/admin/quizzes/${encodeURIComponent(id)}/visibility`, { hidden, reason })

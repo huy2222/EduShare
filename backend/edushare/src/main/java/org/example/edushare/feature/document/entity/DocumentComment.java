@@ -71,4 +71,11 @@ public class DocumentComment {
         this.hiddenReason = reason;
     }
 
+    public void restore() {
+        this.hidden = false;
+        this.hiddenAt = null;
+        this.hiddenBy = null;
+        this.hiddenReason = null;
+    }
+
 }

@@ -14,6 +14,7 @@ import {
   getAdminReportStats,
   getAdminReports,
   resolveAdminReport,
+  restoreAdminReportTarget,
   startAdminReportReview,
 } from '../services/adminApi'
 import { formatDocumentSize } from '../services/documentDisplay'
@@ -146,6 +147,10 @@ function getTargetLinks(detail, currentUser) {
   } else if (detail.targetType === 'QUIZ') {
     const quizId = detail.quiz?.id || detail.targetId
     const status = detail.quiz?.status || detail.targetStatus
+    const canManageQuizzes = hasPermission(currentUser, ...sectionPermissions.quizzes)
+    if (canManageQuizzes) {
+      links.push({ to: '/admin/quizzes', label: 'Quản lý trắc nghiệm', primary: !isPublished(status), newTab: false })
+    }
     if (quizId && isPublished(status)) {
       links.push({ to: `/quizzes/${quizId}`, label: 'Xem bộ trắc nghiệm', primary: true, newTab: true })
     }
@@ -169,9 +174,17 @@ function getTargetLinks(detail, currentUser) {
   return links
 }
 
-export default function AdminReportsPage({ currentUser }) {
+export default function AdminReportsPage({ currentUser, initialReportId = null }) {
   const canReview = hasPermission(currentUser, 'REPORT_REVIEW', 'REPORT_RESOLVE')
   const canResolve = hasPermission(currentUser, 'REPORT_RESOLVE')
+  const canRestoreTarget = hasPermission(
+    currentUser,
+    'REPORT_RESOLVE',
+    'DOCUMENT_HIDE',
+    'POST_HIDE',
+    'QUIZ_HIDE',
+    'COMMENT_MODERATE',
+  )
 
   const [reports, setReports] = useState([])
   const [stats, setStats] = useState(null)
@@ -190,9 +203,32 @@ export default function AdminReportsPage({ currentUser }) {
   const [detail, setDetail] = useState(null)
   const [previewState, setPreviewState] = useState({ status: 'idle', url: '', error: '' })
   const [decisionModal, setDecisionModal] = useState(null)
+  const [restoreModalOpen, setRestoreModalOpen] = useState(false)
+  const [restoreReason, setRestoreReason] = useState('')
+  const [restoreError, setRestoreError] = useState('')
   const [resolutionNote, setResolutionNote] = useState('')
   const [closeOtherOpenReports, setCloseOtherOpenReports] = useState(true)
   const [noteError, setNoteError] = useState('')
+
+  useEffect(() => {
+    if (!initialReportId) return undefined
+    let active = true
+    setBusy('Đang mở chi tiết báo cáo…')
+    setError('')
+    getAdminReport(initialReportId)
+      .then((response) => {
+        if (active) setDetail(response.result)
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Không thể tải chi tiết báo cáo.')
+      })
+      .finally(() => {
+        if (active) setBusy('')
+      })
+    return () => {
+      active = false
+    }
+  }, [initialReportId])
 
   useEffect(() => {
     let active = true
@@ -341,6 +377,30 @@ export default function AdminReportsPage({ currentUser }) {
       setReload((v) => v + 1)
     } catch (err) {
       setNoteError(err.message || 'Không thể xử lý báo cáo.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const submitRestore = async (event) => {
+    event.preventDefault()
+    if (!detail || busy) return
+    const trimmed = restoreReason.trim()
+    if (!trimmed) {
+      setRestoreError('Vui lòng nhập lý do khôi phục hiển thị.')
+      return
+    }
+    setBusy('Đang khôi phục hiển thị nội dung…')
+    setRestoreError('')
+    try {
+      const response = await restoreAdminReportTarget(detail.id, trimmed)
+      setDetail(response.result)
+      setRestoreModalOpen(false)
+      setRestoreReason('')
+      setNotice(`Đã khôi phục hiển thị ${TARGET_TYPE_LABELS[detail.targetType]?.toLowerCase() || 'nội dung'}.`)
+      setReload((v) => v + 1)
+    } catch (err) {
+      setRestoreError(err.message || 'Không thể khôi phục hiển thị nội dung.')
     } finally {
       setBusy('')
     }
@@ -938,6 +998,22 @@ export default function AdminReportsPage({ currentUser }) {
                     <div><dt>Ghi chú xử lý</dt><dd>{detail.resolutionNote || '—'}</dd></div>
                   </dl>
                 )}
+                {!isOpenReport && canRestoreTarget && detail.targetStatus === 'HIDDEN' && (
+                  <div className="admin-report-restore-box">
+                    <button
+                      type="button"
+                      className="admin-report-btn-secondary"
+                      disabled={Boolean(busy)}
+                      onClick={() => {
+                        setRestoreReason('')
+                        setRestoreError('')
+                        setRestoreModalOpen(true)
+                      }}
+                    >
+                      Khôi phục hiển thị {targetLabelLower}
+                    </button>
+                  </div>
+                )}
               </section>
             </aside>
           </div>
@@ -1015,6 +1091,55 @@ export default function AdminReportsPage({ currentUser }) {
                 disabled={Boolean(busy) || !resolutionNote.trim()}
               >
                 {decisionModal.action === 'HIDE_TARGET' ? 'Xác nhận ẩn' : 'Xác nhận từ chối'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {restoreModalOpen && detail && (
+        <Modal
+          title={`Khôi phục hiển thị ${targetLabelLower}`}
+          onClose={() => setRestoreModalOpen(false)}
+          busy={Boolean(busy)}
+        >
+          <form className="moderation-reject-form" onSubmit={submitRestore}>
+            <p>
+              Nội dung {targetLabelLower} sẽ được hiển thị lại công khai và tác giả sẽ nhận được thông báo.
+            </p>
+            <label htmlFor="report-restore-reason">
+              Lý do khôi phục <span aria-hidden="true">*</span>
+            </label>
+            <textarea
+              id="report-restore-reason"
+              autoFocus
+              rows={3}
+              maxLength={1000}
+              value={restoreReason}
+              onChange={(event) => {
+                setRestoreReason(event.target.value)
+                if (restoreError) setRestoreError('')
+              }}
+              placeholder="Nhập lý do khôi phục hiển thị…"
+            />
+            {restoreError && (
+              <p className="moderation-reject-error" role="alert">
+                {restoreError}
+              </p>
+            )}
+            <div className="admin-modal-actions">
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => setRestoreModalOpen(false)}
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                className="admin-primary"
+                disabled={Boolean(busy) || !restoreReason.trim()}
+              >
+                Xác nhận khôi phục
               </button>
             </div>
           </form>

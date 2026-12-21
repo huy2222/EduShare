@@ -104,6 +104,13 @@ public class PostComment {
         this.hiddenReason = reason;
     }
 
+    public void restore() {
+        this.hidden = false;
+        this.hiddenAt = null;
+        this.hiddenBy = null;
+        this.hiddenReason = null;
+    }
+
     @PrePersist
     void onCreate() {
         LocalDateTime now = LocalDateTime.now();

@@ -41,6 +41,7 @@ class AdminServiceTest {
     @Autowired FacultyRepository faculties;
     @Autowired SubjectRepository subjects;
     @Autowired MajorRepository majors;
+    @Autowired org.example.edushare.feature.quiz.repository.QuizRepository quizzes;
     @Autowired org.example.edushare.feature.auth.repository.UserAuthProviderRepository providers;
 
     @Test
@@ -210,5 +211,26 @@ class AdminServiceTest {
         } finally {
             stats.setStatisticsEnabled(false);
         }
+    }
+
+    @Test
+    void cannotDeleteSubjectReferencedByQuiz() {
+        User creator = createUser("quiz-creator@example.com");
+        service.saveFaculty(null, new CatalogRequest("FQ", "Khoa Quiz", "", null, null, null));
+        Faculty faculty = faculties.findByCode("FQ").orElseThrow();
+        service.saveSubject(null, new CatalogRequest("SQ101", "Môn có Quiz", "", faculty.getId(), 3, Set.of()));
+        Subject subject = subjects.findByCode("SQ101").orElseThrow();
+
+        quizzes.saveAndFlush(org.example.edushare.feature.quiz.entity.Quiz.builder()
+                .creator(creator)
+                .subject(subject)
+                .title("Đề ôn tập SQ101")
+                .status(org.example.edushare.feature.quiz.entity.QuizStatus.PUBLISHED)
+                .visibility(org.example.edushare.feature.quiz.entity.QuizVisibility.PUBLIC)
+                .build());
+
+        assertThatThrownBy(() -> service.deleteSubject(subject.getId()))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("bộ trắc nghiệm");
     }
 }

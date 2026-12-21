@@ -141,4 +141,59 @@ public interface QuizRepository extends JpaRepository<Quiz, String> {
 
     long countByCreatorIdAndStatusAndVisibility(
             String creatorId, QuizStatus status, QuizVisibility visibility);
+
+    boolean existsBySubjectId(String subjectId);
+
+    long countByStatus(QuizStatus status);
+
+    long countByStatusNot(QuizStatus status);
+
+    @EntityGraph(attributePaths = {
+            "creator",
+            "creator.profile",
+            "subject",
+            "subject.faculty",
+            "hiddenBy",
+            "hiddenBy.profile",
+            "sourceDocument",
+            "sourceDocument.publishedVersion",
+            "sourceDocument.latestVersion"
+    })
+    @Query(value = """
+            select q from Quiz q
+            join q.creator c
+            left join c.profile cp
+            join q.subject s
+            where q.status <> :deletedStatus
+              and (:status is null or q.status = :status)
+              and (:subjectId is null or s.id = :subjectId)
+              and (:search is null
+                   or lower(q.title) like lower(concat('%', :search, '%'))
+                   or lower(coalesce(q.description, '')) like lower(concat('%', :search, '%'))
+                   or lower(s.name) like lower(concat('%', :search, '%'))
+                   or lower(s.code) like lower(concat('%', :search, '%'))
+                   or lower(c.email) like lower(concat('%', :search, '%'))
+                   or lower(coalesce(cp.fullName, '')) like lower(concat('%', :search, '%')))
+            """, countQuery = """
+            select count(q) from Quiz q
+            join q.creator c
+            left join c.profile cp
+            join q.subject s
+            where q.status <> :deletedStatus
+              and (:status is null or q.status = :status)
+              and (:subjectId is null or s.id = :subjectId)
+              and (:search is null
+                   or lower(q.title) like lower(concat('%', :search, '%'))
+                   or lower(coalesce(q.description, '')) like lower(concat('%', :search, '%'))
+                   or lower(s.name) like lower(concat('%', :search, '%'))
+                   or lower(s.code) like lower(concat('%', :search, '%'))
+                   or lower(c.email) like lower(concat('%', :search, '%'))
+                   or lower(coalesce(cp.fullName, '')) like lower(concat('%', :search, '%')))
+            """)
+    Page<Quiz> searchForAdministration(
+            @Param("deletedStatus") QuizStatus deletedStatus,
+            @Param("search") String search,
+            @Param("status") QuizStatus status,
+            @Param("subjectId") String subjectId,
+            Pageable pageable);
 }

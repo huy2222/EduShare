@@ -131,6 +131,13 @@ export function AdminIcon({ name }) {
         <path d="M8 9h8M8 13h5M8 17h8" />
       </>
     ),
+    quizzes: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.2 9.5a2.8 2.8 0 0 1 5.3 1.2c0 1.8-2.5 2.1-2.5 3.6" />
+        <circle cx="12" cy="17.5" r="0.6" fill="currentColor" />
+      </>
+    ),
     reports: (
       <>
         <path d="M4 21V4" />

@@ -8,10 +8,10 @@ import { resolveNotificationLink } from '../services/notificationApi'
 function getNotificationCategory(notification) {
   const type = String(notification?.type || '')
   if (type.startsWith('FRIEND_')) return 'friend'
+  if (type.includes('REJECTED') || type.includes('HIDDEN')) return 'warning'
+  if (type.includes('APPROVED') || type.includes('PUBLISHED') || type.includes('RESTORED')) return 'approved'
   if (type.includes('COMMENT') || type.includes('POST') || type.includes('LIKE')) return 'post'
-  if (type.includes('REJECTED')) return 'warning'
-  if (type.includes('APPROVED') || type.includes('PUBLISHED')) return 'approved'
-  if (type.includes('PENDING')) return 'pending'
+  if (type.includes('PENDING') || type.includes('REPORT')) return 'pending'
   return 'general'
 }
 

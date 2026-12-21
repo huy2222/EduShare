@@ -9,9 +9,13 @@ import org.example.edushare.feature.document.entity.Document;
 import org.example.edushare.feature.document.entity.DocumentStatus;
 import org.example.edushare.feature.document.entity.ScanStatus;
 import org.example.edushare.feature.document.repository.DocumentRepository;
+import org.example.edushare.feature.notification.service.NotificationService;
 import org.example.edushare.feature.quiz.dto.request.QuizOptionRequest;
 import org.example.edushare.feature.quiz.dto.request.QuizQuestionRequest;
 import org.example.edushare.feature.quiz.dto.request.SaveQuizRequest;
+import org.example.edushare.feature.quiz.dto.response.AdminQuizItemResponse;
+import org.example.edushare.feature.quiz.dto.response.AdminQuizPageResponse;
+import org.example.edushare.feature.quiz.dto.response.AdminQuizStatsResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizDetailResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizEditorResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizImageUploadResponse;
@@ -82,6 +86,7 @@ public class QuizService {
     private final DocumentRepository documentRepository;
     private final ContentReportRepository contentReportRepository;
     private final R2StorageService storageService;
+    private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
     public QuizPageResponse browse(
@@ -253,21 +258,62 @@ public class QuizService {
         quizRepository.save(quiz);
     }
 
+    @Transactional(readOnly = true)
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
+    public AdminQuizPageResponse adminList(String search, QuizStatus status, String subjectId, int page, int size) {
+        if (status == QuizStatus.DELETED) {
+            throw new AppException(ErrorCode.INVALID_REQUEST);
+        }
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<AdminQuizItemResponse> result = quizRepository.searchForAdministration(
+                QuizStatus.DELETED,
+                trimToNull(search),
+                status,
+                trimToNull(subjectId),
+                pageable
+        ).map(AdminQuizItemResponse::from);
+        return AdminQuizPageResponse.from(result);
+    }
+
+    @Transactional(readOnly = true)
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
+    public AdminQuizStatsResponse adminStats() {
+        return new AdminQuizStatsResponse(
+                quizRepository.countByStatusNot(QuizStatus.DELETED),
+                quizRepository.countByStatus(QuizStatus.PUBLISHED),
+                quizRepository.countByStatus(QuizStatus.HIDDEN),
+                quizRepository.countByStatus(QuizStatus.DRAFT)
+        );
+    }
+
     @Transactional
     @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
     public void setVisibility(String quizId, boolean hidden) {
-        Quiz quiz = quizRepository.findById(quizId)
-                .filter(item -> item.getStatus() != QuizStatus.DELETED)
+        setVisibility(quizId, hidden, null);
+    }
+
+    @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("@adminAuthorization.has('QUIZ_HIDE')")
+    public void setVisibility(String quizId, boolean hidden, String rawReason) {
+        Quiz quiz = quizRepository.findDetailedById(quizId, QuizStatus.DELETED)
                 .orElseThrow(() -> new AppException(ErrorCode.QUIZ_NOT_FOUND));
+        User moderator = support.currentUser();
+        String reason = trimToNull(rawReason);
         if (hidden) {
-            quiz.setStatus(QuizStatus.HIDDEN);
-        } else {
-            quiz.setStatus(QuizStatus.PUBLISHED);
-            if (quiz.getPublishedAt() == null) {
-                quiz.setPublishedAt(LocalDateTime.now());
+            if (quiz.getStatus() == QuizStatus.HIDDEN) {
+                return;
             }
+            quiz.hide(moderator, reason);
+        } else {
+            if (quiz.getStatus() != QuizStatus.HIDDEN) {
+                return;
+            }
+            quiz.restore();
         }
         quizRepository.save(quiz);
+        notificationService.notifyQuizVisibility(quiz, hidden, reason);
     }
 
     @Transactional

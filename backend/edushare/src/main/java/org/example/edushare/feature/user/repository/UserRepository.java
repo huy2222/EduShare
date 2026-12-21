@@ -63,6 +63,16 @@ public interface UserRepository extends JpaRepository<User, String> {
     List<User> findAllByRoles_Id(String roleId);
     List<User> findDistinctByRoles_Name(String roleName);
 
+    @Query("""
+            select distinct u from User u
+            join u.roles r
+            left join r.permissions p
+            where u.status = org.example.edushare.feature.user.entity.UserStatus.ACTIVE
+              and r.active = true
+              and (r.name = 'ADMIN' or p.name in :permissions)
+            """)
+    List<User> findActiveStaffWithAnyPermission(@Param("permissions") java.util.Collection<String> permissions);
+
     @EntityGraph(attributePaths = {"profile", "profile.major", "profile.major.faculty"})
     @Query("select u from User u where u.id = :id")
     Optional<User> findDetailedWithProfileById(@Param("id") String id);

@@ -636,7 +636,8 @@
 .admin-app tbody tr:hover td {
   background: var(--utex-surface-subtle);
 }
-.admin-app td button {
+.admin-app td button,
+.admin-app td a.moderation-action {
   white-space: nowrap;
   font-size: 12.5px;
   padding: 6px 10px;
@@ -710,6 +711,7 @@
 .admin-row-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 .admin-app button.admin-danger-text {
@@ -1450,17 +1452,32 @@
 .admin-app .moderation-action.is-review { --action-color: #6d28d9; --action-bg: #f5f3ff; --action-border: #ddd6fe; --action-hover: #ede9fe; }
 .admin-app .moderation-action.is-hide { --action-color: #9a3412; --action-bg: #fff7ed; --action-border: #fed7aa; --action-hover: #ffedd5; }
 .admin-app .moderation-action.is-restore { --action-color: #166534; --action-bg: #f0fdf4; --action-border: #bbf7d0; --action-hover: #dcfce7; }
-.admin-app button.moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):not(:disabled) {
+.admin-app a.moderation-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--utex-border-strong);
+  border-radius: var(--utex-radius-sm);
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background var(--utex-duration-fast) var(--utex-ease),
+    border-color var(--utex-duration-fast) var(--utex-ease),
+    color var(--utex-duration-fast) var(--utex-ease);
+}
+.admin-app :is(button, a).moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):not(:disabled) {
   color: var(--action-color);
   background: var(--action-bg);
   border-color: var(--action-border);
 }
-.admin-app button.moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):hover:not(:disabled) {
+.admin-app :is(button, a).moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):hover:not(:disabled) {
   color: var(--action-color);
   background: var(--action-hover);
   border-color: var(--action-color);
 }
-.admin-app button.moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):focus-visible {
+.admin-app :is(button, a).moderation-action:is(.is-detail, .is-review, .is-hide, .is-restore):focus-visible {
   outline: 2px solid var(--action-color);
   outline-offset: 2px;
 }
@@ -3664,3 +3681,46 @@ body:has(.admin-drawer[open]) {
 .admin-notifications .notifications-heading p { margin: 0; color: var(--ed-ink-secondary); }
 .admin-notifications .notification-table-shell { background: var(--ed-surface); }
 
+
+.admin-user-profile-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-user-profile-link:hover {
+  text-decoration: underline;
+}
+
+.admin-document-reports__item-link {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--admin-primary, #1f5fd6);
+  text-decoration: none;
+}
+
+.admin-document-reports__item-link:hover {
+  text-decoration: underline;
+}
+
+.admin-report-restore-box {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-border, #e5e7eb);
+}
+
+.admin-stat-icon.quizzes {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.admin-stat-icon.reports {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.admin-stat-icon.access {
+  background: #e0f2fe;
+  color: #0369a1;
+}

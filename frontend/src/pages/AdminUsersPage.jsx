@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { AdminIcon, Modal, Pagination, formatAdminNumber } from "../components/AdminUi";
-import { getRoles, getUsers, updateUser } from "../services/adminApi";
+import { getRoleOptions, getRoles, getUsers, updateUser } from "../services/adminApi";
 
-const roleLabel = (role) =>
-  ({
-    ADMIN: "Quản trị viên",
-    USER: "Người dùng",
-    MODERATOR: "Kiểm duyệt viên",
-    LECTURER: "Giảng viên",
-  })[role] || role;
+const DEFAULT_ROLE_LABELS = {
+  ADMIN: "Quản trị viên",
+  USER: "Người dùng",
+  MODERATOR: "Kiểm duyệt viên",
+  LECTURER: "Giảng viên",
+};
 const statuses = {
   ACTIVE: "Đang hoạt động",
   BANNED: "Đã khoá",
@@ -29,6 +29,7 @@ export default function AdminUsersPage({ currentUser }) {
   });
   const [data, setData] = useState({ content: [], totalElements: 0 });
   const [roles, setRoles] = useState([]);
+  const [roleNamesMap, setRoleNamesMap] = useState(DEFAULT_ROLE_LABELS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -36,11 +37,27 @@ export default function AdminUsersPage({ currentUser }) {
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
   const [reload, setReload] = useState(0);
+  const canEditAny = canAssign || canBan;
+  const roleLabel = (role) => roleNamesMap[role] || DEFAULT_ROLE_LABELS[role] || role;
   useEffect(() => {
     let active = true;
-    getRoles()
+    const loadRoles = typeof getRoleOptions === "function"
+      ? getRoleOptions().catch(() => getRoles())
+      : getRoles();
+    loadRoles
       .then((r) => {
-        if (active) setRoles(r.result);
+        if (!active) return;
+        const list = r?.result || [];
+        if (list.length > 0 && typeof list[0] === "object") {
+          setRoles(list.filter((item) => item.active !== false).map((item) => item.name));
+          const map = { ...DEFAULT_ROLE_LABELS };
+          list.forEach((item) => {
+            if (item.name && item.displayName) map[item.name] = item.displayName;
+          });
+          setRoleNamesMap(map);
+        } else {
+          setRoles(list);
+        }
       })
       .catch((e) => {
         if (active) setError(e.message);
@@ -186,7 +203,14 @@ export default function AdminUsersPage({ currentUser }) {
                             .toUpperCase()}
                         </span>
                         <b>
-                          {user.fullName || "Chưa cập nhật"}
+                          <Link
+                            to={`/users/${user.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="admin-user-profile-link"
+                          >
+                            {user.fullName || "Chưa cập nhật"}
+                          </Link>
                           {user.id === currentUser.id && (
                             <small>Tài khoản của bạn</small>
                           )}
@@ -212,11 +236,11 @@ export default function AdminUsersPage({ currentUser }) {
                     <td>
                       <button
                         onClick={() => {
-                          setEditing({ ...user });
+                          setEditing({ ...user, initialRoles: [...user.roles] });
                           setModalError("");
                         }}
                       >
-                        Xem / chỉnh sửa
+                        {canEditAny ? "Xem / chỉnh sửa" : "Xem chi tiết"}
                       </button>
                     </td>
                   </tr>
@@ -239,7 +263,11 @@ export default function AdminUsersPage({ currentUser }) {
           />
         )}
       </section>
-      {editing && (
+      {editing && (() => {
+        const targetIsAdmin = (editing.initialRoles || editing.roles).includes("ADMIN");
+        const protectedAdminTarget = !isAdmin && targetIsAdmin;
+        const lockedForActor = editing.id === currentUser.id || protectedAdminTarget;
+        return (
         <Modal
           title="Thông tin người dùng"
           busy={busy}
@@ -253,15 +281,24 @@ export default function AdminUsersPage({ currentUser }) {
                 Tham gia:{" "}
                 {new Date(editing.createdAt).toLocaleDateString("vi-VN")}
               </small>
+              <Link
+                to={`/users/${editing.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="admin-text-link"
+              >
+                Xem hồ sơ công khai →
+              </Link>
             </div>
             <fieldset
-              disabled={busy || editing.id === currentUser.id || !canAssign}
+              disabled={busy || lockedForActor || !canAssign}
             >
               <legend>Phân quyền</legend>
               {[...new Set([...roles, ...editing.roles])].map((role) => (
                 <label className="admin-checkbox" key={role}>
                   <input
                     type="checkbox"
+                    disabled={role === "ADMIN" && !isAdmin}
                     checked={editing.roles.includes(role)}
                     onChange={(e) =>
                       setEditing((u) => ({
@@ -282,7 +319,7 @@ export default function AdminUsersPage({ currentUser }) {
                 disabled={
                   busy ||
                   !canBan ||
-                  editing.id === currentUser.id ||
+                  lockedForActor ||
                   editing.status === "PENDING_VERIFICATION"
                 }
                 value={editing.status}
@@ -307,6 +344,11 @@ export default function AdminUsersPage({ currentUser }) {
                 Không thể tự thay đổi quyền hoặc khoá tài khoản đang sử dụng.
               </p>
             )}
+            {protectedAdminTarget && editing.id !== currentUser.id && (
+              <p className="admin-muted">
+                Chỉ Quản trị viên mới được thay đổi quyền hoặc trạng thái của tài khoản Quản trị viên.
+              </p>
+            )}
             {modalError && (
               <p role="alert" className="admin-error">
                 {modalError}
@@ -324,9 +366,9 @@ export default function AdminUsersPage({ currentUser }) {
                 className="admin-primary"
                 disabled={
                   busy ||
-                  editing.id === currentUser.id ||
+                  lockedForActor ||
                   !editing.roles.length ||
-                  (!canAssign && !canBan)
+                  !canEditAny
                 }
               >
                 {busy ? "Đang lưu…" : "Lưu thay đổi"}
@@ -334,7 +376,8 @@ export default function AdminUsersPage({ currentUser }) {
             </div>
           </form>
         </Modal>
-      )}
+        );
+      })()}
     </>
   );
 }

@@ -96,6 +96,8 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
 
     long countByStatus(DocumentStatus status);
 
+    long countByStatusNot(DocumentStatus status);
+
     long countByLatestVersionStatus(DocumentVersionStatus status);
 
     long countByLatestVersionStatusAndStatusNotIn(
@@ -156,7 +158,8 @@ public interface DocumentRepository extends JpaRepository<Document, String> {
             left join u.profile p
             join d.latestVersion lv
             join lv.subject s
-            where (:status is null or d.status = :status)
+            where d.status <> org.example.edushare.feature.document.entity.DocumentStatus.DELETED
+              and (:status is null or d.status = :status)
               and (:versionStatus is null or lv.status = :versionStatus)
               and (:versionStatus is null or d.status not in (
                    org.example.edushare.feature.document.entity.DocumentStatus.HIDDEN,

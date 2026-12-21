@@ -120,4 +120,17 @@ public class AdminReportController {
                 .result(reportService.resolve(id, request))
                 .build();
     }
+
+    public record RestoreTargetRequest(String reason) {}
+
+    @PostMapping("/{id}/restore-target")
+    public ApiResponse<AdminReportDetailResponse> restoreTarget(
+            @PathVariable String id,
+            @RequestBody RestoreTargetRequest request
+    ) {
+        return ApiResponse.<AdminReportDetailResponse>builder()
+                .message("Đã khôi phục hiển thị nội dung.")
+                .result(reportService.restoreTarget(id, request == null ? null : request.reason()))
+                .build();
+    }
 }
