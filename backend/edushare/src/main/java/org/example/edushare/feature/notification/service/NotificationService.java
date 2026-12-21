@@ -12,7 +12,6 @@ import org.example.edushare.feature.notification.websocket.NotificationWebSocket
 import org.example.edushare.feature.post.entity.Post;
 import org.example.edushare.feature.quiz.entity.Quiz;
 import org.example.edushare.feature.report.entity.ContentReport;
-import org.example.edushare.feature.report.entity.ReportTargetType;
 import org.example.edushare.feature.user.entity.User;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.springframework.data.domain.PageRequest;
