@@ -20,11 +20,19 @@ public class QuizAttemptSummaryResponse {
     private QuizAttemptStatus status;
     private int score;
     private int maxScore;
+    private double scoreOutOfTen;
     private int correctCount;
     private int totalQuestions;
     private Integer durationSeconds;
     private LocalDateTime startedAt;
     private LocalDateTime submittedAt;
+
+    public static double calculateScoreOutOfTen(int score, int maxScore) {
+        if (maxScore <= 0) {
+            return 0.0;
+        }
+        return Math.round((score * 1000.0) / maxScore) / 100.0;
+    }
 
     public static QuizAttemptSummaryResponse from(QuizAttempt attempt) {
         return QuizAttemptSummaryResponse.builder()
@@ -37,6 +45,7 @@ public class QuizAttemptSummaryResponse {
                 .status(attempt.getStatus())
                 .score(attempt.getScore())
                 .maxScore(attempt.getMaxScore())
+                .scoreOutOfTen(calculateScoreOutOfTen(attempt.getScore(), attempt.getMaxScore()))
                 .correctCount(attempt.getCorrectCount())
                 .totalQuestions(attempt.getTotalQuestions())
                 .durationSeconds(attempt.getDurationSeconds())

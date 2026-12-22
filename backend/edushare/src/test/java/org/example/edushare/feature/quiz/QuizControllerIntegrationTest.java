@@ -719,6 +719,68 @@ class QuizControllerIntegrationTest {
                 .andExpect(jsonPath("$.message").value("Đã khôi phục bộ trắc nghiệm."));
     }
 
+    @Test
+    void docxImportTemplateAndParseEndpointRoundTripAndEnforceValidation() throws Exception {
+        mvc.perform(get("/api/v1/quizzes/import/template"))
+                .andExpect(status().isUnauthorized());
+
+        byte[] templateBytes = mvc.perform(get("/api/v1/quizzes/import/template")
+                        .with(user(creator.getEmail())))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+
+        assertThat(templateBytes).hasSizeGreaterThan(200);
+
+        MockMultipartFile validDocx = new MockMultipartFile(
+                "file",
+                "edushare-quiz-template.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                templateBytes
+        );
+
+        mvc.perform(multipart("/api/v1/quizzes/import/docx")
+                        .file(validDocx)
+                        .with(user(creator.getEmail())))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(multipart("/api/v1/quizzes/import/docx")
+                        .file(validDocx)
+                        .with(user(creator.getEmail())).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.suggestedTitle").value("Ôn tập mẫu - Lập trình hướng đối tượng"))
+                .andExpect(jsonPath("$.result.totalDetected").value(4))
+                .andExpect(jsonPath("$.result.importedCount").value(4))
+                .andExpect(jsonPath("$.result.skippedCount").value(0))
+                .andExpect(jsonPath("$.result.warnings").isEmpty())
+                .andExpect(jsonPath("$.result.questions[0].questionType").value("SINGLE_CHOICE"))
+                .andExpect(jsonPath("$.result.questions[1].questionType").value("MULTIPLE_CHOICE"))
+                .andExpect(jsonPath("$.result.questions[3].questionType").value("TRUE_FALSE"));
+
+        MockMultipartFile legacyDoc = new MockMultipartFile(
+                "file",
+                "old-quiz.doc",
+                "application/msword",
+                "legacy-doc-bytes".getBytes()
+        );
+        mvc.perform(multipart("/api/v1/quizzes/import/docx")
+                        .file(legacyDoc)
+                        .with(user(creator.getEmail())).with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(1101));
+
+        MockMultipartFile corruptDocx = new MockMultipartFile(
+                "file",
+                "broken.docx",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "not-a-valid-zip".getBytes()
+        );
+        mvc.perform(multipart("/api/v1/quizzes/import/docx")
+                        .file(corruptDocx)
+                        .with(user(creator.getEmail())).with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(1100));
+    }
+
     private User saveUser(String email, String fullName) {
         User user = User.builder()
                 .email(email)

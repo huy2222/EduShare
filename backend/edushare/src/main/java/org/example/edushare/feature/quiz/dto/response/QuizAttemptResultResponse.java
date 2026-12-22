@@ -25,6 +25,7 @@ public class QuizAttemptResultResponse {
     private QuizAttemptStatus status;
     private int score;
     private int maxScore;
+    private double scoreOutOfTen;
     private int correctCount;
     private int wrongCount;
     private int skippedCount;

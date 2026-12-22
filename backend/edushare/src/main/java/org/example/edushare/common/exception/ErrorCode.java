@@ -109,6 +109,10 @@ public enum ErrorCode {
     CHAT_IMAGE_TOO_LARGE(1097, "Ảnh đính kèm không được vượt quá 8 MB.", HttpStatus.BAD_REQUEST),
     CHAT_SHARED_RESOURCE_INVALID(1098, "Tài liệu hoặc bộ quiz được chia sẻ hiện không khả dụng.", HttpStatus.BAD_REQUEST),
     CHAT_REQUEST_PENDING(1099, "Hãy chấp nhận tin nhắn chờ trước khi phản hồi.", HttpStatus.CONFLICT),
+    QUIZ_IMPORT_FILE_INVALID(1100, "Tệp nhập quiz phải là tệp Word (.docx) hợp lệ.", HttpStatus.BAD_REQUEST),
+    QUIZ_IMPORT_LEGACY_DOC_UNSUPPORTED(1101, "Định dạng .doc cũ chưa được hỗ trợ. Vui lòng lưu lại thành tệp .docx trong Word và thử lại.", HttpStatus.BAD_REQUEST),
+    QUIZ_IMPORT_FILE_TOO_LARGE(1102, "Tệp Word nhập quiz không được vượt quá 5 MB.", HttpStatus.BAD_REQUEST),
+    QUIZ_IMPORT_EMPTY_RESULT(1103, "Không nhận diện được câu hỏi nào trong tệp Word. Vui lòng kiểm tra lại định dạng theo tệp mẫu.", HttpStatus.BAD_REQUEST),
 
     @Deprecated
     INVALID_OTP(1010, "Invalid verification code", HttpStatus.BAD_REQUEST),

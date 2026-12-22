@@ -301,6 +301,9 @@ it('filters wrong questions and triggers retry wrong attempt on result page', as
   )
 
   await screen.findByText('Câu đúng')
+  expect(screen.getByText('5/10')).toBeInTheDocument()
+  expect(screen.getByText('Điểm (thang 10)')).toBeInTheDocument()
+  expect(screen.getByText('Đúng (+5 điểm)')).toBeInTheDocument()
   expect(screen.getByText('Câu sai')).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('button', { name: 'Câu sai / Bỏ qua (1)' }))
@@ -360,4 +363,146 @@ it('allows non-owner learner to report a published quiz via ReportModal', async 
     }),
   )
   expect(await screen.findByRole('button', { name: 'Đã báo cáo quiz' })).toBeDisabled()
+})
+
+it('imports questions from a .docx file into QuizEditorPage and publishes them', async () => {
+  quizApi.importQuizFromDocx.mockResolvedValue({
+    result: {
+      suggestedTitle: 'Ôn tập OOP từ Word',
+      suggestedDescription: 'Bộ câu hỏi nhập từ tệp mẫu',
+      totalDetected: 3,
+      importedCount: 2,
+      skippedCount: 1,
+      questions: [
+        {
+          questionType: 'SINGLE_CHOICE',
+          content: 'Từ khóa kế thừa trong Java là gì?',
+          explanation: 'Dùng extends cho lớp.',
+          points: 2,
+          options: [
+            { content: 'implements', correct: false },
+            { content: 'extends', correct: true },
+          ],
+        },
+        {
+          questionType: 'TRUE_FALSE',
+          content: 'Java hỗ trợ đa kế thừa lớp.',
+          explanation: 'Chỉ hỗ trợ đơn kế thừa lớp.',
+          points: 1,
+          options: [
+            { content: 'Đúng', correct: false },
+            { content: 'Sai', correct: true },
+          ],
+        },
+      ],
+      warnings: [
+        { questionLabel: 'Câu 3', message: 'Chưa đánh dấu đáp án đúng.' },
+      ],
+    },
+  })
+  quizApi.createQuiz.mockResolvedValue({
+    message: 'Đã xuất bản bộ quiz thành công.',
+    result: { id: 'quiz-imported-1' },
+  })
+
+  render(
+    <MemoryRouter initialEntries={['/quizzes/new']}>
+      <Routes>
+        <Route path="/quizzes/new" element={<QuizEditorPage {...sharedProps} />} />
+        <Route path="/quizzes/:id" element={<h1>Trang chi tiết Quiz</h1>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+  const openBtn = await screen.findByRole('button', { name: /Nhập từ Word/i })
+  fireEvent.click(openBtn)
+
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+  const fileInput = screen.getByLabelText(/Chọn tệp \.docx/i)
+  const legacyFile = new File(['old'], 'de-thi.doc', { type: 'application/msword' })
+  fireEvent.change(fileInput, { target: { files: [legacyFile] } })
+  expect(screen.getByRole('alert')).toHaveTextContent(/Định dạng \.doc cũ chưa được hỗ trợ/i)
+
+  const docxFile = new File(['PK\x03\x04dummy'], 'on-tap.docx', {
+    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  })
+  fireEvent.change(fileInput, { target: { files: [docxFile] } })
+  fireEvent.click(screen.getByRole('button', { name: 'Đọc tệp và xem trước' }))
+
+  await waitFor(() => expect(quizApi.importQuizFromDocx).toHaveBeenCalledWith(docxFile))
+  expect(await screen.findByText(/Chưa đánh dấu đáp án đúng/i)).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Áp dụng 2 câu vào trình soạn thảo' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(screen.getByLabelText('Tiêu đề bộ Quiz *')).toHaveValue('Ôn tập OOP từ Word')
+  expect(screen.getByLabelText('Mô tả ngắn')).toHaveValue('Bộ câu hỏi nhập từ tệp mẫu')
+  expect(screen.getByText('Danh sách câu hỏi (2)')).toBeInTheDocument()
+
+  fireEvent.change(screen.getByLabelText('Môn học *'), { target: { value: 'subj-1' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Xuất bản ngay' }))
+
+  await waitFor(() => expect(quizApi.createQuiz).toHaveBeenCalledTimes(1))
+  const submitted = quizApi.createQuiz.mock.calls[0][0]
+  expect(submitted.title).toBe('Ôn tập OOP từ Word')
+  expect(submitted.questions).toHaveLength(2)
+  expect(submitted.questions[0].content).toBe('Từ khóa kế thừa trong Java là gì?')
+  expect(submitted.questions[0].points).toBe(2)
+  expect(submitted.questions[1].questionType).toBe('TRUE_FALSE')
+  expect(await screen.findByText('Trang chi tiết Quiz')).toBeInTheDocument()
+})
+
+it('appends imported .docx questions when QuizEditorPage already has question content', async () => {
+  quizApi.importQuizFromDocx.mockResolvedValue({
+    result: {
+      suggestedTitle: null,
+      suggestedDescription: null,
+      totalDetected: 1,
+      importedCount: 1,
+      skippedCount: 0,
+      questions: [
+        {
+          questionType: 'SINGLE_CHOICE',
+          content: 'Câu nhập thêm từ Word',
+          explanation: null,
+          points: 1,
+          options: [
+            { content: 'Lựa chọn 1', correct: true },
+            { content: 'Lựa chọn 2', correct: false },
+          ],
+        },
+      ],
+      warnings: [],
+    },
+  })
+
+  render(
+    <MemoryRouter initialEntries={['/quizzes/new']}>
+      <Routes>
+        <Route path="/quizzes/new" element={<QuizEditorPage {...sharedProps} />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+  const firstQuestionTextarea = await screen.findByLabelText('Nội dung câu hỏi *')
+  fireEvent.change(firstQuestionTextarea, { target: { value: 'Câu đã soạn sẵn' } })
+
+  fireEvent.click(screen.getByRole('button', { name: /Nhập từ Word/i }))
+  const fileInput = screen.getByLabelText(/Chọn tệp \.docx/i)
+  const docxFile = new File(['PK\x03\x04dummy'], 'bo-sung.docx', {
+    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  })
+  fireEvent.change(fileInput, { target: { files: [docxFile] } })
+  fireEvent.click(screen.getByRole('button', { name: 'Đọc tệp và xem trước' }))
+
+  const applyBtn = await screen.findByRole('button', { name: 'Áp dụng 1 câu vào trình soạn thảo' })
+  expect(screen.getByLabelText(/Thêm vào cuối danh sách hiện có/i)).toBeChecked()
+  fireEvent.click(applyBtn)
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(screen.getByText('Danh sách câu hỏi (2)')).toBeInTheDocument()
+  const textareas = screen.getAllByLabelText('Nội dung câu hỏi *')
+  expect(textareas[0]).toHaveValue('Câu đã soạn sẵn')
+  expect(textareas[1]).toHaveValue('Câu nhập thêm từ Word')
 })
