@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import LibraryIcon from '../components/LibraryIcon'
 import PortalFooter from '../components/PortalFooter'
 import Toast, { useToast } from '../components/Toast'
+import useMediaQuery from '../hooks/useMediaQuery'
 import { HomeHeader } from './HomePage'
 import {
   checkQuizAnswer,
@@ -30,6 +31,18 @@ export default function QuizPlayPage(props) {
   const [remainingSeconds, setRemainingSeconds] = useState(null)
   const [lightboxImage, setLightboxImage] = useState(null)
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false)
+  const [navigatorOpen, setNavigatorOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const isCompactLayout = useMediaQuery('(max-width: 960px)')
+
+  const navigatorWrapRef = useRef(null)
+  const shortcutWrapRef = useRef(null)
+
+  useEffect(() => {
+    if (!isCompactLayout) {
+      setNavigatorOpen(false)
+    }
+  }, [isCompactLayout])
 
   const dialogRef = useRef(null)
   useEffect(() => {
@@ -199,6 +212,20 @@ export default function QuizPlayPage(props) {
   }
 
   useEffect(() => {
+    if (!navigatorOpen && !shortcutsOpen) return undefined
+    const handlePointerDown = (event) => {
+      if (navigatorOpen && navigatorWrapRef.current && !navigatorWrapRef.current.contains(event.target)) {
+        setNavigatorOpen(false)
+      }
+      if (shortcutsOpen && shortcutWrapRef.current && !shortcutWrapRef.current.contains(event.target)) {
+        setShortcutsOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    return () => document.removeEventListener('mousedown', handlePointerDown)
+  }, [navigatorOpen, shortcutsOpen])
+
+  useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         if (lightboxImage) {
@@ -207,6 +234,14 @@ export default function QuizPlayPage(props) {
         }
         if (confirmSubmitOpen) {
           setConfirmSubmitOpen(false)
+          return
+        }
+        if (navigatorOpen) {
+          setNavigatorOpen(false)
+          return
+        }
+        if (shortcutsOpen) {
+          setShortcutsOpen(false)
           return
         }
       }
@@ -241,11 +276,53 @@ export default function QuizPlayPage(props) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [currentQuestion, questions.length, selectOption, lightboxImage, confirmSubmitOpen])
+  }, [currentQuestion, questions.length, selectOption, lightboxImage, confirmSubmitOpen, navigatorOpen, shortcutsOpen])
 
   const unansweredCount = useMemo(
     () => questions.filter((q) => !q.selectedOptionIds || q.selectedOptionIds.length === 0).length,
     [questions],
+  )
+  const flaggedCount = useMemo(
+    () => questions.filter((q) => Boolean(q.flagged)).length,
+    [questions],
+  )
+
+  const renderNavigatorBody = (closeOnSelect = false) => (
+    <>
+      <div className="quiz-navigator__grid">
+        {questions.map((q, idx) => {
+          const answered = q.selectedOptionIds && q.selectedOptionIds.length > 0
+          const classes = ['quiz-nav-dot']
+          if (idx === currentIndex) classes.push('quiz-nav-dot--current')
+          else if (answered) classes.push('quiz-nav-dot--answered')
+          if (q.flagged) classes.push('quiz-nav-dot--flagged')
+          return (
+            <button
+              key={q.questionId}
+              type="button"
+              className={classes.join(' ')}
+              aria-label={`Đến câu ${idx + 1}${answered ? ', đã trả lời' : ''}${q.flagged ? ', đã đánh dấu' : ''}`}
+              aria-current={idx === currentIndex ? 'step' : undefined}
+              onClick={() => {
+                setCurrentIndex(idx)
+                if (closeOnSelect) setNavigatorOpen(false)
+              }}
+            >
+              {idx + 1}
+            </button>
+          )
+        })}
+      </div>
+      <div className="quiz-floating-nav__stats tabular-nums">
+        <span>Đã trả lời: <strong>{questions.length - unansweredCount}/{questions.length}</strong></span>
+        <span>Chưa trả lời: <strong>{unansweredCount}</strong></span>
+        {flaggedCount > 0 && (
+          <span className="quiz-floating-nav__flagged">
+            Đã đánh dấu: <strong>{flaggedCount}</strong>
+          </span>
+        )}
+      </div>
+    </>
   )
 
   return (
@@ -282,6 +359,57 @@ export default function QuizPlayPage(props) {
                     <span>{formatTimer(remainingSeconds)}</span>
                   </span>
                 )}
+                <div className="quiz-shortcut-wrap" ref={shortcutWrapRef}>
+                  <button
+                    type="button"
+                    className={`quiz-shortcut-btn${shortcutsOpen ? ' quiz-shortcut-btn--active' : ''}`}
+                    aria-label="Xem phím tắt"
+                    aria-expanded={shortcutsOpen}
+                    aria-controls="quiz-shortcuts-popover"
+                    title="Phím tắt làm bài"
+                    onClick={() => setShortcutsOpen((open) => !open)}
+                  >
+                    <LibraryIcon name="help" size={18} />
+                  </button>
+
+                  {shortcutsOpen && (
+                    <div
+                      id="quiz-shortcuts-popover"
+                      className="quiz-shortcut-popover"
+                      role="region"
+                      aria-label="Phím tắt làm bài"
+                    >
+                      <div className="quiz-shortcut-popover__head">
+                        <strong>Phím tắt</strong>
+                        <button
+                          type="button"
+                          className="quiz-icon-btn"
+                          aria-label="Đóng bảng phím tắt"
+                          onClick={() => setShortcutsOpen(false)}
+                        >
+                          <LibraryIcon name="close" size={14} />
+                        </button>
+                      </div>
+                      <ul className="quiz-shortcut-list">
+                        <li>
+                          <kbd>1–{currentQuestion.options.length}</kbd>
+                          <span>hoặc</span>
+                          <kbd>A–{String.fromCharCode(64 + currentQuestion.options.length)}</kbd>
+                          <span>Chọn đáp án</span>
+                        </li>
+                        <li>
+                          <kbd>←</kbd>
+                          <kbd>→</kbd>
+                          <span>Câu trước / Câu tiếp theo</span>
+                        </li>
+                        <li>
+                          <kbd>Esc</kbd>
+                          <span>Đóng bảng đang mở</span>
+                        </li>
+                      </ul>
+                    </div>
+                  )}
+                </div>
                 <button
                   type="button"
                   className="library-button library-button--primary"
@@ -313,12 +441,12 @@ export default function QuizPlayPage(props) {
                   </div>
                   <button
                     type="button"
-                    className={`quiz-icon-btn${currentQuestion.flagged ? ' quiz-badge--warning' : ''}`}
+                    className={`quiz-icon-btn quiz-flag-btn${currentQuestion.flagged ? ' quiz-flag-btn--active' : ''}`}
                     aria-pressed={Boolean(currentQuestion.flagged)}
                     onClick={toggleFlag}
                   >
-                    <LibraryIcon name="flag" size={14} />
-                    <span>{currentQuestion.flagged ? 'Đã đánh dấu xem lại' : 'Đánh dấu xem lại'}</span>
+                    <LibraryIcon name="flag" size={14} filled={Boolean(currentQuestion.flagged)} />
+                    <span>Đánh dấu</span>
                   </button>
                 </div>
 
@@ -413,9 +541,6 @@ export default function QuizPlayPage(props) {
                   >
                     Câu trước
                   </button>
-                  <span style={{ fontSize: 13, color: 'var(--ed-ink-muted)' }}>
-                    Phím tắt: 1–{currentQuestion.options.length} chọn đáp án · ← / → chuyển câu
-                  </span>
                   <button
                     type="button"
                     className="library-button"
@@ -427,35 +552,52 @@ export default function QuizPlayPage(props) {
                 </div>
               </section>
 
-              <aside className="quiz-navigator" aria-label="Bảng điều hướng câu hỏi">
-                <h2>Danh sách câu hỏi</h2>
-                <div className="quiz-navigator__grid">
-                  {questions.map((q, idx) => {
-                    const answered = q.selectedOptionIds && q.selectedOptionIds.length > 0
-                    const classes = ['quiz-nav-dot']
-                    if (idx === currentIndex) classes.push('quiz-nav-dot--current')
-                    else if (answered) classes.push('quiz-nav-dot--answered')
-                    if (q.flagged) classes.push('quiz-nav-dot--flagged')
-                    return (
-                      <button
-                        key={q.questionId}
-                        type="button"
-                        className={classes.join(' ')}
-                        aria-label={`Đến câu ${idx + 1}${answered ? ', đã trả lời' : ''}${q.flagged ? ', đã đánh dấu' : ''}`}
-                        aria-current={idx === currentIndex ? 'step' : undefined}
-                        onClick={() => setCurrentIndex(idx)}
-                      >
-                        {idx + 1}
-                      </button>
-                    )
-                  })}
-                </div>
-                <div style={{ fontSize: 13, color: 'var(--ed-ink-muted)', display: 'grid', gap: 4 }}>
-                  <span>Đã trả lời: {questions.length - unansweredCount}/{questions.length}</span>
-                  <span>Chưa trả lời: {unansweredCount}</span>
-                </div>
-              </aside>
+              {!isCompactLayout && (
+                <aside className="quiz-navigator quiz-navigator--sidebar" aria-label="Bảng điều hướng câu hỏi">
+                  <h2>Danh sách câu hỏi</h2>
+                  {renderNavigatorBody(false)}
+                </aside>
+              )}
             </div>
+
+            {isCompactLayout && (
+              <div className="quiz-floating-nav" ref={navigatorWrapRef}>
+                <button
+                  type="button"
+                  className={`quiz-floating-nav__trigger${navigatorOpen ? ' quiz-floating-nav__trigger--open' : ''}`}
+                  aria-expanded={navigatorOpen}
+                  aria-controls="quiz-floating-navigator-panel"
+                  onClick={() => setNavigatorOpen((open) => !open)}
+                >
+                  <LibraryIcon name="layers" size={16} />
+                  <span>Danh sách câu</span>
+                  <span className="quiz-floating-nav__count tabular-nums">
+                    {currentIndex + 1}/{questions.length}
+                  </span>
+                </button>
+
+                {navigatorOpen && (
+                  <aside
+                    id="quiz-floating-navigator-panel"
+                    className="quiz-navigator quiz-floating-nav__panel"
+                    aria-label="Bảng điều hướng câu hỏi"
+                  >
+                    <div className="quiz-floating-nav__header">
+                      <h2>Danh sách câu hỏi</h2>
+                      <button
+                        type="button"
+                        className="quiz-icon-btn"
+                        aria-label="Đóng danh sách câu hỏi"
+                        onClick={() => setNavigatorOpen(false)}
+                      >
+                        <LibraryIcon name="close" size={15} />
+                      </button>
+                    </div>
+                    {renderNavigatorBody(true)}
+                  </aside>
+                )}
+              </div>
+            )}
           </>
         )}
       </main>
