@@ -101,6 +101,13 @@ export default function LibraryIcon({ name, size = 16, filled = false }) {
         <path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5" />
       </>
     ),
+    help: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9.25a2.5 2.5 0 0 1 4.75 1c0 1.6-2.25 2-2.25 3.25" />
+        <path d="M12 17h.01" />
+      </>
+    ),
   }
 
   return (
@@ -108,7 +115,7 @@ export default function LibraryIcon({ name, size = 16, filled = false }) {
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill={filled && name === 'star' ? 'currentColor' : 'none'}
+      fill={filled && (name === 'star' || name === 'flag') ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth="1.5"
       strokeLinecap="round"

@@ -221,6 +221,21 @@ it('checks answers in practice mode and submits attempt to result page', async (
   )
 
   await screen.findByText('Từ khóa kế thừa trong Java?')
+  expect(screen.queryByText(/Phím tắt:/i)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Xem phím tắt' }))
+  expect(screen.getByRole('region', { name: 'Phím tắt làm bài' })).toBeInTheDocument()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('region', { name: 'Phím tắt làm bài' })).not.toBeInTheDocument()
+
+  // Desktop view keeps the question list sidebar visible and highlights flagged questions
+  expect(screen.getByRole('complementary', { name: 'Bảng điều hướng câu hỏi' })).toBeInTheDocument()
+  const flagBtn = screen.getByRole('button', { name: 'Đánh dấu' })
+  expect(flagBtn).toHaveAttribute('aria-pressed', 'false')
+  fireEvent.click(flagBtn)
+  expect(flagBtn).toHaveAttribute('aria-pressed', 'true')
+  expect(flagBtn).toHaveClass('quiz-flag-btn--active')
+  expect(screen.getByRole('button', { name: /Đến câu 1, đã đánh dấu/i })).toHaveClass('quiz-nav-dot--flagged')
+
   fireEvent.click(screen.getByRole('button', { name: 'Nộp bài' }))
   expect(screen.getByRole('dialog', { name: 'Xác nhận nộp bài' })).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Làm tiếp' }))
@@ -505,4 +520,78 @@ it('appends imported .docx questions when QuizEditorPage already has question co
   const textareas = screen.getAllByLabelText('Nội dung câu hỏi *')
   expect(textareas[0]).toHaveValue('Câu đã soạn sẵn')
   expect(textareas[1]).toHaveValue('Câu nhập thêm từ Word')
+})
+
+it('shows floating question navigator button on compact screens in QuizPlayPage', async () => {
+  const originalMatchMedia = window.matchMedia
+  window.matchMedia = vi.fn().mockImplementation((query) => ({
+    matches: query === '(max-width: 960px)',
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+
+  quizApi.getQuizAttempt.mockResolvedValue({
+    result: {
+      status: 'IN_PROGRESS',
+      play: {
+        attemptId: 'att-compact',
+        quizId: 'quiz-1',
+        quizTitle: 'Ôn tập Java OOP',
+        subjectCode: 'IT101',
+        subjectName: 'Lập trình Java',
+        mode: 'PRACTICE',
+        status: 'IN_PROGRESS',
+        startedAt: '2026-12-11T10:00:00',
+        questions: [
+          {
+            questionId: 'q1',
+            orderIndex: 0,
+            questionType: 'SINGLE_CHOICE',
+            content: 'Câu số 1',
+            points: 1,
+            options: [{ id: 'o1', content: 'A' }, { id: 'o2', content: 'B' }],
+            selectedOptionIds: [],
+            flagged: false,
+            checked: false,
+          },
+          {
+            questionId: 'q2',
+            orderIndex: 1,
+            questionType: 'SINGLE_CHOICE',
+            content: 'Câu số 2',
+            points: 1,
+            options: [{ id: 'o3', content: 'C' }, { id: 'o4', content: 'D' }],
+            selectedOptionIds: [],
+            flagged: true,
+            checked: false,
+          },
+        ],
+      },
+    },
+  })
+
+  try {
+    render(
+      <MemoryRouter initialEntries={['/quizzes/quiz-1/play?attemptId=att-compact']}>
+        <Routes>
+          <Route path="/quizzes/:id/play" element={<QuizPlayPage {...sharedProps} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('Câu số 1')
+    expect(screen.queryByRole('complementary', { name: 'Bảng điều hướng câu hỏi' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Danh sách câu/i }))
+    expect(screen.getByRole('complementary', { name: 'Bảng điều hướng câu hỏi' })).toBeInTheDocument()
+    const q2Btn = screen.getByRole('button', { name: /Đến câu 2, đã đánh dấu/i })
+    expect(q2Btn).toHaveClass('quiz-nav-dot--flagged')
+
+    fireEvent.click(q2Btn)
+    expect(await screen.findByText('Câu số 2')).toBeInTheDocument()
+    expect(screen.queryByRole('complementary', { name: 'Bảng điều hướng câu hỏi' })).not.toBeInTheDocument()
+  } finally {
+    window.matchMedia = originalMatchMedia
+  }
 })
