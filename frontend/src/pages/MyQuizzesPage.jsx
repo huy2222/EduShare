@@ -10,6 +10,7 @@ import {
   formatQuizDate,
   formatQuizDuration,
   formatQuizNumber,
+  formatScoreOutOfTen,
   modeLabels,
   statusLabels,
   visibilityLabels,
@@ -271,7 +272,7 @@ export default function MyQuizzesPage(props) {
                     </td>
                     <td data-label="Kết quả" className="tabular-nums">
                       {attempt.status === 'SUBMITTED'
-                        ? `${attempt.score}/${attempt.maxScore} điểm (${attempt.correctCount}/${attempt.totalQuestions} câu đúng)`
+                        ? `${formatScoreOutOfTen(attempt.score, attempt.maxScore, attempt.scoreOutOfTen)} điểm (${attempt.correctCount}/${attempt.totalQuestions} câu đúng)`
                         : `${attempt.totalQuestions} câu`}
                     </td>
                     <td data-label="Thời gian làm">{attempt.durationSeconds != null ? formatQuizDuration(attempt.durationSeconds) : '—'}</td>

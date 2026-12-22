@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPostForm, apiPostJson, apiPutJson } from './apiClient'
+import { apiDelete, apiGet, apiGetBlob, apiPostForm, apiPostJson, apiPutJson } from './apiClient'
 
 export function getQuizzes(filters = {}) {
   const params = new URLSearchParams()
@@ -51,6 +51,16 @@ export function uploadQuizImage(file) {
   const formData = new FormData()
   formData.append('file', file)
   return apiPostForm('/quizzes/images/upload', formData)
+}
+
+export function importQuizFromDocx(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return apiPostForm('/quizzes/import/docx', formData)
+}
+
+export function downloadQuizImportTemplate() {
+  return apiGetBlob('/quizzes/import/template')
 }
 
 export function startQuizAttempt(quizId, payload) {

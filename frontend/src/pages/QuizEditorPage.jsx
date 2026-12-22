@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import LibraryIcon from '../components/LibraryIcon'
 import LibraryLayout from '../components/LibraryLayout'
+import QuizDocxImportModal from '../components/QuizDocxImportModal'
 import Toast, { useToast } from '../components/Toast'
 import { getAcademicCatalog } from '../services/academicApi'
 import { getPublishedDocument, getPublishedDocuments } from '../services/libraryApi'
@@ -70,6 +71,8 @@ export default function QuizEditorPage(props) {
   const [shuffleQuestions, setShuffleQuestions] = useState(false)
   const [shuffleOptions, setShuffleOptions] = useState(false)
   const [questions, setQuestions] = useState(() => [createBlankQuestion()])
+  const [importModalOpen, setImportModalOpen] = useState(false)
+  const importTriggerRef = useRef(null)
 
   const { toast, notify, dismiss } = useToast()
 
@@ -262,6 +265,66 @@ export default function QuizEditorPage(props) {
 
   function removeQuestion(index) {
     setQuestions((prev) => prev.filter((_, idx) => idx !== index))
+  }
+
+  const hasExistingQuestionContent = useMemo(
+    () => questions.some((q) => (
+      q.content.trim() !== ''
+      || q.explanation.trim() !== ''
+      || q.imageUploadId !== ''
+      || q.options.some((opt) => opt.content.trim() !== '' && opt.content !== 'Đúng' && opt.content !== 'Sai')
+    )),
+    [questions],
+  )
+
+  function handleCloseImportModal() {
+    setImportModalOpen(false)
+    window.setTimeout(() => {
+      importTriggerRef.current?.focus()
+    }, 0)
+  }
+
+  function handleApplyImportedQuestions({
+    questions: imported,
+    mode,
+    suggestedTitle,
+    suggestedDescription,
+    truncatedByAppendLimit,
+  }) {
+    const mapped = imported.map((item) => ({
+      localId: `q-${Math.random().toString(36).slice(2, 10)}`,
+      questionType: item.questionType || 'SINGLE_CHOICE',
+      content: item.content || '',
+      explanation: item.explanation || '',
+      imageUploadId: '',
+      imageUrl: '',
+      imageAlt: '',
+      uploadingImage: false,
+      imageError: '',
+      points: item.points || 1,
+      options: (item.options || []).map((opt) => createBlankOption(Boolean(opt.correct), opt.content || '')),
+    }))
+
+    if (mode === 'append' && hasExistingQuestionContent) {
+      setQuestions((prev) => [...prev, ...mapped].slice(0, 100))
+    } else {
+      setQuestions(mapped)
+    }
+
+    if (suggestedTitle && !title.trim()) {
+      setTitle(suggestedTitle)
+    }
+    if (suggestedDescription && !description.trim()) {
+      setDescription(suggestedDescription)
+    }
+
+    setFormError('')
+    handleCloseImportModal()
+    notify(
+      truncatedByAppendLimit > 0
+        ? `Đã thêm ${mapped.length} câu hỏi từ tệp Word (${truncatedByAppendLimit} câu vượt giới hạn 100 câu đã bỏ qua).`
+        : `Đã nhập ${mapped.length} câu hỏi từ tệp Word. Vui lòng rà soát trước khi lưu hoặc xuất bản.`,
+    )
   }
 
   function toggleOptionCorrect(qIndex, optIndex) {
@@ -601,17 +664,28 @@ export default function QuizEditorPage(props) {
             <div className="quiz-related-section__header">
               <div>
                 <h2 id="quiz-questions-heading">Danh sách câu hỏi ({questions.length})</h2>
-                <p>Hỗ trợ trắc nghiệm 1 đáp án, nhiều đáp án, Đúng/Sai và ảnh minh họa (tối đa 5 MB).</p>
+                <p>Hỗ trợ trắc nghiệm 1 đáp án, nhiều đáp án, Đúng/Sai và ảnh minh họa (tối đa 5 MB). Tổng điểm bài làm tự động quy đổi về thang điểm 10.</p>
               </div>
-              <button
-                type="button"
-                className="library-button"
-                disabled={questions.length >= 100}
-                onClick={() => setQuestions((prev) => [...prev, createBlankQuestion()])}
-              >
-                <LibraryIcon name="plus" size={16} />
-                <span>Thêm câu hỏi</span>
-              </button>
+              <div className="quiz-heading__actions">
+                <button
+                  ref={importTriggerRef}
+                  type="button"
+                  className="library-button"
+                  onClick={() => setImportModalOpen(true)}
+                >
+                  <LibraryIcon name="document" size={16} />
+                  <span>Nhập từ Word (.docx)</span>
+                </button>
+                <button
+                  type="button"
+                  className="library-button"
+                  disabled={questions.length >= 100}
+                  onClick={() => setQuestions((prev) => [...prev, createBlankQuestion()])}
+                >
+                  <LibraryIcon name="plus" size={16} />
+                  <span>Thêm câu hỏi</span>
+                </button>
+              </div>
             </div>
 
             {questions.map((question, qIndex) => (
@@ -632,7 +706,7 @@ export default function QuizEditorPage(props) {
                       ))}
                     </select>
 
-                    <label className="sr-only" htmlFor={`q-points-${question.localId}`}>Điểm câu {qIndex + 1}</label>
+                    <label className="sr-only" htmlFor={`q-points-${question.localId}`}>Hệ số điểm câu {qIndex + 1}</label>
                     <input
                       id={`q-points-${question.localId}`}
                       className="quiz-input"
@@ -640,7 +714,7 @@ export default function QuizEditorPage(props) {
                       type="number"
                       min={1}
                       max={100}
-                      title="Điểm của câu hỏi"
+                      title="Hệ số điểm của câu hỏi (tự quy đổi về thang 10)"
                       value={question.points}
                       onChange={(e) => updateQuestion(qIndex, { points: e.target.value })}
                     />
@@ -846,6 +920,16 @@ export default function QuizEditorPage(props) {
           </div>
         </div>
       )}
+
+      <QuizDocxImportModal
+        open={importModalOpen}
+        onClose={handleCloseImportModal}
+        onApply={handleApplyImportedQuestions}
+        existingQuestionCount={questions.length}
+        hasExistingContent={hasExistingQuestionContent}
+        hasExistingTitle={Boolean(title.trim())}
+        hasExistingDescription={Boolean(description.trim())}
+      />
 
       <Toast toast={toast} onDismiss={dismiss} />
     </LibraryLayout>

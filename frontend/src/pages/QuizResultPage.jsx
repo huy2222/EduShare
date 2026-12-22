@@ -4,7 +4,14 @@ import LibraryIcon from '../components/LibraryIcon'
 import LibraryLayout from '../components/LibraryLayout'
 import Toast, { useToast } from '../components/Toast'
 import { getQuizAttempt, startQuizAttempt } from '../services/quizApi'
-import { formatQuizDuration, formatQuizNumber, modeLabels, questionTypeLabels } from '../services/quizDisplay'
+import {
+  formatQuizDecimal,
+  formatQuizDuration,
+  formatQuizNumber,
+  formatScoreOutOfTen,
+  modeLabels,
+  questionTypeLabels,
+} from '../services/quizDisplay'
 import '../styles/quiz.css'
 
 export default function QuizResultPage(props) {
@@ -120,8 +127,8 @@ export default function QuizResultPage(props) {
 
             <div className="quiz-result-metrics tabular-nums">
               <div className="quiz-metric-tile">
-                <strong>{result.score}/{result.maxScore}</strong>
-                <span>Tổng điểm</span>
+                <strong>{formatScoreOutOfTen(result.score, result.maxScore, result.scoreOutOfTen)}</strong>
+                <span>Điểm (thang 10)</span>
               </div>
               <div className="quiz-metric-tile">
                 <strong>{result.percentage}%</strong>
@@ -188,7 +195,11 @@ export default function QuizResultPage(props) {
                   >
                     <LibraryIcon name={question.isCorrect ? 'check' : 'close'} size={14} />
                     <span>
-                      {question.isCorrect ? `Đúng (+${question.pointsEarned} điểm)` : question.skipped ? 'Chưa trả lời' : 'Chưa đúng'}
+                      {question.isCorrect
+                        ? `Đúng (+${formatQuizDecimal(result.maxScore > 0 ? (question.pointsEarned * 10) / result.maxScore : 0)} điểm)`
+                        : question.skipped
+                          ? 'Chưa trả lời'
+                          : 'Chưa đúng'}
                     </span>
                   </span>
                 </div>

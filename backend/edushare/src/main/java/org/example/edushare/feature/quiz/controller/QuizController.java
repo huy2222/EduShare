@@ -16,11 +16,15 @@ import org.example.edushare.feature.quiz.dto.response.QuizAttemptStateResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizDetailResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizEditorResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizImageUploadResponse;
+import org.example.edushare.feature.quiz.dto.response.QuizImportPreviewResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizPageResponse;
 import org.example.edushare.feature.quiz.entity.QuizDifficulty;
 import org.example.edushare.feature.quiz.entity.QuizStatus;
 import org.example.edushare.feature.quiz.service.QuizAttemptService;
+import org.example.edushare.feature.quiz.service.QuizDocxImportService;
 import org.example.edushare.feature.quiz.service.QuizService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -44,6 +48,7 @@ public class QuizController {
 
     private final QuizService quizService;
     private final QuizAttemptService attemptService;
+    private final QuizDocxImportService docxImportService;
 
     @GetMapping
     public ApiResponse<QuizPageResponse> browse(
@@ -129,6 +134,32 @@ public class QuizController {
         return ApiResponse.<Void>builder()
                 .message("Đã xóa bộ quiz.")
                 .build();
+    }
+
+    @PostMapping(value = "/import/docx", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<QuizImportPreviewResponse> importDocx(@RequestPart("file") MultipartFile file) {
+        QuizImportPreviewResponse preview = docxImportService.parseUpload(file);
+        String msg = preview.importedCount() > 0
+                ? "Đã đọc " + preview.importedCount() + " câu hỏi hợp lệ từ tệp Word."
+                : "Chưa có câu hỏi hợp lệ để nhập. Vui lòng kiểm tra các cảnh báo chi tiết.";
+        return ApiResponse.<QuizImportPreviewResponse>builder()
+                .message(msg)
+                .result(preview)
+                .build();
+    }
+
+    @GetMapping("/import/template")
+    public ResponseEntity<byte[]> downloadImportTemplate() {
+        byte[] templateBytes = docxImportService.loadTemplateBytes();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("edushare-quiz-template.docx")
+                .build());
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(templateBytes);
     }
 
     @PostMapping(value = "/images/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

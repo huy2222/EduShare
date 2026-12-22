@@ -15,6 +15,7 @@ import org.example.edushare.feature.quiz.dto.response.QuizAttemptPageResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizAttemptPlayResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizAttemptResultResponse;
 import org.example.edushare.feature.quiz.dto.response.QuizAttemptStateResponse;
+import org.example.edushare.feature.quiz.dto.response.QuizAttemptSummaryResponse;
 import org.example.edushare.feature.quiz.entity.Quiz;
 import org.example.edushare.feature.quiz.entity.QuizAttempt;
 import org.example.edushare.feature.quiz.entity.QuizAttemptAnswer;
@@ -499,6 +500,7 @@ public class QuizAttemptService {
                 .status(attempt.getStatus())
                 .score(attempt.getScore())
                 .maxScore(attempt.getMaxScore())
+                .scoreOutOfTen(QuizAttemptSummaryResponse.calculateScoreOutOfTen(attempt.getScore(), attempt.getMaxScore()))
                 .correctCount(attempt.getCorrectCount())
                 .wrongCount(wrongCount)
                 .skippedCount(skippedCount)

@@ -1,4 +1,8 @@
 const numberFormatter = new Intl.NumberFormat('vi-VN')
+const decimalFormatter = new Intl.NumberFormat('vi-VN', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+})
 
 export const difficultyLabels = {
   BASIC: 'Cơ bản',
@@ -30,6 +34,25 @@ export const modeLabels = {
 
 export function formatQuizNumber(value) {
   return numberFormatter.format(Number(value) || 0)
+}
+
+export function formatQuizDecimal(value) {
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) return '0'
+  return decimalFormatter.format(Math.round(numeric * 100) / 100)
+}
+
+export function calculateScoreOutOfTen(score, maxScore, scoreOutOfTen) {
+  if (typeof scoreOutOfTen === 'number' && Number.isFinite(scoreOutOfTen)) {
+    return Math.round(scoreOutOfTen * 100) / 100
+  }
+  const safeMax = Number(maxScore) || 0
+  if (safeMax <= 0) return 0
+  return Math.round(((Number(score) || 0) * 1000) / safeMax) / 100
+}
+
+export function formatScoreOutOfTen(score, maxScore, scoreOutOfTen) {
+  return `${formatQuizDecimal(calculateScoreOutOfTen(score, maxScore, scoreOutOfTen))}/10`
 }
 
 export function formatQuizDate(value) {
