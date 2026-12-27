@@ -26,14 +26,19 @@ public class ManagedRoleService {
     private final PermissionRepository permissions;
     private final UserRepository users;
 
-    public record RolePage(List<ManagedRoleRow> items, int page, int size, long totalElements, long activeCount) {}
+    public record RolePage(List<ManagedRoleRow> items, int page, int size, long totalElements, long activeCount, long allCount) {}
 
     public RolePage search(String search, int page) {
+        return search(search, null, page);
+    }
+
+    public RolePage search(String search, Boolean active, int page) {
         if (page < 0 || page > 1000000 || search.length() > 100) throw conflict("Tham số tìm kiếm không hợp lệ.");
         String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
-        var result = roles.searchManaged(pattern, PageRequest.of(page, 10));
+        var result = roles.searchManaged(pattern, active, PageRequest.of(page, 10));
         long activeCount = roles.countManagedActive(pattern);
-        return new RolePage(result.getContent(), result.getNumber(), result.getSize(), result.getTotalElements(), activeCount);
+        long allCount = active == null ? result.getTotalElements() : roles.countManaged(pattern);
+        return new RolePage(result.getContent(), result.getNumber(), result.getSize(), result.getTotalElements(), activeCount, allCount);
     }
 
     public record Detail(String id, String code, String displayName, String description, boolean active, Set<String> permissions) {}
@@ -51,8 +56,11 @@ public class ManagedRoleService {
         if (id != null) {
             protect(role);
             if (!role.getName().equals(request.code())) throw conflict("Không thể thay đổi mã vai trò.");
-            if (role.isActive() && !request.active() && !isCurrentAdmin()) {
-                guardSelfLockoutOnDeactivate(role);
+            if (!isCurrentAdmin()) {
+                guardRoleScopeForNonAdmin(role, "Bạn không có quyền chỉnh sửa vai trò có phạm vi quyền vượt quá tài khoản của bạn.");
+                if (role.isActive() && !request.active()) {
+                    guardSelfLockoutOnDeactivate(role);
+                }
             }
         }
         if (roles.existsByNameIgnoreCaseAndIdNot(request.code(), id == null ? "" : id)) throw conflict("Mã vai trò đã tồn tại.");
@@ -72,11 +80,22 @@ public class ManagedRoleService {
         // Existing permissions outside this UI's catalogue are retained, never silently removed.
         Set<String> existing = role.getPermissions().stream().map(Permission::getName).collect(Collectors.toSet());
         if (codes.stream().anyMatch(code -> !allowed.contains(code) && !existing.contains(code))) throw conflict("Danh sách quyền không hợp lệ.");
-        if (!isCurrentAdmin() && role.isActive() && !codes.contains("PERMISSION_MANAGE")) {
-            guardSelfLockoutOnPermissionRemoval(role);
+        Set<String> targetCodes = new HashSet<>(codes);
+        existing.stream().filter(code -> !allowed.contains(code)).forEach(targetCodes::add);
+        if (!isCurrentAdmin()) {
+            Set<String> actorGranted = currentGrantedPermissions();
+            if (targetCodes.stream().anyMatch(code -> !existing.contains(code) && !actorGranted.contains(code))) {
+                throw forbidden("Bạn không thể cấp quyền mà tài khoản của bạn không sở hữu.");
+            }
+            if (existing.stream().anyMatch(code -> !targetCodes.contains(code) && !actorGranted.contains(code))) {
+                throw forbidden("Bạn không thể gỡ quyền vượt quá phạm vi quyền của tài khoản bạn.");
+            }
+            if (role.isActive() && !targetCodes.contains("PERMISSION_MANAGE")) {
+                guardSelfLockoutOnPermissionRemoval(role);
+            }
         }
-        Set<Permission> selected = codes.isEmpty() ? new HashSet<>() : new HashSet<>(permissions.findAllByNameIn(codes));
-        if (selected.size() != codes.size()) throw conflict("Danh mục quyền chưa sẵn sàng. Vui lòng khởi động lại backend.");
+        Set<Permission> selected = targetCodes.isEmpty() ? new HashSet<>() : new HashSet<>(permissions.findAllByNameIn(targetCodes));
+        if (selected.size() != targetCodes.size()) throw conflict("Danh mục quyền chưa sẵn sàng. Vui lòng khởi động lại backend.");
         role.setPermissions(selected);
         roles.flush(); audit("CONFIGURE_PERMISSIONS", role);
         return detail(id);
@@ -86,6 +105,9 @@ public class ManagedRoleService {
     @PreAuthorize("@adminAuthorization.has('ACCESS_ROLE_DELETE')")
     public void delete(String id) {
         Role role = find(id); protect(role);
+        if (!isCurrentAdmin()) {
+            guardRoleScopeForNonAdmin(role, "Bạn không có quyền xoá vai trò có phạm vi quyền vượt quá tài khoản của bạn.");
+        }
         if (users.existsByRoles_Id(id)) throw conflict("Vai trò đang được gán cho người dùng. Hãy gỡ vai trò trước khi xoá.");
         roles.delete(role); roles.flush(); audit("DELETE_ROLE", role);
     }
@@ -94,6 +116,25 @@ public class ManagedRoleService {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         return auth != null && auth.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
+    private Set<String> currentGrantedPermissions() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) return Set.of();
+        return auth.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .filter(a -> !a.startsWith("ROLE_"))
+                .collect(Collectors.toSet());
+    }
+
+    private void guardRoleScopeForNonAdmin(Role role, String message) {
+        Set<String> actorGranted = currentGrantedPermissions();
+        boolean exceedsScope = role.getPermissions().stream()
+                .map(Permission::getName)
+                .anyMatch(code -> !actorGranted.contains(code));
+        if (exceedsScope) {
+            throw forbidden(message);
+        }
     }
 
     private void guardSelfLockoutOnPermissionRemoval(Role targetRole) {
@@ -135,6 +176,7 @@ public class ManagedRoleService {
         if (Set.of("ADMIN", "USER").contains(role.getName())) throw conflict("Vai trò hệ thống được bảo vệ và không thể chỉnh sửa.");
     }
     private ResponseStatusException conflict(String message) { return new ResponseStatusException(HttpStatus.CONFLICT, message); }
+    private ResponseStatusException forbidden(String message) { return new ResponseStatusException(HttpStatus.FORBIDDEN, message); }
     private void audit(String action, Role role) {
         log.info("Authorization change: action={}, actor={}, roleId={}, code={}", action,
                 SecurityContextHolder.getContext().getAuthentication().getName(), role.getId(), role.getName());

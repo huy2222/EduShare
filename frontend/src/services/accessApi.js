@@ -1,7 +1,10 @@
 import { apiGet, apiPostJson, apiPutJson, apiDelete } from './apiClient'
 
-export const listManagedRoles = (search, page) =>
-  apiGet(`/admin/access/roles?${new URLSearchParams({ search, page })}`)
+export const listManagedRoles = (search, page, active) => {
+  const params = new URLSearchParams({ search, page })
+  if (typeof active === 'boolean') params.set('active', String(active))
+  return apiGet(`/admin/access/roles?${params}`)
+}
 export const listManagedPermissions = () => apiGet('/admin/access/permissions')
 export const getManagedRole = (id) => apiGet(`/admin/access/roles/${id}`)
 export const saveManagedRole = (role) =>

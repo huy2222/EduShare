@@ -85,6 +85,7 @@ public class ContentReportService {
     private final DocumentPreviewService documentPreviewService;
     private final R2StorageService storageService;
     private final NotificationService notificationService;
+    private final org.example.edushare.feature.admin.service.AdminAuthorization adminAuthorization;
 
     @Transactional
     public ReportSubmissionResponse createReport(@Valid CreateReportRequest request) {
@@ -456,6 +457,9 @@ public class ContentReportService {
     @PreAuthorize("@adminAuthorization.has('REPORT_RESOLVE', 'DOCUMENT_HIDE', 'POST_HIDE', 'QUIZ_HIDE', 'COMMENT_MODERATE')")
     public AdminReportDetailResponse restoreTarget(String reportId, String rawReason) {
         ContentReport report = findDetailedReport(reportId);
+        if (!adminAuthorization.canRestoreReportTarget(report.getTargetType())) {
+            throw new org.springframework.security.access.AccessDeniedException("Thiếu quyền khôi phục loại nội dung này.");
+        }
         String reason = trimToNull(rawReason);
         if (reason == null) {
             throw new AppException(ErrorCode.INVALID_REQUEST);

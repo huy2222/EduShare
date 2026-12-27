@@ -267,4 +267,38 @@ describe('AdminReportsPage', () => {
     expect(screen.getByRole('link', { name: 'Xem bài viết' })).toHaveAttribute('href', '/posts/post-1')
     expect(screen.getByRole('link', { name: 'Mở tài liệu' })).toHaveAttribute('href', '/admin/documents/doc-att-1')
   })
+
+  it('shows restore button only when user has the matching target permission', async () => {
+    const resolvedDocReport = {
+      ...sampleReport,
+      id: 'rep-doc-hidden',
+      targetType: 'DOCUMENT',
+      status: 'RESOLVED',
+      targetStatus: 'HIDDEN',
+      resolutionAction: 'HIDE_TARGET',
+    }
+    api.getAdminReports.mockResolvedValue({
+      result: { items: [resolvedDocReport], page: 0, size: 10, totalElements: 1 },
+    })
+    api.getAdminReport.mockResolvedValue({
+      result: { ...resolvedDocReport, relatedOpenReports: [] },
+    })
+
+    const { rerender } = render(
+      <AdminReportsPage
+        currentUser={{ roles: [], permissions: ['REPORT_VIEW', 'QUIZ_HIDE'] }}
+        initialReportId="rep-doc-hidden"
+      />,
+    )
+    expect(await screen.findByText(/Đã xác nhận & ẩn tài liệu/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Khôi phục hiển thị/ })).not.toBeInTheDocument()
+
+    rerender(
+      <AdminReportsPage
+        currentUser={{ roles: [], permissions: ['REPORT_VIEW', 'DOCUMENT_HIDE'] }}
+        initialReportId="rep-doc-hidden"
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Khôi phục hiển thị tài liệu/ })).toBeInTheDocument()
+  })
 })

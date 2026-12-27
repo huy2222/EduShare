@@ -271,7 +271,7 @@ export default function AdminLayout({
               onFinished={() => navigate(postListUrl(location.state?.listState), { state: location.state?.listState || {}, replace: true })} /></Suspense>
           ) : section === "posts" && documentId ? (
             <Suspense fallback={<div role="status">Đang tải chi tiết bài viết…</div>}><AdminPostDetailPage key={documentId} id={documentId}
-              permissions={{ canApprove: hasPermission(user, 'POST_APPROVE', 'APPROVE_POST'), canReject: hasPermission(user, 'POST_REJECT', 'APPROVE_POST'), canHide: hasPermission(user, 'POST_HIDE', 'APPROVE_POST'), canViewDocuments: hasPermission(user, 'DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'DOCUMENT_HIDE', 'APPROVE_DOCUMENT'), canSeeReports: hasPermission(user, 'REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE') }}
+              permissions={{ canApprove: hasPermission(user, 'POST_APPROVE', 'APPROVE_POST'), canReject: hasPermission(user, 'POST_REJECT', 'APPROVE_POST'), canHide: hasPermission(user, 'POST_HIDE', 'APPROVE_POST'), canViewDocuments: hasPermission(user, ...sectionPermissions.documents), canSeeReports: hasPermission(user, 'REPORT_VIEW', 'REPORT_REVIEW', 'REPORT_RESOLVE') }}
               onBack={() => navigate(postListUrl(location.state?.listState), { state: location.state?.listState || {} })}
               onReview={(id) => navigate(`/admin/posts/${id}/review`, { state: { returnTo: location.pathname, listState: location.state?.listState } })} /></Suspense>
           ) : section === "posts" ? (
@@ -290,6 +290,10 @@ export default function AdminLayout({
           ) : section === "access" ? (
             <AdminAccess
               currentUser={user}
+              selectedRoleId={documentId || null}
+              onSelectRole={(id) =>
+                navigate(id ? `/admin/access/${encodeURIComponent(id)}` : "/admin/access")
+              }
               renderUsers={() => <AdminUsersPage currentUser={user} />}
             />
           ) : section === "faculties" ? (

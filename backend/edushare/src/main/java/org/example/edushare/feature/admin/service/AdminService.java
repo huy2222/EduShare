@@ -74,7 +74,7 @@ public class AdminService {
         return overviewCache;
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_VIEW')")
+    @PreAuthorize("hasRole('ADMIN') or hasAnyAuthority('USER_VIEW', 'USER_ROLE_ASSIGN', 'USER_BAN')")
     public Page<UserResponse> users(String search, String role, UserStatus status, int page) {
         var result = users.searchAdminRows(search.trim().toLowerCase(Locale.ROOT), role, status,
                 PageRequest.of(Math.max(0, page), 10, Sort.by("createdAt").descending().and(Sort.by("id"))));
@@ -85,10 +85,10 @@ public class AdminService {
                 .status(row.status()).createdAt(row.createdAt()).roles(userRoles.getOrDefault(row.id(), Set.of())).build());
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_VIEW')")
+    @PreAuthorize("hasRole('ADMIN') or hasAnyAuthority('USER_VIEW', 'USER_ROLE_ASSIGN', 'USER_BAN')")
     public List<String> roles() { return roles.findActiveRoleNames(); }
 
-    @PreAuthorize("hasRole('ADMIN') or hasAuthority('USER_VIEW')")
+    @PreAuthorize("hasRole('ADMIN') or hasAnyAuthority('USER_VIEW', 'USER_ROLE_ASSIGN', 'USER_BAN')")
     public List<AdminRoleOption> roleOptions() {
         return roles.findAll(Sort.by("name")).stream()
                 .map(r -> new AdminRoleOption(
@@ -122,6 +122,32 @@ public class AdminService {
             throw new org.springframework.security.access.AccessDeniedException("Thiếu quyền khoá tài khoản");
         if (!admin && (existing.contains("ADMIN") || request.roles().contains("ADMIN")))
             throw new org.springframework.security.access.AccessDeniedException("Chỉ ADMIN được thay đổi tài khoản quản trị");
+        if (!admin) {
+            if (!existing.equals(request.roles())) {
+                boolean escalatesRole = selected.stream()
+                        .filter(r -> !existing.contains(r.getName()))
+                        .anyMatch(r -> exceedsActorScope(r, granted));
+                boolean removesHigherRole = user.getRoles().stream()
+                        .filter(r -> !request.roles().contains(r.getName()))
+                        .anyMatch(r -> exceedsActorScope(r, granted));
+                if (escalatesRole || removesHigherRole) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Bạn không thể gán hoặc gỡ vai trò có quyền vượt quá phạm vi tài khoản của bạn.");
+                }
+            }
+            if (request.status() != user.getStatus()) {
+                boolean targetHasElevatedAccess = user.getRoles().stream()
+                        .filter(Role::isActive)
+                        .flatMap(r -> r.getPermissions().stream())
+                        .map(p -> p.getName())
+                        .anyMatch(code -> Set.of("PERMISSION_MANAGE", "USER_ROLE_ASSIGN").contains(code)
+                                && !granted.contains(code));
+                if (targetHasElevatedAccess) {
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                            "Bạn không có quyền thay đổi trạng thái của tài khoản quản lý phân quyền cao hơn.");
+                }
+            }
+        }
         if (selected.stream().anyMatch(r -> !r.isActive() && !existing.contains(r.getName())))
             throw conflict("Không thể gán vai trò đã ngừng hoạt động.");
         user.setRoles(selected);
@@ -130,6 +156,14 @@ public class AdminService {
         log.info("Authorization change: action=ASSIGN_USER_ACCESS, actor={}, userId={}, roles={}, status={}",
                 auth.getName(), user.getId(), request.roles(), request.status());
         return userResponse(user);
+    }
+
+    private boolean exceedsActorScope(Role role, Set<String> granted) {
+        return role.getPermissions().stream()
+                .map(p -> p.getName())
+                .anyMatch(code -> !granted.contains(code)
+                        && !(role.getName().equals("USER")
+                                && org.example.edushare.config.ManagedPermissionInitializer.DEFAULT_USER_PERMISSIONS.contains(code)));
     }
 
     private UserResponse userResponse(User user) {
