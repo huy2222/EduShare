@@ -29,9 +29,20 @@ public class AdminAuthorization {
     public boolean catalog(String type, boolean options) {
         String prefix = switch (type) { case "faculties" -> "FACULTY"; case "majors" -> "MAJOR"; case "subjects" -> "SUBJECT"; default -> "INVALID"; };
         if (has("CATALOG_VIEW", "CATALOG_MANAGE", prefix + "_VIEW", prefix + "_CREATE", prefix + "_UPDATE", prefix + "_DELETE")) return true;
-        // Forms may read lightweight references without gaining access to unrelated tables/details.
-        return options && (type.equals("faculties") && has("MAJOR_CREATE", "MAJOR_UPDATE", "SUBJECT_CREATE", "SUBJECT_UPDATE")
-                || type.equals("majors") && has("SUBJECT_CREATE", "SUBJECT_UPDATE"));
+        // Forms and filters may read lightweight references without gaining access to unrelated tables/details.
+        return options && (type.equals("faculties") && has("MAJOR_VIEW", "MAJOR_CREATE", "MAJOR_UPDATE", "MAJOR_DELETE",
+                        "SUBJECT_VIEW", "SUBJECT_CREATE", "SUBJECT_UPDATE", "SUBJECT_DELETE")
+                || type.equals("majors") && has("SUBJECT_VIEW", "SUBJECT_CREATE", "SUBJECT_UPDATE", "SUBJECT_DELETE"));
+    }
+
+    public boolean canRestoreReportTarget(org.example.edushare.feature.report.entity.ReportTargetType targetType) {
+        if (targetType == null) return false;
+        return switch (targetType) {
+            case DOCUMENT -> has("REPORT_RESOLVE", "DOCUMENT_HIDE");
+            case POST -> has("REPORT_RESOLVE", "POST_HIDE");
+            case QUIZ -> has("REPORT_RESOLVE", "QUIZ_HIDE");
+            case COMMENT, POST_COMMENT -> has("REPORT_RESOLVE", "COMMENT_MODERATE");
+        };
     }
     public boolean documentAction(org.example.edushare.feature.document.entity.ModerationAction action) {
         if (action == null) return false;

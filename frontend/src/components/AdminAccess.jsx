@@ -11,6 +11,12 @@ import {
 } from '../services/accessApi'
 
 const systemRole = (role) => ['ADMIN', 'USER'].includes(role.code)
+const LEGACY_PERMISSION_LABELS = {
+  APPROVE_DOCUMENT: 'Kiểm duyệt tài liệu (quyền gộp cũ)',
+  APPROVE_POST: 'Kiểm duyệt bài viết (quyền gộp cũ)',
+  CATALOG_VIEW: 'Xem danh mục đào tạo (quyền gộp cũ)',
+  CATALOG_MANAGE: 'Quản lý danh mục đào tạo (quyền gộp cũ)',
+}
 const label = (role) =>
   role.displayName ||
   { ADMIN: 'Quản trị viên', USER: 'Người dùng', MODERATOR: 'Kiểm duyệt viên' }[
@@ -91,11 +97,15 @@ function roleVisual(code) {
 export default function AdminAccess({
   renderUsers,
   currentUser = { roles: ['ADMIN'] },
+  selectedRoleId,
+  onSelectRole,
 }) {
+  const isAdmin = Boolean(currentUser?.roles?.includes('ADMIN'))
   const canCreate = hasPermission(currentUser, 'ACCESS_ROLE_CREATE')
   const canUpdate = hasPermission(currentUser, 'ACCESS_ROLE_UPDATE')
   const canDelete = hasPermission(currentUser, 'ACCESS_ROLE_DELETE')
   const canConfigure = hasPermission(currentUser, 'PERMISSION_MANAGE')
+  const canTogglePermission = (code) => isAdmin || hasPermission(currentUser, code)
   const [tab, setTab] = useState('roles')
   const [data, setData] = useState({ items: [], totalElements: 0 })
   const [permissions, setPermissions] = useState([])
@@ -108,6 +118,7 @@ export default function AdminAccess({
   const [notice, setNotice] = useState('')
   const [editing, setEditing] = useState(null)
   const [config, setConfig] = useState(null)
+  const [configLoading, setConfigLoading] = useState(false)
   const [selected, setSelected] = useState([])
   const [permissionSearch, setPermissionSearch] = useState('')
   const [group, setGroup] = useState('')
@@ -119,11 +130,22 @@ export default function AdminAccess({
 
   useEffect(() => {
     let active = true
-    if (tab !== 'roles' || config) return undefined
+    if (tab !== 'roles' || config || selectedRoleId) return undefined
+    const activeParam =
+      statusFilter === 'active'
+        ? true
+        : statusFilter === 'inactive'
+          ? false
+          : undefined
     setLoading(true)
     const timer = setTimeout(
       () =>
-        Promise.all([listManagedRoles(search, page), listManagedPermissions()])
+        Promise.all([
+          activeParam === undefined
+            ? listManagedRoles(search, page)
+            : listManagedRoles(search, page, activeParam),
+          listManagedPermissions(),
+        ])
           .then(([r, p]) => {
             if (active) {
               if (!r.result.items.length && page > 0) {
@@ -147,9 +169,62 @@ export default function AdminAccess({
       active = false
       clearTimeout(timer)
     }
-  }, [tab, page, search, reload, config])
+  }, [tab, page, search, statusFilter, reload, config, selectedRoleId])
+
+  useEffect(() => {
+    if (selectedRoleId === undefined) return undefined
+    if (!selectedRoleId) {
+      setConfig(null)
+      setConfirmLeave(false)
+      setConfigLoading(false)
+      return undefined
+    }
+    if (config?.id === selectedRoleId) return undefined
+    let active = true
+    setConfigLoading(true)
+    setError('')
+    setNotice('')
+    Promise.all([
+      getManagedRole(selectedRoleId),
+      permissions.length
+        ? Promise.resolve({ result: permissions })
+        : listManagedPermissions(),
+    ])
+      .then(([r, p]) => {
+        if (!active) return
+        setPermissions(p.result)
+        setConfig(r.result)
+        setSelected(r.result.permissions)
+        setPermissionSearch('')
+        setGroup('')
+        setCollapsedGroups(new Set())
+      })
+      .catch((e) => {
+        if (!active) return
+        setConfig(null)
+        setError(e.message)
+      })
+      .finally(() => {
+        if (active) setConfigLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedRoleId])
+
+  const closeConfig = () => {
+    setConfirmLeave(false)
+    setConfig(null)
+    if (onSelectRole) onSelectRole(null)
+  }
 
   const openRole = async (role, configure) => {
+    if (configure && onSelectRole) {
+      setError('')
+      setNotice('')
+      onSelectRole(role.id)
+      return
+    }
     setBusy(true)
     setError('')
     setNotice('')
@@ -230,7 +305,7 @@ export default function AdminAccess({
       setConfirmLeave(true)
       return
     }
-    setConfig(null)
+    closeConfig()
   }
 
   const shown = permissions.filter(
@@ -243,7 +318,9 @@ export default function AdminAccess({
   const groups = [...new Set(permissions.map((p) => p.group))]
 
   const toggleGroup = (groupItems) => {
-    const items = groupItems.filter((p) => p.available !== false)
+    const items = groupItems.filter(
+      (p) => p.available !== false && canTogglePermission(p.code),
+    )
     setSelected((old) =>
       items.every((p) => old.includes(p.code))
         ? old.filter((code) => !items.some((p) => p.code === code))
@@ -260,8 +337,33 @@ export default function AdminAccess({
     })
   }
 
+  if (configLoading && !config) {
+    return (
+      <div className="admin-access-config" role="status">
+        <p className="admin-empty">Đang tải cấu hình quyền…</p>
+      </div>
+    )
+  }
+
+  if (selectedRoleId && !config && error) {
+    return (
+      <div className="admin-access-config">
+        <p role="alert" className="admin-error">
+          {error}{' '}
+          <button type="button" onClick={closeConfig}>
+            Quay lại danh sách vai trò
+          </button>
+        </p>
+      </div>
+    )
+  }
+
   if (config) {
     const readOnly = config.code === 'ADMIN' || !canConfigure
+    const catalogCodeSet = new Set(permissions.map((p) => p.code))
+    const legacyCodes = [...new Set([...(config.permissions || []), ...selected])].filter(
+      (code) => !catalogCodeSet.has(code) && Object.hasOwn(LEGACY_PERMISSION_LABELS, code),
+    )
     const selectedAvailableCount = selected.filter((code) =>
       permissions.some((p) => p.available !== false && p.code === code),
     ).length
@@ -345,13 +447,17 @@ export default function AdminAccess({
           <div className="admin-config-bulk-actions">
             <button
               type="button"
-              disabled={busy || readOnly || !shown.some((p) => p.available !== false)}
+              disabled={
+                busy ||
+                readOnly ||
+                !shown.some((p) => p.available !== false && canTogglePermission(p.code))
+              }
               onClick={() =>
                 setSelected((old) => [
                   ...new Set([
                     ...old,
                     ...shown
-                      .filter((p) => p.available !== false)
+                      .filter((p) => p.available !== false && canTogglePermission(p.code))
                       .map((p) => p.code),
                   ]),
                 ])
@@ -361,10 +467,19 @@ export default function AdminAccess({
             </button>
             <button
               type="button"
-              disabled={busy || readOnly || !shown.length}
+              disabled={
+                busy ||
+                readOnly ||
+                !shown.some((p) => canTogglePermission(p.code))
+              }
               onClick={() =>
                 setSelected((old) =>
-                  old.filter((code) => !shown.some((p) => p.code === code)),
+                  old.filter(
+                    (code) =>
+                      !shown.some(
+                        (p) => p.code === code && canTogglePermission(p.code),
+                      ),
+                  ),
                 )
               }
             >
@@ -374,11 +489,61 @@ export default function AdminAccess({
         </div>
 
         <section className="admin-perm-groups">
+          {legacyCodes.length > 0 && (
+            <section className="admin-perm-group">
+              <header className="admin-perm-group__head">
+                <div className="admin-perm-group__toggle">
+                  <h3>Quyền gộp tương thích cũ</h3>
+                  <span className="admin-perm-group__count tabular-nums">
+                    {legacyCodes.filter((code) => selected.includes(code)).length}/{legacyCodes.length} đang gắn
+                  </span>
+                </div>
+              </header>
+              <div className="admin-perm-grid">
+                {legacyCodes.map((code) => {
+                  const checked = selected.includes(code)
+                  const outOfScope = !canTogglePermission(code)
+                  return (
+                    <label
+                      className={`admin-perm-item${checked ? ' is-checked' : ''}${outOfScope ? ' is-unavailable' : ''}`}
+                      key={code}
+                    >
+                      <input
+                        type="checkbox"
+                        disabled={busy || readOnly || outOfScope}
+                        checked={checked}
+                        onChange={(e) =>
+                          setSelected((old) =>
+                            e.target.checked
+                              ? [...old, code]
+                              : old.filter((item) => item !== code),
+                          )
+                        }
+                      />
+                      <div className="admin-perm-item__body">
+                        <div className="admin-perm-item__title">
+                          <b>{LEGACY_PERMISSION_LABELS[code]}</b>
+                          <span className="admin-badge admin-badge--muted">
+                            Tương thích cũ
+                          </span>
+                        </div>
+                        <small>
+                          Bỏ chọn để gỡ quyền gộp cũ khỏi vai trò và chuyển sang dùng các quyền chi tiết bên dưới.
+                        </small>
+                      </div>
+                    </label>
+                  )
+                })}
+              </div>
+            </section>
+          )}
           {groups
             .filter((g) => shown.some((p) => p.group === g))
             .map((g) => {
               const items = shown.filter((p) => p.group === g)
-              const availableItems = items.filter((p) => p.available !== false)
+              const availableItems = items.filter(
+                (p) => p.available !== false && canTogglePermission(p.code),
+              )
               const allSelected =
                 availableItems.length > 0 &&
                 availableItems.every((p) => selected.includes(p.code))
@@ -413,14 +578,15 @@ export default function AdminAccess({
                       {items.map((p) => {
                         const checked = selected.includes(p.code)
                         const unavailable = p.available === false
+                        const outOfScope = !readOnly && !unavailable && !canTogglePermission(p.code)
                         return (
                           <label
-                            className={`admin-perm-item${checked ? ' is-checked' : ''}${unavailable ? ' is-unavailable' : ''}`}
+                            className={`admin-perm-item${checked ? ' is-checked' : ''}${unavailable || outOfScope ? ' is-unavailable' : ''}`}
                             key={p.code}
                           >
                             <input
                               type="checkbox"
-                              disabled={busy || unavailable || readOnly}
+                              disabled={busy || unavailable || readOnly || outOfScope}
                               checked={checked}
                               onChange={(e) =>
                                 setSelected((old) =>
@@ -436,6 +602,11 @@ export default function AdminAccess({
                                 {unavailable && (
                                   <span className="admin-badge admin-badge--muted">
                                     Chưa triển khai
+                                  </span>
+                                )}
+                                {outOfScope && (
+                                  <span className="admin-badge admin-badge--muted">
+                                    Ngoài phạm vi quyền
                                   </span>
                                 )}
                               </div>
@@ -514,10 +685,7 @@ export default function AdminAccess({
               <button
                 type="button"
                 className="admin-danger"
-                onClick={() => {
-                  setConfirmLeave(false)
-                  setConfig(null)
-                }}
+                onClick={closeConfig}
               >
                 Bỏ thay đổi
               </button>
@@ -542,7 +710,7 @@ export default function AdminAccess({
         <button
           type="button"
           className={tab === 'users' ? 'is-active' : ''}
-          disabled={!hasPermission(currentUser, 'USER_VIEW')}
+          disabled={!hasPermission(currentUser, 'USER_VIEW', 'USER_ROLE_ASSIGN', 'USER_BAN')}
           aria-pressed={tab === 'users'}
           onClick={() => setTab('users')}
         >
@@ -557,7 +725,7 @@ export default function AdminAccess({
           <div className="admin-access-stats" aria-label="Tổng quan vai trò">
             <div className="admin-access-stat">
               <span>Tổng vai trò</span>
-              <strong className="tabular-nums">{data.totalElements}</strong>
+              <strong className="tabular-nums">{data.allCount ?? data.totalElements}</strong>
             </div>
             <div className="admin-access-stat">
               <span>Đang hoạt động</span>
@@ -585,7 +753,10 @@ export default function AdminAccess({
             <select
               aria-label="Trạng thái vai trò"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(0)
+              }}
             >
               <option value="all">Tất cả trạng thái</option>
               <option value="active">Đang hoạt động</option>

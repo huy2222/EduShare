@@ -1,11 +1,20 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminLayout from './AdminLayout'
 import { getCurrentUser } from '../services/authApi'
 import * as api from '../services/adminApi'
+import * as accessApi from '../services/accessApi'
 
 vi.mock('../services/authApi', () => ({ getCurrentUser: vi.fn() }))
+vi.mock('../services/accessApi', () => ({
+  listManagedRoles: vi.fn(),
+  listManagedPermissions: vi.fn(),
+  getManagedRole: vi.fn(),
+  saveManagedRole: vi.fn(),
+  configureManagedRole: vi.fn(),
+  deleteManagedRole: vi.fn(),
+}))
 vi.mock('../services/adminApi', () => ({
   getOverview: vi.fn(),
   getRoles: vi.fn(),
@@ -594,5 +603,118 @@ describe('Admin workspace', () => {
     open('/admin/reports')
     expect(await screen.findByRole('heading', { name: 'Báo cáo vi phạm' })).toBeInTheDocument()
     await waitFor(() => expect(api.getAdminReports).toHaveBeenCalled())
+  })
+
+  it('opens Majors directly for MAJOR_VIEW-only users without calling faculties table', async () => {
+    getCurrentUser.mockResolvedValue({
+      result: { id: 'major-only', fullName: 'Major Staff', roles: [], permissions: ['MAJOR_VIEW'] },
+    })
+    api.getCatalog.mockResolvedValue(
+      pageResponse([{ id: 'm1', code: 'SE', name: 'Kỹ thuật phần mềm', facultyName: 'Khoa CNTT' }]),
+    )
+
+    open('/admin/faculties')
+    expect(await screen.findByText('Kỹ thuật phần mềm')).toBeInTheDocument()
+    expect(api.getCatalog).toHaveBeenCalledWith('majors', expect.anything())
+    expect(api.getCatalog).not.toHaveBeenCalledWith('faculties', expect.anything())
+    expect(screen.getByRole('button', { name: 'Khoa' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ngành' })).not.toBeDisabled()
+  })
+
+  it('hides Xem ngành and disables Ngành tab for FACULTY_VIEW-only users', async () => {
+    getCurrentUser.mockResolvedValue({
+      result: { id: 'faculty-only', fullName: 'Faculty Staff', roles: [], permissions: ['FACULTY_VIEW'] },
+    })
+    api.getCatalog.mockResolvedValue(
+      pageResponse([{ id: 'f1', code: 'IT', name: 'Công nghệ thông tin', majorCount: 2 }]),
+    )
+
+    open('/admin/faculties')
+    expect(await screen.findByText('Công nghệ thông tin')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xem ngành' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ngành' })).toBeDisabled()
+  })
+
+  it('hides users link on overview when user only has OVERVIEW_VIEW and allows USER_BAN into /admin/users', async () => {
+    getCurrentUser.mockResolvedValue({
+      result: { id: 'overview-only', fullName: 'Viewer', roles: [], permissions: ['OVERVIEW_VIEW'] },
+    })
+    api.getOverview.mockResolvedValue({
+      result: { users: 5, activeUsers: 4, lockedUsers: 1, faculties: 2, subjects: 3, documents: 10 },
+    })
+
+    const { unmount } = open('/admin')
+    expect(await screen.findByText('Trạng thái tài khoản')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Xem danh sách người dùng/ })).not.toBeInTheDocument()
+    unmount()
+
+    getCurrentUser.mockResolvedValue({
+      result: { id: 'banner', fullName: 'Ban Staff', roles: [], permissions: ['USER_BAN'] },
+    })
+    api.getRoles.mockResolvedValue({ result: ['USER'] })
+    api.getUsers.mockResolvedValue({ result: { content: [], totalElements: 0 } })
+
+    open('/admin/users')
+    expect(await screen.findByRole('heading', { name: 'Quản lý người dùng' })).toBeInTheDocument()
+  })
+
+  it('pushes role config URL under /admin/access/:id so browser Back returns to role list instead of overview', async () => {
+    accessApi.listManagedRoles.mockResolvedValue({
+      result: {
+        items: [
+          {
+            id: 'r1',
+            code: 'MODERATOR',
+            displayName: 'Kiểm duyệt viên',
+            active: true,
+            userCount: 2,
+            permissionCount: 3,
+          },
+        ],
+        totalElements: 1,
+        activeCount: 1,
+        allCount: 1,
+      },
+    })
+    accessApi.listManagedPermissions.mockResolvedValue({
+      result: [{ code: 'POST_APPROVE', name: 'Phê duyệt bài viết', group: 'Bài viết', available: true }],
+    })
+    accessApi.getManagedRole.mockResolvedValue({
+      result: {
+        id: 'r1',
+        code: 'MODERATOR',
+        displayName: 'Kiểm duyệt viên',
+        active: true,
+        permissions: ['POST_APPROVE'],
+      },
+    })
+
+    let nav
+    function NavCapture() {
+      nav = useNavigate()
+      return null
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/admin', '/admin/access']} initialIndex={1}>
+        <NavCapture />
+        <Routes>
+          <Route path="/admin/:section?" element={<AdminLayout />} />
+          <Route path="/admin/:section/:documentId/:action?" element={<AdminLayout />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Điều chỉnh quyền' }))
+    expect(await screen.findByRole('heading', { name: /Cấu hình quyền: Kiểm duyệt viên/ })).toBeInTheDocument()
+
+    // Simulate browser Back button
+    await act(async () => {
+      nav(-1)
+    })
+
+    expect(await screen.findByRole('button', { name: 'Điều chỉnh quyền' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Cấu hình quyền:/ })).not.toBeInTheDocument()
+    expect(api.getOverview).not.toHaveBeenCalled()
   })
 })

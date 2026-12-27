@@ -1,9 +1,28 @@
 import { useState } from "react";
 import Catalog from "../components/AdminCatalog";
+import { catalogPermissions, hasPermission } from "../services/adminAccess";
 
 export default function AdminAcademicPage({ currentUser }) {
-  const [tab, setTab] = useState("faculties");
+  const canViewFaculties = hasPermission(
+    currentUser,
+    "CATALOG_VIEW",
+    "CATALOG_MANAGE",
+    ...catalogPermissions("FACULTY"),
+  );
+  const canViewMajors = hasPermission(
+    currentUser,
+    "CATALOG_VIEW",
+    "CATALOG_MANAGE",
+    ...catalogPermissions("MAJOR"),
+  );
+  const [tab, setTab] = useState(() => (canViewFaculties ? "faculties" : "majors"));
   const [selectedFaculty, setSelectedFaculty] = useState("");
+  const activeTab =
+    tab === "faculties" && !canViewFaculties && canViewMajors
+      ? "majors"
+      : tab === "majors" && !canViewMajors && canViewFaculties
+        ? "faculties"
+        : tab;
   return (
     <>
       <div
@@ -12,13 +31,15 @@ export default function AdminAcademicPage({ currentUser }) {
         aria-label="Danh mục đào tạo"
       >
         <button
-          aria-pressed={tab === "faculties"}
+          aria-pressed={activeTab === "faculties"}
+          disabled={!canViewFaculties}
           onClick={() => setTab("faculties")}
         >
           Khoa
         </button>
         <button
-          aria-pressed={tab === "majors"}
+          aria-pressed={activeTab === "majors"}
+          disabled={!canViewMajors}
           onClick={() => {
             setSelectedFaculty("");
             setTab("majors");
@@ -28,14 +49,18 @@ export default function AdminAcademicPage({ currentUser }) {
         </button>
       </div>
       <Catalog
-        key={tab}
+        key={activeTab}
         currentUser={currentUser}
-        type={tab}
+        type={activeTab}
         initialFacultyId={selectedFaculty}
-        onViewMajors={(id) => {
-          setSelectedFaculty(id);
-          setTab("majors");
-        }}
+        onViewMajors={
+          canViewMajors
+            ? (id) => {
+                setSelectedFaculty(id);
+                setTab("majors");
+              }
+            : undefined
+        }
       />
     </>
   );

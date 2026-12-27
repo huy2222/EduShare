@@ -166,4 +166,117 @@ class ManagedRoleServiceTest {
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("tự ngừng kích hoạt");
     }
+
+    @Test
+    void doesNotRestoreRemovedDefaultUserPermissionsOnRestart() {
+        Role normal = role("USER");
+        service.configure(normal.getId(), Set.of("DOCUMENT_VIEW", "PROFILE_VIEW_OWN"));
+        initializer.run(null);
+        assertThat(service.detail(normal.getId()).permissions())
+                .containsExactlyInAnyOrder("DOCUMENT_VIEW", "PROFILE_VIEW_OWN")
+                .doesNotContain("DOCUMENT_UPLOAD", "POST_CREATE");
+    }
+
+    @Test
+    void filtersManagedRolesByActiveStatusOnServerAndRetainsOutsideCatalogPermissions() {
+        Role active = role("SERVER_ACTIVE");
+        Role inactive = role("SERVER_INACTIVE");
+        inactive.setActive(false);
+        Permission outside = permissions.saveAndFlush(Permission.builder().name("CUSTOM_EXTERNAL").description("External").build());
+        active.getPermissions().add(outside);
+        roles.saveAndFlush(active);
+        roles.saveAndFlush(inactive);
+
+        var onlyActive = service.search("SERVER_", true, 0);
+        assertThat(onlyActive.items()).extracting(ManagedRoleRow::code).containsExactly("SERVER_ACTIVE");
+        assertThat(onlyActive.totalElements()).isEqualTo(1);
+        assertThat(onlyActive.allCount()).isEqualTo(2);
+        assertThat(onlyActive.activeCount()).isEqualTo(1);
+
+        var onlyInactive = service.search("SERVER_", false, 0);
+        assertThat(onlyInactive.items()).extracting(ManagedRoleRow::code).containsExactly("SERVER_INACTIVE");
+        assertThat(onlyInactive.totalElements()).isEqualTo(1);
+        assertThat(onlyInactive.allCount()).isEqualTo(2);
+
+        service.configure(active.getId(), Set.of("USER_VIEW"));
+        assertThat(service.detail(active.getId()).permissions()).containsExactlyInAnyOrder("USER_VIEW", "CUSTOM_EXTERNAL");
+    }
+
+    @Test @WithMockUser(username = "perm-delegate@example.com", authorities = {"PERMISSION_MANAGE", "ACCESS_ROLE_UPDATE", "ACCESS_ROLE_DELETE"})
+    void nonAdminCannotEscalateOrTamperWithRolesBeyondOwnPermissions() {
+        Permission docApprove = permissions.findAllByNameIn(Set.of("DOCUMENT_APPROVE")).getFirst();
+        Permission permManage = permissions.findAllByNameIn(Set.of("PERMISSION_MANAGE")).getFirst();
+        Role higher = roles.saveAndFlush(Role.builder()
+                .name("HIGHER_MOD")
+                .permissions(new HashSet<>(Set.of(docApprove)))
+                .build());
+        Role own = roles.saveAndFlush(Role.builder()
+                .name("DELEGATE_ONLY")
+                .permissions(new HashSet<>(Set.of(permManage)))
+                .build());
+
+        assertThatThrownBy(() -> service.configure(own.getId(), Set.of("PERMISSION_MANAGE", "DOCUMENT_APPROVE")))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("không sở hữu");
+        assertThatThrownBy(() -> service.configure(higher.getId(), Set.of()))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("vượt quá phạm vi");
+        assertThatThrownBy(() -> service.save(higher.getId(), new ManagedRoleRequest("HIGHER_MOD", "Sửa", "", false)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("vượt quá");
+        assertThatThrownBy(() -> service.delete(higher.getId()))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("vượt quá");
+    }
+
+    @Test @WithMockUser(username = "assign-delegate@example.com", authorities = {"USER_ROLE_ASSIGN"})
+    void userRoleAssignCanListUsersButCannotAssignOrRemoveHigherPrivilegeRoles() {
+        Role normal = role("USER");
+        Permission permManage = permissions.findAllByNameIn(Set.of("PERMISSION_MANAGE")).getFirst();
+        Role elevated = roles.saveAndFlush(Role.builder()
+                .name("ACCESS_BOSS")
+                .permissions(new HashSet<>(Set.of(permManage)))
+                .build());
+        User target = user("student-target@example.com", normal);
+        User boss = user("boss-target@example.com", elevated);
+
+        assertThat(admin.users("student-target", "", null, 0).getTotalElements()).isEqualTo(1);
+        assertThat(admin.roleOptions()).isNotEmpty();
+        assertThatThrownBy(() -> admin.updateUser(target.getId(), new UserAccessRequest(Set.of("USER", "ACCESS_BOSS"), UserStatus.ACTIVE)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("vượt quá phạm vi");
+        assertThatThrownBy(() -> admin.updateUser(boss.getId(), new UserAccessRequest(Set.of("USER"), UserStatus.ACTIVE)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("vượt quá phạm vi");
+    }
+
+    @Test @WithMockUser(username = "ban-delegate@example.com", authorities = {"USER_BAN"})
+    void userBanCanListUsersAndBanOrdinaryUserButNotHigherAccessManager() {
+        Role normal = role("USER");
+        Permission permManage = permissions.findAllByNameIn(Set.of("PERMISSION_MANAGE")).getFirst();
+        Role elevated = roles.saveAndFlush(Role.builder()
+                .name("ACCESS_MANAGER")
+                .permissions(new HashSet<>(Set.of(permManage)))
+                .build());
+        User ordinary = user("ordinary@example.com", normal);
+        User manager = user("manager@example.com", elevated);
+
+        assertThat(admin.users("ordinary", "", null, 0).getTotalElements()).isEqualTo(1);
+        assertThat(admin.updateUser(ordinary.getId(), new UserAccessRequest(Set.of("USER"), UserStatus.BANNED)).getStatus())
+                .isEqualTo(UserStatus.BANNED);
+        assertThatThrownBy(() -> admin.updateUser(manager.getId(), new UserAccessRequest(Set.of("ACCESS_MANAGER"), UserStatus.BANNED)))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("phân quyền cao hơn");
+    }
+
+    @Test @WithMockUser(authorities = {"QUIZ_HIDE", "MAJOR_VIEW"})
+    void enforcesTargetSpecificReportRestoreAndAllowsFilterOptionsForMajorView() {
+        assertThat(authorization.canRestoreReportTarget(org.example.edushare.feature.report.entity.ReportTargetType.QUIZ)).isTrue();
+        assertThat(authorization.canRestoreReportTarget(org.example.edushare.feature.report.entity.ReportTargetType.DOCUMENT)).isFalse();
+        assertThat(authorization.canRestoreReportTarget(org.example.edushare.feature.report.entity.ReportTargetType.POST)).isFalse();
+        assertThat(authorization.canRestoreReportTarget(org.example.edushare.feature.report.entity.ReportTargetType.COMMENT)).isFalse();
+
+        assertThat(authorization.catalog("faculties", true)).isTrue();
+        assertThat(authorization.catalog("faculties", false)).isFalse();
+    }
 }

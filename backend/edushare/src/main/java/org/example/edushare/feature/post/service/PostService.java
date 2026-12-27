@@ -534,9 +534,15 @@ public class PostService {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User viewer = optionalCurrentUser(authentication);
         boolean moderator = viewer != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN")
-                        || authority.getAuthority().equals("POST_APPROVE")
-                        || authority.getAuthority().equals("APPROVE_POST"));
+                .anyMatch(authority -> Set.of(
+                        "ROLE_ADMIN",
+                        "POST_APPROVE",
+                        "POST_REJECT",
+                        "APPROVE_POST",
+                        "POST_HIDE",
+                        "REPORT_VIEW",
+                        "REPORT_REVIEW",
+                        "REPORT_RESOLVE").contains(authority.getAuthority()));
         boolean owner = viewer != null && upload.getOwner().getId().equals(viewer.getId());
         if (!owner && !moderator && !isImageVisibleInFeed(upload, viewer)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);

@@ -29,7 +29,7 @@ public class ManagedPermissionInitializer implements ApplicationRunner {
             "QUIZ_HIDE"
     );
 
-    private static final Set<String> DEFAULT_USER_PERMISSIONS = Set.of(
+    public static final Set<String> DEFAULT_USER_PERMISSIONS = Set.of(
             "DOCUMENT_VIEW",
             "DOCUMENT_UPLOAD",
             "DOCUMENT_DOWNLOAD",
@@ -57,7 +57,7 @@ public class ManagedPermissionInitializer implements ApplicationRunner {
             if (existing.isEmpty() && DEFAULT_MODERATOR_PERMISSIONS.contains(item.code())) {
                 roles.findByName("MODERATOR").ifPresent(role -> role.getPermissions().add(permission));
             }
-            if (DEFAULT_USER_PERMISSIONS.contains(item.code())) {
+            if (existing.isEmpty() && DEFAULT_USER_PERMISSIONS.contains(item.code())) {
                 roles.findByName("USER").ifPresent(role -> role.getPermissions().add(permission));
             }
         }

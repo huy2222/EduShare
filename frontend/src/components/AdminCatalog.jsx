@@ -391,7 +391,7 @@ export default function Catalog({
                     </td>
                     <td>
                       <div className="admin-row-actions">
-                        {!hasFaculty && (
+                        {!hasFaculty && onViewMajors && (
                           <button onClick={() => onViewMajors(row.id)}>
                             Xem ngành
                           </button>

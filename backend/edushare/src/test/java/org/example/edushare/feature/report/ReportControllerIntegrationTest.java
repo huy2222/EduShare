@@ -380,6 +380,24 @@ class ReportControllerIntegrationTest {
                         .param("parentId", parent.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.total").value(0));
+
+        // Cross-target restore bypass check: QUIZ_HIDE must NOT restore a hidden DOCUMENT, DOCUMENT_HIDE can
+        mvc.perform(post("/api/v1/admin/reports/" + docReport1 + "/restore-target")
+                        .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("QUIZ_HIDE")))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Thử khôi phục trái quyền\"}"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/v1/admin/reports/" + docReport1 + "/restore-target")
+                        .with(user(moderator.getEmail()).authorities(new SimpleGrantedAuthority("DOCUMENT_HIDE")))
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Đã xác minh lại tài liệu hợp lệ\"}"))
+                .andExpect(status().isOk());
+
+        assertThat(documents.findById(publishedDoc.getId()).orElseThrow().getStatus())
+                .isEqualTo(DocumentStatus.PUBLISHED);
     }
 
     private String createViaApi(User actor, String targetType, String targetId, String reason, String description)

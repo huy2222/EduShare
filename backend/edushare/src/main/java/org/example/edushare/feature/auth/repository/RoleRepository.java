@@ -13,12 +13,19 @@ public interface RoleRepository extends JpaRepository<Role, String> {
             + "r.id, r.name, r.displayName, r.description, r.active, "
             + "(select count(u) from User u join u.roles ur where ur.id = r.id), "
             + "(select count(p) from Role rr join rr.permissions p where rr.id = r.id)) "
-            + "from Role r where lower(r.name) like :search or lower(r.displayName) like :search order by r.name")
+            + "from Role r where (:active is null or r.active = :active) "
+            + "and (lower(r.name) like :search or lower(coalesce(r.displayName, '')) like :search) order by r.name")
     org.springframework.data.domain.Page<org.example.edushare.feature.admin.dto.ManagedRoleRow> searchManaged(
-            @org.springframework.data.repository.query.Param("search") String search, org.springframework.data.domain.Pageable pageable);
+            @org.springframework.data.repository.query.Param("search") String search,
+            @org.springframework.data.repository.query.Param("active") Boolean active,
+            org.springframework.data.domain.Pageable pageable);
 
     @org.springframework.data.jpa.repository.Query("select count(r) from Role r "
-            + "where r.active = true and (lower(r.name) like :search or lower(r.displayName) like :search)")
+            + "where lower(r.name) like :search or lower(coalesce(r.displayName, '')) like :search")
+    long countManaged(@org.springframework.data.repository.query.Param("search") String search);
+
+    @org.springframework.data.jpa.repository.Query("select count(r) from Role r "
+            + "where r.active = true and (lower(r.name) like :search or lower(coalesce(r.displayName, '')) like :search)")
     long countManagedActive(@org.springframework.data.repository.query.Param("search") String search);
 
     @org.springframework.data.jpa.repository.Query("select r.name from Role r where r.active = true order by r.name")

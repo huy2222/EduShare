@@ -7,7 +7,7 @@ import {
   Pagination,
   formatAdminNumber,
 } from '../components/AdminUi'
-import { hasPermission, sectionPermissions } from '../services/adminAccess'
+import { canRestoreReportTarget, hasPermission, sectionPermissions } from '../services/adminAccess'
 import {
   getAdminReport,
   getAdminReportPreview,
@@ -177,14 +177,6 @@ function getTargetLinks(detail, currentUser) {
 export default function AdminReportsPage({ currentUser, initialReportId = null }) {
   const canReview = hasPermission(currentUser, 'REPORT_REVIEW', 'REPORT_RESOLVE')
   const canResolve = hasPermission(currentUser, 'REPORT_RESOLVE')
-  const canRestoreTarget = hasPermission(
-    currentUser,
-    'REPORT_RESOLVE',
-    'DOCUMENT_HIDE',
-    'POST_HIDE',
-    'QUIZ_HIDE',
-    'COMMENT_MODERATE',
-  )
 
   const [reports, setReports] = useState([])
   const [stats, setStats] = useState(null)
@@ -998,7 +990,7 @@ export default function AdminReportsPage({ currentUser, initialReportId = null }
                     <div><dt>Ghi chú xử lý</dt><dd>{detail.resolutionNote || '—'}</dd></div>
                   </dl>
                 )}
-                {!isOpenReport && canRestoreTarget && detail.targetStatus === 'HIDDEN' && (
+                {!isOpenReport && canRestoreReportTarget(currentUser, detail.targetType) && detail.targetStatus === 'HIDDEN' && (
                   <div className="admin-report-restore-box">
                     <button
                       type="button"

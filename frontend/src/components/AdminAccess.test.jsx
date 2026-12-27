@@ -258,11 +258,11 @@ it('filters role cards by active status and confirms unsaved leave in a modal', 
   expect(screen.getByText('Cựu kiểm duyệt')).toBeInTheDocument()
 
   fireEvent.change(screen.getByLabelText('Trạng thái vai trò'), { target: { value: 'inactive' } })
+  expect(await screen.findByText('Cựu kiểm duyệt')).toBeInTheDocument()
   expect(screen.queryByText('Trợ giảng')).not.toBeInTheDocument()
-  expect(screen.getByText('Cựu kiểm duyệt')).toBeInTheDocument()
 
   fireEvent.change(screen.getByLabelText('Trạng thái vai trò'), { target: { value: 'all' } })
-  fireEvent.click(screen.getAllByRole('button', { name: 'Điều chỉnh quyền' })[0])
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Điều chỉnh quyền' }))[0])
   fireEvent.click(await screen.findByRole('checkbox', { name: /Xem người dùng/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Danh sách vai trò' }))
   expect(await screen.findByRole('dialog', { name: 'Rời khỏi cấu hình quyền?' })).toBeInTheDocument()
@@ -272,10 +272,84 @@ it('filters role cards by active status and confirms unsaved leave in a modal', 
 
 it('displays backend activeCount when provided for multi-page accuracy', async () => {
   api.listManagedRoles.mockResolvedValue({
-    result: { items: [role], totalElements: 12, activeCount: 9 },
+    result: { items: [role], totalElements: 12, activeCount: 9, allCount: 12 },
   })
   render(<AdminAccess renderUsers={() => null} />)
   expect(await screen.findByText('Trợ giảng')).toBeInTheDocument()
   expect(screen.getByText('9')).toBeInTheDocument()
   expect(screen.getByText('12')).toBeInTheDocument()
+})
+
+it('queries backend with active filter and enables user tab for USER_BAN', async () => {
+  render(
+    <AdminAccess
+      currentUser={{ roles: [], permissions: ['ACCESS_ROLE_VIEW', 'USER_BAN'] }}
+      renderUsers={() => <p>Tab người dùng</p>}
+    />,
+  )
+  expect(await screen.findByText('Trợ giảng')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Phân quyền người dùng' })).not.toBeDisabled()
+
+  fireEvent.change(screen.getByLabelText('Trạng thái vai trò'), { target: { value: 'inactive' } })
+  await waitFor(() =>
+    expect(api.listManagedRoles).toHaveBeenCalledWith('', 0, false),
+  )
+})
+
+it('locks out-of-scope permissions for non-ADMIN delegate and exposes removable legacy grants', async () => {
+  api.getManagedRole.mockResolvedValue({
+    result: { ...role, permissions: ['USER_VIEW', 'APPROVE_DOCUMENT'] },
+  })
+  api.configureManagedRole.mockImplementation((id, selected) =>
+    Promise.resolve({ result: { ...role, permissions: selected } }),
+  )
+  render(
+    <AdminAccess
+      currentUser={{ roles: [], permissions: ['PERMISSION_MANAGE', 'USER_VIEW', 'APPROVE_DOCUMENT'] }}
+      renderUsers={() => null}
+    />,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Điều chỉnh quyền' }))
+  expect(await screen.findByRole('checkbox', { name: /Xem người dùng/ })).not.toBeDisabled()
+  expect(screen.getByRole('checkbox', { name: /Khoá tài khoản/ })).toBeDisabled()
+  const legacyCheckbox = screen.getByRole('checkbox', { name: /Kiểm duyệt tài liệu \(quyền gộp cũ\)/ })
+  expect(legacyCheckbox).toBeChecked()
+  fireEvent.click(legacyCheckbox)
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+  await waitFor(() =>
+    expect(api.configureManagedRole).toHaveBeenCalledWith('r1', ['USER_VIEW']),
+  )
+})
+
+it('syncs role config with URL route props so browser back returns to the role list', async () => {
+  const onSelectRole = vi.fn()
+  const { rerender } = render(
+    <AdminAccess
+      selectedRoleId={null}
+      onSelectRole={onSelectRole}
+      renderUsers={() => null}
+    />,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Điều chỉnh quyền' }))
+  expect(onSelectRole).toHaveBeenCalledWith('r1')
+
+  rerender(
+    <AdminAccess
+      selectedRoleId="r1"
+      onSelectRole={onSelectRole}
+      renderUsers={() => null}
+    />,
+  )
+  expect(await screen.findByRole('heading', { name: /Cấu hình quyền: Trợ giảng/ })).toBeInTheDocument()
+
+  // Simulate browser Back returning to /admin/access (selectedRoleId becomes null)
+  rerender(
+    <AdminAccess
+      selectedRoleId={null}
+      onSelectRole={onSelectRole}
+      renderUsers={() => null}
+    />,
+  )
+  expect(await screen.findByRole('button', { name: 'Điều chỉnh quyền' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /Cấu hình quyền:/ })).not.toBeInTheDocument()
 })

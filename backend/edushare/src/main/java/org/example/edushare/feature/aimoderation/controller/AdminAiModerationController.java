@@ -38,7 +38,7 @@ public class AdminAiModerationController {
     }
 
     @GetMapping("/documents/{id}/ai-moderation")
-    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE')")
+    @PreAuthorize("@adminAuthorization.has('DOCUMENT_APPROVE', 'DOCUMENT_REJECT', 'APPROVE_DOCUMENT', 'DOCUMENT_HIDE', 'DOCUMENT_DELETE_ANY')")
     public ApiResponse<ModerationReportResponse> document(@PathVariable String id) {
         return ApiResponse.<ModerationReportResponse>builder().result(service.document(id)).build();
     }

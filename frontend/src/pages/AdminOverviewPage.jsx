@@ -134,9 +134,11 @@ export default function AdminOverviewPage({ visibleSections = [] }) {
               <b>{formatAdminNumber(lockedUsers)}</b>
             </p>
           </div>
-          <Link className="admin-text-link" to="/admin/users">
-            Xem danh sách người dùng →
-          </Link>
+          {(!visibleSections.length || visibleSections.includes("users")) && (
+            <Link className="admin-text-link" to="/admin/users">
+              Xem danh sách người dùng →
+            </Link>
+          )}
         </section>
         <section className="admin-panel">
           <h2>Phân hệ quản lý</h2>
