@@ -30,6 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -79,17 +80,18 @@ class AuthenticationServiceProviderTest {
 
     @Test
     void localRegistrationCreatesLocalProviderAndKeepsOtpFlow() {
+        String rawPassword = "Reg1!" + UUID.randomUUID();
         RegisterRequest request = RegisterRequest.builder()
                 .email(" Student@Example.com ")
                 .fullName("Student Name")
-                .password("Password123")
+                .password(rawPassword)
                 .build();
         User user = User.builder().status(UserStatus.PENDING_VERIFICATION).build();
         Role role = Role.builder().id("role-1").name("USER").permissions(new HashSet<>()).build();
         RegisterResponse mappedResponse = RegisterResponse.builder().id("user-1").build();
         when(userRepository.existsByEmail("student@example.com")).thenReturn(false);
         when(userMapper.toUser(request)).thenReturn(user);
-        when(passwordEncoder.encode("Password123")).thenReturn("bcrypt");
+        when(passwordEncoder.encode(rawPassword)).thenReturn("bcrypt");
         when(defaultRoleService.getUserRole()).thenReturn(role);
         when(userRepository.saveAndFlush(user)).thenAnswer(invocation -> {
             user.setId("user-1");
@@ -157,6 +159,8 @@ class AuthenticationServiceProviderTest {
     void changePasswordUpdatesHashAndRevokesAllRefreshTokens() {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("student@example.com", null, List.of()));
+        String currentPassword = "Old1!" + UUID.randomUUID();
+        String nextPassword = "New2@" + UUID.randomUUID();
         User user = User.builder()
                 .id("user-1")
                 .email("student@example.com")
@@ -164,11 +168,11 @@ class AuthenticationServiceProviderTest {
                 .status(UserStatus.ACTIVE)
                 .build();
         when(userRepository.findByEmailForUpdate("student@example.com")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("OldPass1!", "old-hash")).thenReturn(true);
-        when(passwordEncoder.matches("NewPass2@", "old-hash")).thenReturn(false);
-        when(passwordEncoder.encode("NewPass2@")).thenReturn("new-hash");
+        when(passwordEncoder.matches(currentPassword, "old-hash")).thenReturn(true);
+        when(passwordEncoder.matches(nextPassword, "old-hash")).thenReturn(false);
+        when(passwordEncoder.encode(nextPassword)).thenReturn("new-hash");
 
-        service.changePassword(new ChangePasswordRequest("OldPass1!", "NewPass2@"));
+        service.changePassword(new ChangePasswordRequest(currentPassword, nextPassword));
 
         assertThat(user.getPassword()).isEqualTo("new-hash");
         verify(userRepository).saveAndFlush(user);
