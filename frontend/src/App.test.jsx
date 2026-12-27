@@ -212,6 +212,7 @@ describe('App authentication navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mở trình đơn tài khoản' }))
     const popover = document.getElementById('home-profile-popover')
     expect(within(popover).getByRole('link', { name: 'Hồ sơ cá nhân' })).toHaveAttribute('href', '/profile')
+    expect(within(popover).getByRole('link', { name: 'Đổi mật khẩu' })).toHaveAttribute('href', '/change-password')
     expect(within(popover).getByRole('link', { name: 'Thư viện cá nhân' })).toHaveAttribute('href', '/my-documents')
     expect(within(popover).getByRole('link', { name: 'Quiz của tôi' })).toHaveAttribute('href', '/my-quizzes')
     expect(within(popover).queryByRole('link', { name: 'Phiên đăng nhập' })).not.toBeInTheDocument()

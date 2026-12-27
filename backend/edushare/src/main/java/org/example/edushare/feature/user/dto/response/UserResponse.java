@@ -23,5 +23,6 @@ public class UserResponse {
     Set<String> roles;
     List<String> roleDisplayNames;
     Set<String> permissions;
+    Boolean hasLocalPassword;
 }
 

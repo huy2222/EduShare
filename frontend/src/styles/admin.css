@@ -235,6 +235,86 @@
   font-size: 12px;
   margin-top: 2px;
 }
+.admin-topbar-account {
+  position: relative;
+}
+.admin-topbar-account__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--utex-duration-fast) var(--utex-ease),
+    border-color var(--utex-duration-fast) var(--utex-ease);
+}
+.admin-topbar-account__trigger:hover,
+.admin-topbar-account.is-open .admin-topbar-account__trigger {
+  background: var(--ed-surface-subtle);
+  border-color: var(--utex-border);
+}
+.admin-topbar-account__info {
+  min-width: 0;
+  max-width: 180px;
+}
+.admin-topbar-account__chevron {
+  color: var(--utex-ink-muted);
+  flex-shrink: 0;
+  transition: transform var(--utex-duration-fast) var(--utex-ease);
+}
+.admin-topbar-account.is-open .admin-topbar-account__chevron {
+  transform: rotate(180deg);
+}
+.admin-topbar-account__popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--utex-border);
+  background: var(--utex-surface);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 12%);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 40;
+}
+.admin-topbar-account.is-open .admin-topbar-account__popover {
+  display: flex;
+}
+.admin-topbar-account__popover a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--utex-radius-sm);
+  color: var(--ed-ink-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.admin-topbar-account__popover a svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.admin-topbar-account__popover a:hover,
+.admin-topbar-account__popover a:focus-visible {
+  background: var(--ed-surface-hover);
+  color: var(--ed-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-topbar-account__trigger,
+  .admin-topbar-account__chevron {
+    transition: none;
+  }
+}
 .admin-avatar {
   height: 34px;
   width: 34px;

@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.exception.ErrorCode;
+import org.example.edushare.feature.auth.dto.request.ChangePasswordRequest;
 import org.example.edushare.feature.auth.dto.request.IntrospectRequest;
 import org.example.edushare.feature.auth.dto.request.LoginRequest;
 import org.example.edushare.feature.auth.dto.request.RegisterRequest;
@@ -21,9 +22,15 @@ import org.example.edushare.feature.user.entity.UserStatus;
 import org.example.edushare.feature.user.mapper.UserMapper;
 import org.example.edushare.feature.user.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.text.ParseException;
 import java.util.HashSet;
@@ -41,6 +48,7 @@ public class AuthenticationService {
     private final UserAuthProviderRepository userAuthProviderRepository;
     private final EmailVerificationService emailVerificationService;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
@@ -99,6 +107,42 @@ public class AuthenticationService {
                 .authenticated(true)
                 .user(userMapper.toAuthenticationUser(user))
                 .build();
+    }
+
+    @Transactional
+    public void changePassword(ChangePasswordRequest request) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+
+        String email = authentication.getName().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmailForUpdate(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        validateUserCanLogin(user);
+
+        if (!StringUtils.hasText(user.getPassword())) {
+            throw new AppException(ErrorCode.LOCAL_CREDENTIALS_REQUIRED);
+        }
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu hiện tại không chính xác.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        }
+        String newPassword = request.newPassword();
+        boolean hasUppercase = newPassword.chars().anyMatch(Character::isUpperCase);
+        boolean hasDigit = newPassword.chars().anyMatch(Character::isDigit);
+        boolean hasSpecial = newPassword.chars().anyMatch(ch -> !Character.isLetterOrDigit(ch));
+        if (!hasUppercase || !hasDigit || !hasSpecial) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mật khẩu mới phải có chữ hoa, chữ số và ký tự đặc biệt.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.saveAndFlush(user);
+        refreshTokenService.revokeAllForUser(user.getId());
     }
 
     private void validateUserCanLogin(User user) {

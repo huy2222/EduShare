@@ -58,6 +58,7 @@ public class UserService {
                 .roleDisplayNames(roleDisplayNames)
                 .permissions(authentication.getAuthorities().stream().map(a -> a.getAuthority())
                         .filter(a -> !a.startsWith("ROLE_")).collect(Collectors.toSet()))
+                .hasLocalPassword(user.getPassword() != null && !user.getPassword().isBlank())
                 .build();
     }
 
