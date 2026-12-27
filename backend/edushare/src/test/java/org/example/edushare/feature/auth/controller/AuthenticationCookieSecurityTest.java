@@ -159,6 +159,38 @@ class AuthenticationCookieSecurityTest {
     }
 
     @Test
+    void changePasswordRequiresAuthAndCsrfThenRevokesAccessTokenAndClearsCookies() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/change-password")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"OldPass1!\",\"newPassword\":\"NewPass2@\"}"))
+                .andExpect(status().isUnauthorized());
+
+        when(customJwtDecoder.decode("active-jwt")).thenReturn(jwt("active-jwt"));
+
+        mockMvc.perform(post("/api/v1/auth/change-password")
+                        .cookie(new jakarta.servlet.http.Cookie("access_token", "active-jwt"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"OldPass1!\",\"newPassword\":\"NewPass2@\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/auth/change-password")
+                        .with(csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("refresh_token", "refresh-cookie"))
+                        .cookie(new jakarta.servlet.http.Cookie("access_token", "active-jwt"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"OldPass1!\",\"newPassword\":\"NewPass2@\"}"))
+                .andExpect(status().isOk())
+                .andExpect(result -> assertThat(result.getResponse().getHeaders("Set-Cookie"))
+                        .anySatisfy(cookie -> assertThat(cookie).contains("refresh_token=", "Max-Age=0")))
+                .andExpect(result -> assertThat(result.getResponse().getHeaders("Set-Cookie"))
+                        .anySatisfy(cookie -> assertThat(cookie).contains("access_token=", "Max-Age=0")));
+
+        verify(authenticationService).changePassword(org.mockito.ArgumentMatchers.any());
+        verify(tokenRevocationService).revokeToken("active-jwt");
+    }
+
+    @Test
     void accessCookieAuthenticatesProtectedEndpoint() throws Exception {
         when(customJwtDecoder.decode("header-jwt")).thenReturn(jwt("header-jwt"));
         when(userService.getMyInfo()).thenReturn(UserResponse.builder()

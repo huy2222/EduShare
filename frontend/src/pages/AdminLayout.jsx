@@ -60,6 +60,7 @@ export default function AdminLayout({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const compact = useMediaQuery("(max-width: 960px)");
   const drawer = useRef(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -150,6 +151,10 @@ export default function AdminLayout({
           {canSeeNotifications && <AdminNotificationLink />}
         </nav>
         <div className="admin-sidebar-bottom">
+          <Link to="/change-password" state={{ fromAdmin: true }}>
+            <AdminIcon name="lock" />
+            Đổi mật khẩu
+          </Link>
           <Link to="/">
             <AdminIcon name="arrow" />
             Về trang chủ
@@ -217,13 +222,59 @@ export default function AdminLayout({
           </button>
           <span>Không gian quản trị</span>
 
-          <div>
-            <span className="admin-avatar">
-              {(user.fullName || "A").slice(0, 1)}
-            </span>
-            <div>
-              <b>{user.fullName || "Quản trị viên"}</b>
-              <small>{resolveStaffSubtitle(user)}</small>
+          <div
+            className={`admin-topbar-account${accountMenuOpen ? " is-open" : ""}`}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setAccountMenuOpen(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              className="admin-topbar-account__trigger"
+              aria-expanded={accountMenuOpen}
+              aria-controls="admin-account-popover"
+              aria-label="Mở trình đơn tài khoản quản trị"
+              onClick={() => setAccountMenuOpen((open) => !open)}
+            >
+              <span className="admin-avatar">
+                {(user.fullName || "A").slice(0, 1)}
+              </span>
+              <span className="admin-topbar-account__info">
+                <b>{user.fullName || "Quản trị viên"}</b>
+                <small>{resolveStaffSubtitle(user)}</small>
+              </span>
+              <svg
+                aria-hidden="true"
+                className="admin-topbar-account__chevron"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <div id="admin-account-popover" className="admin-topbar-account__popover">
+              <Link to="/profile" onClick={() => setAccountMenuOpen(false)}>
+                Hồ sơ cá nhân
+              </Link>
+              <Link
+                to="/change-password"
+                state={{ fromAdmin: true }}
+                onClick={() => setAccountMenuOpen(false)}
+              >
+                <AdminIcon name="lock" />
+                Đổi mật khẩu
+              </Link>
+              <Link to="/" onClick={() => setAccountMenuOpen(false)}>
+                Về trang chủ
+              </Link>
             </div>
           </div>
         </header>

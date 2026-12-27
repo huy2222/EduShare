@@ -312,6 +312,9 @@ export function HomeHeader({
                   <Link to="/profile" onClick={() => setProfileMenuOpen(false)}>
                     <Icon name="user" size={15} /> Hồ sơ cá nhân
                   </Link>
+                  <Link to="/change-password" onClick={() => setProfileMenuOpen(false)}>
+                    <Icon name="lock" size={15} /> Đổi mật khẩu
+                  </Link>
                   <span className="home-profile-menu__divider" role="separator" />
                   <Link to="/my-documents" onClick={() => setProfileMenuOpen(false)}>
                     <Icon name="folder" size={15} /> Thư viện cá nhân

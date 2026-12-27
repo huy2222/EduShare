@@ -145,6 +145,12 @@ export function AdminIcon({ name }) {
       </>
     ),
     arrow: <path d="M19 12H5m6-6-6 6 6 6" />,
+    lock: (
+      <>
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </>
+    ),
     search: (
       <>
         <circle cx="10" cy="10" r="7" />

@@ -717,4 +717,20 @@ describe('Admin workspace', () => {
     expect(screen.queryByRole('heading', { name: /Cấu hình quyền:/ })).not.toBeInTheDocument()
     expect(api.getOverview).not.toHaveBeenCalled()
   })
+
+  it('exposes Change Password link in both admin sidebar and topbar account menu', async () => {
+    api.getOverview.mockResolvedValue({
+      result: { users: 1, activeUsers: 1, lockedUsers: 0 },
+    })
+
+    open('/admin')
+    expect(await screen.findByText('Trạng thái tài khoản')).toBeInTheDocument()
+
+    const sidebar = document.getElementById('admin-sidebar-nav')
+    expect(within(sidebar).getByRole('link', { name: 'Đổi mật khẩu' })).toHaveAttribute('href', '/change-password')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở trình đơn tài khoản quản trị' }))
+    const popover = document.getElementById('admin-account-popover')
+    expect(within(popover).getByRole('link', { name: 'Đổi mật khẩu' })).toHaveAttribute('href', '/change-password')
+  })
 })

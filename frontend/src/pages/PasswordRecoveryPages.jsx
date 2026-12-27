@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PortalFooter from '../components/PortalFooter'
 import { HomeHeader } from './HomePage'
 import OtpVerificationPage from './OtpVerificationPage'
-import { requestPasswordReset, resetPassword, verifyPasswordResetOtp } from '../services/authApi'
+import { changePassword, requestPasswordReset, resetPassword, verifyPasswordResetOtp } from '../services/authApi'
 import '../styles/recovery.css'
 
 function RecoveryIcon({ name, size = 20 }) {
@@ -164,7 +164,7 @@ export function PasswordResetOtpPage() {
   )
 }
 
-function PasswordField({ id, label, value, onChange, visible, onToggle, autoComplete }) {
+function PasswordField({ id, label, value, onChange, visible, onToggle, autoComplete, minLength = 8, maxLength = 72 }) {
   return (
     <label className="recovery-field" htmlFor={id}>
       <span>{label}</span>
@@ -173,7 +173,8 @@ function PasswordField({ id, label, value, onChange, visible, onToggle, autoComp
         <input
           autoComplete={autoComplete}
           id={id}
-          minLength="8"
+          maxLength={maxLength}
+          minLength={minLength || undefined}
           onChange={onChange}
           placeholder="••••••••"
           required
@@ -296,6 +297,149 @@ export function ResetPasswordPage({ authenticated = false, currentUser, onLogout
         <Link className="recovery-back" to="/login">
           <RecoveryIcon name="arrowLeft" size={16} />
           Quay lại đăng nhập
+        </Link>
+      </section>
+    </RecoveryShell>
+  )
+}
+
+export function ChangePasswordPage({
+  authenticated = false,
+  currentUser,
+  onLogout = () => {},
+  onPasswordChanged,
+}) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const fromAdmin = Boolean(location.state?.fromAdmin)
+  const backPath = fromAdmin ? '/admin' : '/profile'
+  const backLabel = fromAdmin ? 'Quay lại trang quản trị' : 'Quay lại hồ sơ cá nhân'
+  const hasLocalPassword = currentUser?.hasLocalPassword !== false
+
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [showCurrent, setShowCurrent] = useState(false)
+  const [showNew, setShowNew] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    setError('')
+    if (newPassword !== confirmation) {
+      setError('Mật khẩu xác nhận không khớp.')
+      return
+    }
+    if (newPassword === currentPassword) {
+      setError('Mật khẩu mới phải khác mật khẩu hiện tại.')
+      return
+    }
+    if (!/[A-Z]/.test(newPassword) || !/\d/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
+      setError('Mật khẩu phải có chữ hoa, chữ số và ký tự đặc biệt.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      await changePassword(currentPassword, newPassword)
+      if (onPasswordChanged) {
+        onPasswordChanged()
+      } else {
+        navigate('/login', {
+          replace: true,
+          state: {
+            notice: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.',
+          },
+        })
+      }
+    } catch (requestError) {
+      if (requestError.code === 1033) {
+        setError('Tài khoản này chưa thiết lập mật khẩu cục bộ.')
+      } else {
+        setError(requestError.message || 'Không thể đổi mật khẩu. Vui lòng thử lại.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <RecoveryShell authenticated={authenticated} currentUser={currentUser} onLogout={onLogout}>
+      <section className="recovery-card recovery-card--reset" aria-labelledby="change-password-title">
+        <RecoveryCardHeader
+          id="change-password-title"
+          title="Đổi mật khẩu"
+          description={
+            hasLocalPassword
+              ? 'Cập nhật mật khẩu mới cho tài khoản EduShare của bạn. Sau khi đổi, bạn sẽ đăng xuất để đăng nhập lại.'
+              : 'Tài khoản của bạn hiện chỉ đăng nhập bằng Google và chưa có mật khẩu cục bộ.'
+          }
+        />
+
+        {hasLocalPassword ? (
+          <form className="recovery-form" onSubmit={handleSubmit}>
+            <PasswordField
+              autoComplete="current-password"
+              id="current-password"
+              label="Mật khẩu hiện tại"
+              minLength={null}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              onToggle={() => setShowCurrent((visible) => !visible)}
+              value={currentPassword}
+              visible={showCurrent}
+            />
+            <PasswordField
+              autoComplete="new-password"
+              id="change-new-password"
+              label="Mật khẩu mới"
+              onChange={(event) => setNewPassword(event.target.value)}
+              onToggle={() => setShowNew((visible) => !visible)}
+              value={newPassword}
+              visible={showNew}
+            />
+            <PasswordField
+              autoComplete="new-password"
+              id="change-confirm-password"
+              label="Xác nhận mật khẩu mới"
+              onChange={(event) => setConfirmation(event.target.value)}
+              onToggle={() => setShowConfirm((visible) => !visible)}
+              value={confirmation}
+              visible={showConfirm}
+            />
+
+            <div className="recovery-requirements">
+              <p>Yêu cầu mật khẩu mới:</p>
+              <ul>
+                <li>Ít nhất 8 ký tự</li>
+                <li>Có chữ cái viết hoa</li>
+                <li>Có chữ số</li>
+                <li>Có chứa ký tự đặc biệt</li>
+              </ul>
+            </div>
+
+            {error && <p className="recovery-error" role="alert">{error}</p>}
+            <button className="recovery-submit" disabled={submitting} type="submit">
+              {submitting ? 'Đang cập nhật…' : 'Cập nhật mật khẩu'}
+              <RecoveryIcon name="arrowRight" size={17} />
+            </button>
+          </form>
+        ) : (
+          <div className="recovery-requirements" role="note">
+            <p>
+              Bạn có thể tiếp tục đăng nhập trực tiếp bằng Google, hoặc dùng chức năng{' '}
+              <Link to="/forgot-password" state={{ email: currentUser?.email }}>
+                Quên mật khẩu
+              </Link>{' '}
+              để thiết lập mật khẩu đăng nhập riêng cho email này.
+            </p>
+          </div>
+        )}
+
+        <Link className="recovery-back" to={backPath}>
+          <RecoveryIcon name="arrowLeft" size={16} />
+          {backLabel}
         </Link>
       </section>
     </RecoveryShell>

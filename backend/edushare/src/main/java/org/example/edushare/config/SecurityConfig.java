@@ -95,7 +95,18 @@ public class SecurityConfig {
 
         httpSecurity
                 .cors(Customizer.withDefaults())
-                .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository))
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfRepository)
+                        .withObjectPostProcessor(new org.springframework.security.config.ObjectPostProcessor<org.springframework.security.web.csrf.CsrfFilter>() {
+                            @Override
+                            public <O extends org.springframework.security.web.csrf.CsrfFilter> O postProcess(O filter) {
+                                filter.setRequireCsrfProtectionMatcher(request ->
+                                        org.springframework.security.web.csrf.CsrfFilter.DEFAULT_CSRF_MATCHER.matches(request)
+                                                && (request.getHeader("Authorization") == null
+                                                        || !request.getHeader("Authorization").startsWith("Bearer ")));
+                                return filter;
+                            }
+                        }))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         return httpSecurity.build();
     }

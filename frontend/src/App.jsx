@@ -24,6 +24,7 @@ import QuizPlayPage from './pages/QuizPlayPage'
 import QuizResultPage from './pages/QuizResultPage'
 import MyQuizzesPage from './pages/MyQuizzesPage'
 import {
+  ChangePasswordPage,
   ForgotPasswordPage,
   PasswordResetOtpPage,
   ResetPasswordPage,
@@ -145,6 +146,21 @@ export default function App() {
       setAuthError(false)
       navigate('/', { replace: true })
     }
+  }
+
+  const handlePasswordChanged = () => {
+    activeSession.current = false
+    localStorage.removeItem(SESSION_PRESENT_KEY)
+    clearCurrentUserCache()
+    setAuthenticated(false)
+    setCurrentUser(null)
+    setAuthError(false)
+    navigate('/login', {
+      replace: true,
+      state: {
+        notice: 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.',
+      },
+    })
   }
 
   const handleUserUpdated = (updates) => {
@@ -310,6 +326,15 @@ export default function App() {
       <Route
         path="/reset-password"
         element={<ResetPasswordPage {...sharedProps} />}
+      />
+      <Route
+        path="/change-password"
+        element={protectedPage(
+          <ChangePasswordPage {...sharedProps} onPasswordChanged={handlePasswordChanged} />,
+          'Đăng nhập để đổi mật khẩu',
+          'Đăng nhập tài khoản EduShare để thay đổi mật khẩu đăng nhập của bạn.',
+          '/change-password',
+        )}
       />
       <Route path="/upload" element={protectedPage(
         <UploadPage {...sharedProps} />,

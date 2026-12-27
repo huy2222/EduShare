@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import BrandMark from '../components/BrandMark'
 import AccountLinkModal from '../components/AccountLinkModal'
 import Divider from '../components/Divider'
@@ -19,6 +19,8 @@ import {
 
 export default function LoginPage({ onAuthenticated }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const loginNotice = location.state?.notice || ''
   const [showPassword, setShowPassword] = useState(false)
   const [linkToken, setLinkToken] = useState(null)
   const [googleError, setGoogleError] = useState('')
@@ -149,6 +151,12 @@ export default function LoginPage({ onAuthenticated }) {
             <h1 id="login-title">Đăng nhập EduShare</h1>
             <p>Đăng nhập để tải về, lưu trữ và chia sẻ tài liệu học tập</p>
           </header>
+
+        {loginNotice && !formError && !authenticated && (
+          <p className="auth-message auth-message--success" role="status">
+            {loginNotice}
+          </p>
+        )}
 
         <form className="login-form" onSubmit={handleSubmit}>
           <FormField

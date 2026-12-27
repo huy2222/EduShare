@@ -54,6 +54,18 @@ export function resetPassword(email, newPassword) {
   return apiPostJson('/auth/reset-password', { email, newPassword })
 }
 
+export async function changePassword(currentPassword, newPassword) {
+  const response = await apiPostJson('/auth/change-password', {
+    currentPassword,
+    newPassword,
+  })
+  localStorage.removeItem(SESSION_PRESENT_KEY)
+  markAuthChanged()
+  clearCsrfToken()
+  clearCurrentUserCache()
+  return response
+}
+
 export function loginWithGoogle(idToken) {
   return apiPostJson('/auth/google', { idToken }).then(storeLogin)
 }

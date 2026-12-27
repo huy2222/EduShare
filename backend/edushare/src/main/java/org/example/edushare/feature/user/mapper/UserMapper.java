@@ -47,6 +47,7 @@ public class UserMapper {
                 .status(user.getStatus())
                 .roles(user.getRoles() == null ? java.util.Set.of() : user.getRoles().stream()
                         .filter(role -> role.isActive()).map(role -> role.getName()).collect(Collectors.toSet()))
+                .hasLocalPassword(user.getPassword() != null && !user.getPassword().isBlank())
                 .build();
     }
 

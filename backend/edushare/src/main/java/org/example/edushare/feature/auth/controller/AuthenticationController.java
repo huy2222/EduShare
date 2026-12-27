@@ -8,6 +8,7 @@ import lombok.experimental.FieldDefaults;
 import org.example.edushare.common.exception.ErrorCode;
 import org.example.edushare.common.exception.AppException;
 import org.example.edushare.common.response.ApiResponse;
+import org.example.edushare.feature.auth.dto.request.ChangePasswordRequest;
 import org.example.edushare.feature.auth.dto.request.GoogleLinkRequest;
 import org.example.edushare.feature.auth.dto.request.GoogleLoginRequest;
 import org.example.edushare.feature.auth.dto.request.ForgotPasswordRequest;
@@ -114,6 +115,27 @@ public class AuthenticationController {
         emailVerificationService.resetPassword(request);
         return ApiResponse.<Void>builder()
                 .message("Password has been reset successfully")
+                .build();
+    }
+
+    @PostMapping("/change-password")
+    public ApiResponse<Void> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+        authenticationService.changePassword(request);
+        try {
+            String token = bearerTokenResolver.resolveForLogout(httpRequest);
+            if (StringUtils.hasText(token)) {
+                tokenRevocationService.revokeToken(token);
+            }
+        } catch (AppException | OAuth2AuthenticationException ignored) {
+            // Password was already updated and refresh tokens revoked; proceed clearing cookies.
+        }
+        refreshTokenCookieService.clear(httpResponse);
+        jwtCookieService.clear(httpResponse);
+        return ApiResponse.<Void>builder()
+                .message("Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.")
                 .build();
     }
 
